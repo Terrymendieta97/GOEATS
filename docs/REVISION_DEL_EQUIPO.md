@@ -1,6 +1,6 @@
 # Revisión del equipo antes de producción
 
-Escrita el 25 de diciembre de 2026, sobre la rama `feature/diseno-visual`. **Empiecen por aquí.**
+Escrita el 25 de diciembre de 2026 (actualizada el 26 de diciembre de 2026), sobre la rama `feature/diseno-visual`. **Empiecen por aquí.**
 
 Este documento dice qué cambió, cómo levantarlo sin riesgo, qué revisar en cada pantalla y qué falta. Cuando la revisión termine, se sigue con [PASO_A_PRODUCCION.md](PASO_A_PRODUCCION.md).
 
@@ -10,14 +10,15 @@ Marquen una casilla cuando la hayan **comprobado**, no cuando la hayan leído.
 
 **El código está listo para que lo revisen. Todavía no está listo para operar con dinero real.** Faltan la revisión de ustedes, pruebas en teléfonos y cuentas que solo puede abrir el dueño.
 
-| Comprobación del 25 de diciembre | Resultado |
+| Comprobación del 26 de diciembre | Resultado |
 |---|---|
-| Pruebas de la API (`test:api`) | 255 de 255 |
-| Pruebas unitarias del servidor | 135 de 135 |
-| Pruebas unitarias de la web | 57 de 57 |
+| Pruebas de facturación SRI (`factura.test.mjs`) | 11 de 11 (con SRI simulado local) |
+| Pruebas de facturación en sucursales (`sucursales-dinero.test.mjs`) | 3 de 3 |
+| Pruebas unitarias del servidor (`test:unit`) | 139 de 139 |
+| Pruebas unitarias de la web (`test:unit`) | 61 de 61 |
 | Tipos del servidor y de la web (`tsc`) | Sin errores |
 | Compilación de la web (Vite) | Correcta |
-| Migraciones contra `schema.prisma` | Coinciden |
+| Migraciones contra `schema.prisma` | 30 de 30 al día |
 | Librerías de producción con fallos conocidos (`npm audit`) | 0 en el servidor y 0 en la web |
 | Reglas de estilo de la web (ESLint) | 276 avisos, casi todos anteriores. No debe subir |
 
@@ -98,6 +99,9 @@ El detalle de cada punto está en [SISTEMA_GOEATS_DOCUMENTACION.md](SISTEMA_GOEA
 | Mesas | QR con clave, pedir o solo ver el menú, unir mesas, cuentas separadas | QR de la mesa; Mesas unidas; Cuentas separadas |
 | Cocina | Con pantalla o solo con comandas impresas | Cocina con pantalla o solo con comandas |
 | Administrador y Ajustes | Rediseñados: lo pendiente primero | Administrador rediseñado; Ajustes |
+| Identidad obligatoria | Modal de cédula/pasaporte obligatorio sin "Más tarde" | Identidad obligatoria al ingresar |
+| Pantalla inicial de ubicación | Entrada estilo Uber Eats (dirección o login) + mapa grande interactivo con cursor GoEats | Pantalla inicial de ubicación o inicio de sesión estilo Uber Eats |
+| Planes por uso y lanzamiento | Gratis (100/100) + 3 planes (último ilimitado), avisos ≤ 10 en vivo, campaña 1 año gratis y sucursales compartidas o independientes | Planes por pedidos y facturas mensuales, alertas en vivo y campaña de 1 año gratis |
 | Cuentas | Recuperar contraseña, sesiones por aparato, entrar con correo o cédula, identidad única | Recuperar la contraseña; Una persona, una cuenta |
 | Tiempo real y avisos | Las pantallas se actualizan solas; avisos al teléfono | Todo en tiempo real; Sesiones por aparato |
 | Web pública | Portada para pedir, y páginas de restaurantes, motorizados y Plus | La web en cuatro páginas |

@@ -14,6 +14,8 @@
   - `Order`: Pedidos unificados (Dine-in, Takeout, Delivery). Contiene `shippingCost`, `deliveryDriverId`, y estados `PENDING`, `PREPARING`, `READY`, `DELIVERING`, `DELIVERED`.
   - `WalletTransaction`: Registro contable de abonos, deducciones de comisiones y pagos a motorizados.
   - `DeliveryRate`: Tarifas dinámicas de envío base, costo por km y bonos para motorizados.
+  - `Issuer` e `Invoice`: Emisor SRI por local central (con `establecimiento`, `puntoEmision` y `direccion` propios por sucursal), firma `.p12` cifrada, cola de reintentos y PDF RIDE.
+  - `RestaurantPlanTier` y `PlatformSetting`: 4 niveles de planes por pedidos completados y facturas mensuales (`FREE`, `BASIC`, `GROWTH`, `UNLIMITED`), campaña de lanzamiento de 1 año gratis por fecha límite y modo compartido o independiente en sucursales (`Restaurant.independentPlan`).
 
 ---
 
@@ -27,6 +29,8 @@
 | **Caja y Sesiones** | `src/modules/cash/` | [`cash.routes.ts`](../../backend/src/modules/cash/cash.routes.ts) | [`cash.controller.ts`](../../backend/src/modules/cash/cash.controller.ts) | Apertura/cierre de cajas físicas, ingresos y egresos. |
 | **Ventas y SRI** | `src/modules/sales/` | [`sales.routes.ts`](../../backend/src/modules/sales/sales.routes.ts) | [`sales.controller.ts`](../../backend/src/modules/sales/sales.controller.ts) | Emisión de comprobantes electrónicos, firma digital XAdES-BES y RIDE PDF. |
 | **Cocina (KDS)** | `src/modules/kitchen/` | [`kitchen.routes.ts`](../../backend/src/modules/kitchen/kitchen.routes.ts) | [`kitchen.controller.ts`](../../backend/src/modules/kitchen/kitchen.controller.ts) | Pantalla de cocina con estados PENDING, PREPARING, READY. |
+| **Facturación (Emisor)** | `src/modules/billing/` | [`billing.routes.ts`](../../backend/src/modules/billing/billing.routes.ts) | [`billing.controller.ts`](../../backend/src/modules/billing/billing.controller.ts) | Configuración de RUC, firma `.p12` cifrada, numeración por sucursal y cola de envío al SRI (`invoiceQueue.ts`). |
+| **Planes y Cupos SaaS** | `src/modules/restaurant-plan/` | [`restaurantPlan.routes.ts`](../../backend/src/modules/restaurant-plan/restaurantPlan.routes.ts) | [`restaurantPlan.service.ts`](../../backend/src/modules/restaurant-plan/restaurantPlan.service.ts) / [`usage.service.ts`](../../backend/src/modules/restaurant-plan/usage.service.ts) | 4 planes por pedidos/facturas mensuales, campaña 1 año gratis, sucursales compartidas/independientes y evento Socket.io `plan-usage-updated`. |
 
 ---
 

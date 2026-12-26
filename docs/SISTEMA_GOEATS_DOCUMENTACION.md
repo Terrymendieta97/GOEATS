@@ -2547,3 +2547,48 @@ Pruebas: `backend/tests/unit/combos.test.ts`, `backend/tests/api/combos.test.mjs
 - **Migración:** `20270105090000_recetas_de_variedades`, solo agrega una tabla.
 
 Pruebas: `backend/tests/unit/recipes.test.ts`, `backend/tests/api/recetas.test.mjs` y `frontend/tests/recipes.test.mjs`.
+
+
+## Identidad obligatoria al ingresar (`AccountGate`) (26/12/2026)
+
+- **Qué cambió:** en `frontend/src/components/AccountGate.tsx`, el modal **"Completa tu cuenta"** (cédula ecuatoriana o pasaporte) ahora es **estrictamente obligatorio** cuando una cuenta habilitada para comprar (`CUSTOMER`, `MOTORIZADO`, `RESTAURANT_OWNER`) no tiene identificación válida.
+- **Sin "Más tarde" ni cierre:** se eliminaron el botón **"Más tarde"** (`sessionStorage`) y el botón `×` (`onClose`). Solo quedan **"Cerrar sesión"** y **"Guardar"**.
+- **Regla de validación:** la cédula ecuatoriana exige 10 dígitos, provincia válida, tercer dígito `< 6` y dígito verificador módulo 10 (`backend/src/utils/validation.ts`).
+
+## Pantalla inicial de ubicación o inicio de sesión estilo Uber Eats (26/12/2026)
+
+- **Qué es:** cuando un visitante o cliente sin dirección guardada entra a `/` (`Home.tsx`) o `/restaurants` (`Aggregator.tsx`), ve primero **`LocationGate`** (`frontend/src/components/site/LocationGate.tsx`) antes de cargar restaurantes, evitando que navegue locales de otras ciudades.
+- **Cuándo NO bloquea:**
+  - Si ya existe ubicación en la cuenta (`deliveryLatitude`/`deliveryLongitude`) o en el dispositivo (`localStorage` `goeats_place`).
+  - Para personal de local y administradores (`SUPER_ADMIN`, `CAJERO`, `MOZO`, `PRODUCCION`, `ENCARGADO`).
+  - En enlaces directos y páginas públicas (`/r/:slug`, `/qr/:code`, `/login`, `/para-restaurantes`, `/para-motorizados`, `/plus`, `/privacidad`, `/support`).
+- **Buscador y priorización por ciudad:** `frontend/src/utils/streetSearch.ts` prioriza coincidencias exactas/prefijo de ciudades y localidades (ej. escribir `"loja"` devuelve `Loja` primero en lugar de calles homónimas en Ambato o Riobamba) y el campo usa un foco exterior único sin doble borde (`frontend/src/styles/location-gate.css`).
+- **Mapa grande e interactivo con cursor del logo GoEats:** pulsar **"Elegir en el mapa"** abre un `<dialog>` amplio (`94vw × 88dvh`, pantalla completa en móvil) con `MapPicker` (`fullHeight`, `brandCursor`). Al mover el mouse sobre el mapa, un pin flotante con el logo de GoEats (`/brand/boca-crema.png` en gota roja) sigue el puntero hasta hacer clic; se oculta al arrastrar o pasar sobre controles. También está activo en `PlaceBar.tsx` al cambiar ubicación.
+- **Rendimiento:** `useStore({ enabled: !gated })` y `Aggregator` omiten la descarga de `/api/restaurants/public/list` y `/api/site/promos` mientras `LocationGate` está visible.
+- **Pruebas:** `frontend/tests/locationGate.test.mjs`.
+
+## Planes por pedidos y facturas mensuales, alertas en vivo y campaña de 1 año gratis (26/12/2026)
+
+Migración `20261226163910_planes_por_uso_y_lanzamiento`: agrega la tabla `RestaurantPlanTier` y columnas en `PlatformSetting`, `Restaurant` y `SaaSOrder`.
+
+- **4 niveles configurables por SuperAdmin** (sembrados de forma idempotente en `backend/prisma/seeds/base.ts`):
+  1. **Gratis (`FREE`):** `$0/mes`, hasta `100` pedidos completados/mes y `100` facturas electrónicas/mes.
+  2. **Básico (`BASIC`):** `$12/mes` o `$120/año`, hasta `300` pedidos/mes y `300` facturas/mes.
+  3. **Crecimiento (`GROWTH`):** `$25/mes` o `$250/año`, hasta `800` pedidos/mes y `800` facturas/mes.
+  4. **Ilimitado (`UNLIMITED`):** `$45/mes` o `$450/año`, pedidos completados **ilimitados** y facturas electrónicas **ilimitadas**.
+  - SuperAdmin puede editar nombres, descripciones, precios (mensual, anual y por sucursal) y topes desde **Administración → Suscripciones** (`RestaurantPlansPanel.tsx`); el nivel `UNLIMITED` siempre permanece ilimitado.
+- **Conteo mensual exacto (hora de Ecuador `America/Guayaquil`):**
+  - Reglas puras en `backend/src/modules/restaurant-plan/usageRules.ts` y servicio en `usage.service.ts`.
+  - Solo cuentan **pedidos aprobados y culminados** (`Sale`) y **facturas emitidas al culminar la venta del comensal** (`Invoice`, 1 por venta; reintentos ante el SRI nunca duplican consumo). Pedidos pendientes, cancelados o rechazados no consumen cupo.
+- **Avisos progresivos en pantalla cuando faltan ≤ 10 (`QuotaAlertBanner.tsx`):**
+  - Después de cada venta completada (POS, domicilio o factura), el servidor emite el evento Socket.io `plan-usage-updated`.
+  - En cuanto quedan **10 o menos** pedidos o facturas (umbral configurable `lowQuotaWarningAt`), aparece una barra en vivo en POS, Pedidos, Ventas, Reportes y Ajustes con el conteo restante y un botón directo **"Subir a [Siguiente plan]"** que abre `/settings?tab=suscripcion&upgrade=<code>` con el siguiente nivel preseleccionado.
+  - Al llegar al 100 % de pedidos, nuevos pedidos responden `402 ORDER_LIMIT_REACHED` (los ya en curso se completan normalmente). Al llegar al 100 % de facturas, emitir factura electrónica responde `402 INVOICE_LIMIT_REACHED`, pero la caja puede seguir vendiendo con **nota de venta**.
+- **Campaña de lanzamiento "1 año gratis":**
+  - SuperAdmin puede activar `launchPromoEnabled` con una fecha límite de ingreso (`launchPromoJoinUntil`) y `launchPromoFreeMonths` (`12` por defecto), con opción de aplicarla también a los locales actuales en etapa gratis.
+  - Todo restaurante aprobado hasta esa fecha recibe automáticamente **1 año gratis sin límites** (`launchPromoApplied = true`); quienes ingresen después entran directamente al esquema de planes.
+- **Sucursales compartidas o independientes (`Restaurant.independentPlan`):**
+  - Por defecto (`false`), la sucursal **comparte** el plan, la vigencia y el cupo mensual con su local central.
+  - El dueño o SuperAdmin puede activar **Plan independiente** (`true`) en una sucursal (`PUT /api/restaurant-plan/branches/:branchId/mode`) para que maneje su propio plan, su propio cupo mensual y su propio pago separado sin consumir el cupo ni el cobro de la central.
+- **Endpoints:** `GET /api/restaurant-plan/usage`, `GET/PUT /api/restaurant-plan/tiers`, `PUT /api/restaurant-plan/launch-promo`, `PUT /api/restaurant-plan/branches/:branchId/mode`, y `/api/site/terms` (incluye `restaurantTiers` y `launchPromo` para `/para-restaurantes`).
+- **Pruebas:** `backend/tests/unit/usageRules.test.ts`.

@@ -27,8 +27,7 @@ docs/
 │
 └── arquitectura/                      <- Mapas exactos de código fuente (rutas, modelos y componentes)
     ├── mapa_backend.md                <- Rutas Express, Prisma schema, Socket.io y controladores
-    ├── mapa_frontend.md               <- Páginas React, componentes, estados y pantallas POS/Repartidor
-    └── mapa_mobile.md                 <- App anterior en Flutter (goeats_customer_app). Sin uso
+    └── mapa_frontend.md               <- Páginas React, componentes, estados y pantallas POS/Repartidor
 ```
 
 ---
@@ -41,7 +40,9 @@ docs/
 | **Pantalla del repartidor (Pagar Proveedor / Cobrar Cliente estilo Zaymi)** | [02_flujo_operativo.md](../docs/repartidores/02_flujo_operativo.md) | [DeliveryDashboard.tsx](../frontend/src/pages/DeliveryDashboard.tsx) |
 | **Cortes de 5 horas y liquidaciones a motorizados** | [03_liquidacion_cortes.md](../docs/repartidores/03_liquidacion_cortes.md) | [SuperAdmin.tsx](../frontend/src/pages/SuperAdmin.tsx) y backend `/delivery/recharge` |
 | **Modelos de Base de Datos y Entidades** | [mapa_backend.md](../docs/arquitectura/mapa_backend.md) | [schema.prisma](../backend/prisma/schema.prisma) |
-| **Punto de Venta (POS) y Facturación SRI** | [mapa_frontend.md](../docs/arquitectura/mapa_frontend.md) | [POS.tsx](../frontend/src/pages/POS.tsx) |
+| **Punto de Venta (POS) y Facturación SRI (central y sucursales)** | [SISTEMA_GOEATS_DOCUMENTACION.md](SISTEMA_GOEATS_DOCUMENTACION.md) | [POS.tsx](../frontend/src/pages/POS.tsx), [InvoicingSettings.tsx](../frontend/src/components/InvoicingSettings.tsx) y [billing/](../backend/src/modules/billing) |
+| **Planes por uso mensual, alertas ≤ 10 y campaña 1 año gratis** | [SISTEMA_GOEATS_DOCUMENTACION.md](SISTEMA_GOEATS_DOCUMENTACION.md) | [restaurant-plan/](../backend/src/modules/restaurant-plan), [RestaurantPlansPanel.tsx](../frontend/src/components/admin/RestaurantPlansPanel.tsx), [PlanTab.tsx](../frontend/src/components/settings/PlanTab.tsx) y [QuotaAlertBanner.tsx](../frontend/src/components/QuotaAlertBanner.tsx) |
+| **Pantalla inicial de ubicación y mapa interactivo** | [SISTEMA_GOEATS_DOCUMENTACION.md](SISTEMA_GOEATS_DOCUMENTACION.md) | [LocationGate.tsx](../frontend/src/components/site/LocationGate.tsx), [MapPicker.tsx](../frontend/src/components/MapPicker.tsx) y [streetSearch.ts](../frontend/src/utils/streetSearch.ts) |
 | **Apps GoEats (clientes) y GoEats Socios** | [GUIA_APPS_PARA_EL_EQUIPO.md](GUIA_APPS_PARA_EL_EQUIPO.md) | [platform/](../frontend/src/platform) y [apps/](../frontend/apps) |
 
 ---
@@ -50,6 +51,6 @@ docs/
 
 - **Servidor:** Node 24, TypeScript, Express, Prisma y Socket.io. `npm run dev` en `backend/`, en `http://localhost:5000`.
 - **Web:** Vite, React 19 y TypeScript. `npm run dev` en `frontend/`, en `http://localhost:5173`.
-- **Apps:** las mismas pantallas de la web con Capacitor, en `frontend/apps/`. La app en Flutter (`goeats_customer_app/`) no se usa.
+- **Apps:** las mismas pantallas de la web con Capacitor, en `frontend/apps/`.
 
 Si dos documentos se contradicen, vale el más reciente. Los planes de `superpowers/` y `PLAN_EQUIPO_MVP.md` son historia: cuentan lo que se decidió en su momento.
