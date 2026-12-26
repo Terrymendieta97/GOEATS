@@ -168,7 +168,15 @@ export const Reservations: React.FC = () => {
             {pendingCount > 0 ? `${pendingCount} por confirmar. ` : ""}Confirma, asigna mesa y marca la llegada.
           </p>
         </div>
-        <button className="glow-btn" onClick={() => setFormOpen((open) => !open)} style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
+        <button
+          className="glow-btn"
+          onClick={() => {
+            // A register left open past midnight proposed yesterday
+            if (!formOpen && form.date < todayInput()) setForm({ ...form, date: todayInput() });
+            setFormOpen(!formOpen);
+          }}
+          style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}
+        >
           {formOpen ? <X size={16} /> : <Plus size={16} />} {formOpen ? "Cerrar" : "Nueva reserva"}
         </button>
       </div>
