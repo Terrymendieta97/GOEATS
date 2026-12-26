@@ -475,8 +475,8 @@ export const Orders: React.FC = () => {
                       </button>
                     )}
 
-                    {/* Cobrar (For unpaid Dine-in or Takeout) */}
-                    {isUnpaid && order.status !== "CANCELLED" && (order.type === "DINE_IN" || order.type === "TAKEOUT") && user?.role !== "MOZO" && (
+                    {/* Cobrar (For unpaid Dine-in or Takeout). Only the register enters the charge screen */}
+                    {isUnpaid && order.status !== "CANCELLED" && (order.type === "DINE_IN" || order.type === "TAKEOUT") && user?.role === "CAJERO" && (
                       <button
                         onClick={() => navigate(`/pos?orderId=${order.id}`)}
                         style={{
