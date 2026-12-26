@@ -7,9 +7,15 @@ const withoutSocial = {
   transformIndexHtml: (html: string) => html.replace(/\s*<script[^>]*src="https:\/\/(accounts\.google\.com|connect\.facebook\.net)[^>]*><\/script>/g, ''),
 }
 
+// With viewport-fit=cover the page goes under the clock and the battery of the phone. Without it Android leaves that strip free
+const belowTheClock = {
+  name: 'app-below-the-clock',
+  transformIndexHtml: (html: string) => html.replace(', viewport-fit=cover', ''),
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), ...(process.env.VITE_APP ? [withoutSocial] : [])],
+  plugins: [react(), ...(process.env.VITE_APP ? [withoutSocial, belowTheClock] : [])],
   define: { __IS_APP__: JSON.stringify(Boolean(process.env.VITE_APP)) },
   // Knowing it while bundling, what an app must not carry is really left out of it
   build: { rolldownOptions: { optimization: { inlineConst: { mode: 'all', pass: 3 } } } },
