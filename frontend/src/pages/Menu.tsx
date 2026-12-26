@@ -352,7 +352,7 @@ export const Menu: React.FC = () => {
           <p style={{ color: "var(--text-secondary)", fontSize: "14px" }}>
             {categories.some((category) => category.sourceId)
               ? "Los platos marcados como “De la central” se cambian allá. Aquí decides su precio, su promoción y si se venden."
-              : "Administre categorías, platos, precios y recetas de insumos."}
+              : "Administra categorías, platos, precios y recetas."}
           </p>
         </div>
         {view === "dishes" && <button
@@ -586,7 +586,7 @@ export const Menu: React.FC = () => {
             </div>
           ) : (
             <div className="glass-card" style={{ padding: "40px", textAlign: "center" }}>
-              <p style={{ color: "var(--text-muted)" }}>Seleccione o cree una categoría para comenzar.</p>
+              <p style={{ color: "var(--text-muted)" }}>Elige o crea una categoría para empezar.</p>
             </div>
           )}
         </div>

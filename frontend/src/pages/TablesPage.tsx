@@ -185,10 +185,10 @@ export const TablesPage: React.FC = () => {
           <div style={{ minWidth: 0 }}>
             <h1 style={{ fontSize: "24px", fontWeight: 700, letterSpacing: "-0.5px", color: "var(--text-primary)", display: "flex", alignItems: "center", gap: "12px" }}>
               <Utensils size={28} className="text-accent" style={{ color: "var(--accent-primary)" }} />
-              Servicios de Mesa
+              Mesas
             </h1>
             <p style={{ fontSize: "14px", color: "var(--text-secondary)", marginTop: "4px" }}>
-              {user?.role === "MOZO" ? "Atiende las mesas y revisa sus consumos. El cobro lo hace caja." : "Administra el salón, revisa consumos y factura directamente."}
+              {user?.role === "MOZO" ? "Atiende las mesas y revisa sus consumos. El cobro lo hace caja." : "Toca una mesa para ver su cuenta."}
             </p>
           </div>
           
