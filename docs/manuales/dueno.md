@@ -18,9 +18,9 @@ Todo está en el menú de la izquierda. En el celular se abre con el botón de l
 4. **Tu promoción:** toca el lápiz junto al precio de un plato. Pon un precio más bajo para todos, otro todavía menor para clientes Plus y hasta qué día vale. **Sin tu primera promoción, tu local no sale en la lista de restaurantes.**
 5. **Ajustes, Personal:** crea una cuenta para cada persona. **Necesitas al menos un cajero:** es quien cobra.
 6. **Ajustes, Mesas y QR:** revisa tus mesas y toca **Imprimir códigos QR**.
-7. **Ajustes, Cobros:** agrega tu cuenta del banco si aceptas transferencias.
+7. **Ajustes, Cobros:** agrega tu cuenta del banco si aceptas transferencias. Ahí también está el IVA.
 
-En Mi local, Ubicación y horario y Atención aparece abajo **Guardar cambios**. Si no lo tocas, no se guarda.
+En Mi local, Ubicación y horario, Atención y Cobros aparece abajo **Guardar cambios**. Si no lo tocas, no se guarda.
 
 <table><tr>
 <td><img src="img/dueno-horario.png" width="330" alt="Horario por días y el botón Guardar cambios"><br>El horario y <b>Guardar cambios</b></td>
@@ -40,9 +40,26 @@ En Mi local, Ubicación y horario y Atención aparece abajo **Guardar cambios**.
 <td><img src="img/dueno-caja.png" width="280" alt="La caja lista para cerrarse"><br>La caja cuadra: se puede cerrar</td>
 </tr></table>
 
-## 4. Tu suscripción y tus otros locales
-- **Suscripción:** en **Ajustes, Suscripción** ves hasta cuándo estás al día y cuánto cuesta. Pagas por un mes o por un año. No se cobra solo.
+## 4. Tu plan
+En **Ajustes, Suscripción** ves hasta cuándo estás al día y cuántos pedidos y facturas llevas este mes.
+
+1. Elige **Mensual** o **Anual**.
+2. **Mira qué plan está marcado.** GoEats marca el siguiente al tuyo; si solo quieres renovar, toca el tuyo.
+3. Paga con tarjeta, o elige **Transferencia** y sube la foto. Se activa cuando GoEats lo aprueba. No se cobra solo.
+
+Solo cuentan los pedidos terminados. Cuando te queden pocos, sale un aviso arriba. Mientras estés en la etapa gratis no hay tope ni tienes que pagar.
+
+<table><tr>
+<td><img src="img/dueno-plan.png" width="340" alt="El plan, los pedidos del mes y los planes para elegir"><br>Tu plan y lo que llevas del mes</td>
+<td><img src="img/dueno-iva.png" width="340" alt="El IVA habitual y el IVA temporal con sus fechas"><br>El IVA de un feriado</td>
+</tr></table>
+
+## 5. Cuando lo necesites
+- **IVA de un feriado:** en **Ajustes, Cobros** marca **Programar IVA temporal**, elige el porcentaje y las fechas, y guarda. Al terminar vuelve solo al de siempre. Tus precios no cambian. Confírmalo antes con tu contador.
+- **Cobrar con tarjeta:** necesitas tu propia cuenta de **PayPhone Business**. En **Ajustes, Cobros** pega el Store ID y el token, toca **Probar conexión**, activa los pagos y guarda. El dinero llega a tu cuenta y PayPhone te descuenta cerca del 5,75 %. El cliente paga lo mismo que en tu carta. **No le pases tu token a nadie.**
+- **Si no facturas con GoEats:** en **Ajustes, Facturación** apaga la facturación. Tu caja cobrará con ticket interno y no se envía nada al SRI. Pregunta antes a tu contador si te corresponde.
 - **Otro local:** en **Ajustes, Sucursales** toca **Crear sucursal**. Empieza con tu mismo menú y los clientes la ven cuando GoEats la aprueba. Para pasar de un local a otro, elígelo arriba del menú de la izquierda.
+- **El plan con sucursales:** cada sucursal comparte tu plan y tus topes, y sube el precio. Si abres una con el plan ya pagado, tu fecha de fin se acerca; la nueva te llega en un aviso. Si quieres que pague aparte, entra a esa sucursal y en **Suscripción** elige **Plan independiente**.
 
 ## Si pasa esto, haz esto
 
@@ -56,6 +73,9 @@ En Mi local, Ubicación y horario y Atención aparece abajo **Guardar cambios**.
 | Un empleado olvidó su contraseña | En Personal toca **Editar** y escribe una nueva |
 | Alguien ya no trabaja conmigo | En Personal toca **Editar** y apaga **Puede entrar al sistema** |
 | Creo que usan un código QR desde fuera | En Mesas y QR toca **QR** en esa mesa, luego **Cambiar el código**, e imprímelo de nuevo |
+| Dice que llegué al límite de pedidos | Sube de plan en Suscripción. Mientras tanto la caja puede cobrar los pedidos que ya están abiertos |
+| Dice que llegué al límite de facturas | Cobra con nota de venta, o sube de plan para volver a facturar |
 | Dice "Suspendido por falta de pago" | Paga en Suscripción. Se abre solo cuando se aprueba. Tus datos siguen guardados |
 | Olvidé mi contraseña | Al entrar, toca **¿Olvidaste tu contraseña?** |
+| No recuerdo cómo se hace algo | Toca **Guía**, arriba a la derecha: te lleva pantalla por pantalla |
 | Otra cosa | Escribe desde **Ayuda & Soporte** |
