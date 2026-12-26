@@ -1,147 +1,98 @@
 # Base de datos del equipo
 
-Hay dos bases, y cada una tiene su uso:
+**Actualizado:** 26/12/2026. GoEats ahora usa **PostgreSQL** (antes MySQL y TiDB Cloud).
 
 | Base | Para qué | Quién la cambia |
 |---|---|---|
-| **Compartida (TiDB Cloud, en la nube, plan gratis sin tarjeta)** | Trabajar con los mismos datos los tres, y luego el deploy | Solo el responsable (Deyvi) aplica migraciones |
-| **Local (en tu PC)** | Probar sin miedo, crear migraciones nuevas, trabajar sin internet | Cada uno la suya |
+| **Local (en tu PC)** | Trabajar y probar. Es la que usamos hoy | Cada uno la suya |
+| **De pruebas en internet** | Probar entre todos y con las apps. **Todavía no existe**: falta elegir dónde | Solo el responsable (Deyvi) aplica migraciones |
 
-Ya no se copia la carpeta `backend/db-data` entre compañeros. La base local se arma con un comando, a partir de las migraciones y el seed que están en git.
+La base vieja de TiDB Cloud sigue conectada a la web publicada, que es la versión anterior. **La versión nueva no se conecta a ella**, y sus datos eran de muestra: no hay que pasar nada.
 
 ---
 
-## 1. Conectarte a la base compartida
+## 1. Armar tu base local
 
-Necesitas:
+Necesitas **PostgreSQL 16 o más nuevo**, con el servicio encendido (probado en la 18).
 
-- tu usuario y contraseña de la base, que Deyvi te pasa **por mensaje privado**;
-- el archivo `ca.pem`, el certificado del servidor, que sirve para que la conexión vaya cifrada y verificada.
-
-Pasos:
-
-1. Trae lo último de la rama:
-   ```bash
-   git checkout desarrollo
-   git pull
+1. Si no lo tienes, instálalo desde https://www.postgresql.org/download/. Pide una clave para el usuario `postgres`: anótala, la usas en el paso 3. El puerto se queda en `5432`.
+2. Si aún no tienes `backend/.env`, copia `backend/.env.example` como `backend/.env`.
+3. Pon la línea de la base con tu clave:
    ```
-2. Instala dependencias en `backend`:
+   DATABASE_URL="postgresql://postgres:TU_CLAVE@127.0.0.1:5432/goeats?schema=public"
+   ```
+   Si tu clave tiene símbolos como `@`, `:`, `/` o `#`, escríbelos codificados (`@` es `%40`, `#` es `%23`).
+4. Deja vacíos `SMTP_HOST`, `SMTP_USER` y `SMTP_PASS`, para no enviar correos reales.
+5. Desde `backend`:
    ```bash
-   cd backend
    npm install
-   ```
-3. Si aún no tienes `backend/.env`, copia `backend/.env.example` como `backend/.env`.
-4. Guarda el certificado en `backend/certs/ca.pem`. Es público: descárgalo de https://letsencrypt.org/certs/isrgrootx1.pem y cámbiale el nombre a `ca.pem`.
-   - En tu `.env` pon el mismo `DATA_ENCRYPTION_KEY` que Deyvi te pasa. Los tres deben usar la misma clave: con otra, el backend no puede leer lo que otro cifró, por ejemplo los teléfonos de las reservas.
-   - Deja vacíos `SMTP_HOST`, `SMTP_USER` y `SMTP_PASS` para no enviar correos reales.
-5. En `backend/.env`, deja así la línea de la base, con tus datos (la de la base local queda comentada con `#`):
-   ```
-   DATABASE_URL="mysql://TU_USUARIO:TU_CONTRASENA@gateway01.us-east-1.prod.aws.tidbcloud.com:4000/goeats?sslaccept=strict&sslcert=../certs/ca.pem"
-   ```
-   Si tu contraseña tiene símbolos como `@`, `:`, `/` o `#`, escríbelos codificados (`@` es `%40`, `#` es `%23`).
-6. Genera el cliente de Prisma y comprueba la conexión:
-   ```bash
-   npx prisma generate
+   npm run db:local
    npm run db:check
    ```
-   Debe decir `Cifrado: sí` y `Migraciones: al día`.
-7. Levanta el backend con `npm run dev` y entra con una cuenta demo.
-8. Ya puedes borrar tu copia vieja de `backend/db-data`, si no la usas como base local.
 
-## 2. Armar tu base local
+`db:local` crea la base si no existe, aplica las migraciones que falten y carga los datos de muestra **solo si está vacía**. Se puede repetir sin problema. `db:check` debe terminar en `Todo listo.`
 
-Necesitas MySQL Server 8.4 o superior instalado (no hace falta que corra como servicio).
-
-1. En `backend/.env`, usa la base local:
-   ```
-   DATABASE_URL="mysql://root:@127.0.0.1:3309/goeats"
-   ```
-2. Corre:
-   ```bash
-   npm run db:local
-   ```
-
-El comando hace todo y se puede repetir sin problema:
-
-- La primera vez crea la carpeta `backend/db-data`.
-- Si MySQL no está corriendo, lo levanta. Solo acepta conexiones de tu PC.
-- Aplica las migraciones que falten.
-- Carga los datos demo solo si la base está vacía.
-
-Si no encuentra MySQL, agrega en el `.env` la carpeta `bin` de tu instalación, por ejemplo:
+Si no encuentra `psql`, agrega en el `.env` la carpeta `bin` de tu instalación:
 ```
-MYSQL_BIN="C:\Program Files\MySQL\MySQL Server 8.4\bin"
+PG_BIN="C:\Program Files\PostgreSQL\18\bin"
 ```
 
-Para apagarla:
-```bash
-mysqladmin -h127.0.0.1 -P3309 -uroot shutdown
+## 2. Conectarse a una base en internet
+
+Para cuando exista la de pruebas. Deyvi pasa los datos **por mensaje privado**.
+
 ```
+DATABASE_URL="postgresql://USUARIO:CLAVE@SERVIDOR/goeats?sslmode=require&sslaccept=strict"
+```
+
+- **`sslmode=require`** cifra la conexión. Sin eso, el servidor no arranca.
+- **`sslaccept=strict`** comprueba que el servidor sea el verdadero. **Hay que ponerlo a mano:** sin él, ni `verify-full` lo revisa. Comprobado: se conectó a un servidor con un certificado falso.
+- Los que usen la misma base deben tener la misma `DATA_ENCRYPTION_KEY`. Con otra no se puede leer lo cifrado, por ejemplo los teléfonos de las reservas.
 
 ## 3. Reglas para no pisarnos
 
-| ✅ Se puede | ❌ No se puede |
+| Se puede | No se puede |
 |---|---|
-| Usar la base compartida para trabajar y probar flujos normales | Correr `prisma migrate dev`, `prisma migrate reset` o `prisma db push` contra la compartida |
-| Crear migraciones nuevas en tu base **local** | Subir el `.env` o el `ca.pem` a git (ya están en `.gitignore`) |
-| Pedirle a Deyvi que aplique una migración en la compartida | Pasar credenciales por el grupo o por correo |
-| Vaciar tu base local cuando quieras | Vaciar la compartida: el sistema lo bloquea |
+| Vaciar tu base local cuando quieras | Correr `prisma migrate dev`, `migrate reset` o `db push` en una base que no sea la tuya: pueden borrar todo |
+| Crear migraciones nuevas en tu base **local** (solo Joseph) | Subir el `.env` a git (ya está en `.gitignore`) |
+| Pedirle a Deyvi que aplique una migración en la de pruebas | Pasar claves por el grupo o por correo |
 
-**Protecciones que ya trae el proyecto:**
+**Lo que ya protege el proyecto:**
 
-- El backend no arranca contra una base remota si la conexión no verifica el certificado (`sslaccept=strict`).
-- `scripts/reset.ts`, el botón "Vaciar Sistema", `seed_maku.ts` y `db:local` se niegan a correr si la base no es local.
-- El seed no crea cuentas con contraseñas conocidas en una base remota: pide `SEED_ADMIN_PASSWORD`, `SEED_DRIVER_PASSWORD` y `SEED_OWNER_PASSWORD` en el `.env`.
+- El servidor no arranca con una base en internet si la conexión no va cifrada.
+- `scripts/reset.ts`, el botón "Vaciar Sistema" y `db:local` se niegan a correr si la base no es local.
+- En una base en internet, el seed no crea cuentas con claves conocidas: pide `SEED_ADMIN_PASSWORD`, `SEED_DRIVER_PASSWORD` y `SEED_OWNER_PASSWORD`.
 
-## 4. Cuando alguien cambia el esquema (`schema.prisma`)
+## 4. Cuando cambia el esquema (`schema.prisma`)
 
-1. Con tu base **local** activa, crea la migración:
-   ```bash
-   npx prisma migrate dev --name que_cambia
-   ```
-2. Sube a `desarrollo` el cambio del esquema junto con la carpeta nueva de `prisma/migrations`.
-3. Avísale a Deyvi. Él la aplica en la compartida:
-   ```bash
-   npx prisma migrate deploy
-   ```
-4. Los demás hacen `git pull` y `npx prisma generate`.
+Solo lo cambia Joseph, para que no haya dos migraciones chocando.
 
-Nunca edites una migración que ya está aplicada en la compartida: crea una nueva.
+1. En su base **local**: `npx prisma migrate dev --name que_cambia`.
+2. Sube juntos el cambio del esquema y la carpeta nueva de `prisma/migrations`, y avisa al grupo.
+3. Los demás traen los cambios y corren `npm run db:local`.
+4. En la base de pruebas la aplica Deyvi: `npx prisma migrate deploy`.
 
-## 5. Solo para el responsable (Deyvi)
+**Nunca edites una migración que otro ya aplicó:** crea una nueva.
 
-**Primera carga** de la base compartida, una sola vez. ✅ Hecha el 2026-11-09: 5 migraciones, 15 restaurantes, 17 cuentas, sin diferencias con el esquema.
+## 5. Diferencias con MySQL que ya nos hicieron fallar
 
-Para repetirla en otra instancia:
-
-1. En tu `.env`, con la base compartida activa, define contraseñas propias (mínimo 8 caracteres) para:
-   - `SEED_ADMIN_PASSWORD`;
-   - `SEED_DRIVER_PASSWORD`;
-   - `SEED_OWNER_PASSWORD`.
-2. Corre:
-   ```bash
-   npm run db:check
-   # si la base goeats no existe, créala antes desde el SQL Editor de TiDB: CREATE DATABASE goeats;
-   npx prisma migrate deploy
-   npm run prisma:seed
-   ```
-3. Pasa a tus compañeros las contraseñas de las cuentas demo por privado.
-
-**Accesos:**
-
-- Cada compañero tiene su propio usuario de base, si el plan lo permite. Si alguien deja el equipo, se borra su usuario y no hay que cambiarle la clave a nadie más.
-- Activa la verificación en dos pasos en la cuenta de TiDB Cloud.
-- La instancia es `goeats-db` (plan Starter, AWS N. Virginia), con límite de gasto en **$0**: si se acaba el cupo gratis, se pone lenta pero nunca cobra.
-- Si TiDB pide autorizar direcciones IP, agrega la de cada compañero en **Settings > Networking** de la instancia.
+| En PostgreSQL | Qué hacer en el código |
+|---|---|
+| Buscar "maria" **no** encuentra "Maria" | Agregar `mode: "insensitive"` a la búsqueda |
+| Una lista sin orden cambia de posición cuando se edita una fila | Poner siempre `orderBy`, por ejemplo `{ id: "asc" }` |
+| En una consulta escrita a mano, los nombres con mayúsculas van entre comillas | `"Order"`, `"restaurantId"` |
 
 ## 6. Problemas comunes
 
 | Mensaje | Qué hacer |
 |---|---|
-| `La base remota necesita conexión cifrada y verificada` | Falta `?sslaccept=strict&sslcert=../certs/ca.pem` al final de `DATABASE_URL` |
-| `Error opening a TLS connection` | Revisa que `backend/certs/ca.pem` exista y sea el de la base compartida |
-| `Can't reach database server` | Sin internet, tu IP no está autorizada en TiDB (avísale a Deyvi) o se agotó el cupo gratis del mes |
-| `Migraciones pendientes` en la compartida | Avísale a Deyvi; no las apliques tú |
-| `No encontré MySQL` en `db:local` | Instala MySQL Server o pon `MYSQL_BIN` en el `.env` |
-| `EADDRINUSE` en el puerto 5000 (Mac) | macOS usa ese puerto para AirPlay: Configuración del Sistema > General > AirDrop y Handoff > apaga **Receptor AirPlay**. No cambies el puerto: el frontend espera el backend en el 5000 |
+| `PostgreSQL no está escuchando` | El servicio está apagado. En Windows: Servicios, `postgresql-x64-18`, Iniciar |
+| `No encontré psql` | Instala PostgreSQL o pon `PG_BIN` en el `.env` |
+| `No se pudo conectar a PostgreSQL como postgres` | La clave del `.env` no es la que pusiste al instalar |
+| `DATABASE_URL no es válida` | Quedó la línea vieja, que empieza con `mysql://` |
+| `La base remota necesita conexión cifrada` | Falta `?sslmode=require&sslaccept=strict` al final |
+| `Migraciones pendientes` | En tu base: `npx prisma migrate deploy`. En la de pruebas, avísale a Deyvi |
 | `DATABASE_URL es obligatoria` | No existe `backend/.env` o le falta esa línea. En Windows, revisa que no se haya guardado como `.env.txt` |
+| `EADDRINUSE` en el puerto 5000 (Mac) | macOS usa ese puerto para AirPlay: Configuración del Sistema > General > AirDrop y Handoff > apaga **Receptor AirPlay**. No cambies el puerto |
+
+Para publicar, copiar o restaurar una base: [como-funciona/25-publicacion.md](como-funciona/25-publicacion.md).

@@ -15,58 +15,74 @@ Publicar es pasar lo que funciona en la computadora a internet, para que lo usen
 ## Qué hay publicado hoy
 | Pieza | Dónde | Nota |
 |---|---|---|
-| Web | Render: `goeats.onrender.com` | Sale de la rama `desarrollo` |
+| Web | Render: `goeats.onrender.com` | Sale de la rama `desarrollo` del repositorio anterior |
 | Servidor | Render: `goeats-api.onrender.com` | Plan gratis: se duerme a los 15 minutos sin uso |
-| Base de datos | TiDB Cloud | Plan gratis, compartida por el equipo |
+| Base de datos | TiDB Cloud (MySQL) | Plan gratis, con datos de muestra |
 
-Es la **versión anterior**, con datos de muestra. Render no publica solo: alguien toca "Manual Deploy".
+Es la **versión anterior**. Render no publica solo: alguien toca "Manual Deploy".
 
-> **No unir la versión nueva a `desarrollo` todavía.** La base publicada tiene 6 migraciones y la nueva necesita 29. Si alguien publica antes de actualizar la base, la web queda sin funcionar.
+> **La versión nueva usa PostgreSQL y no puede conectarse a esa base.** Necesita una base **nueva y vacía**. Si alguien une la versión nueva a `desarrollo` y publica, el servidor no arranca.
 
-Una **migración** es un archivo que le agrega a la base las tablas y columnas nuevas.
+Una **migración** es un archivo que le agrega a la base las tablas y columnas nuevas. La versión nueva tiene 3.
 
 ## Cómo funciona, paso a paso
 ### Antes del día
 - [ ] Todas las pruebas en BIEN: `node herramientas/pruebas.cjs`.
-- [ ] Puesto el arreglo de Joseph para TiDB (dos líneas). Sin él, las comandas fallan y se puede cobrar dos veces.
+- [ ] Puestos los arreglos de Joseph para PostgreSQL (búsquedas y cocina).
+- [ ] Elegido de qué repositorio y rama se publica, y dónde va la base.
 - [ ] Ensayar todo esto en un ambiente de pruebas, con su **propia** base.
 - [ ] Anotar qué versión está publicada, para poder volver.
 
-### El día
-1. **Avisar** y elegir una hora sin pedidos.
-2. **Sacar una copia de la base.** El plan gratis de TiDB guarda una sola copia automática, de un día, y no deja pedir otra. Hay que exportar los datos y guardar el archivo fuera del proyecto:
+### La primera vez, con una base nueva
+1. Crear la base PostgreSQL y copiar su dirección en `DATABASE_URL`, con `?sslmode=require&sslaccept=strict` al final.
+2. Desde `backend`:
    ```powershell
-   mysqldump --skip-lock-tables --no-tablespaces --set-gtid-purged=OFF --ssl-mode=REQUIRED -h SERVIDOR -P 4000 -u USUARIO -p --result-file=copia.sql goeats
+   npx prisma migrate deploy
+   npm run prisma:seed:base
+   npx ts-node scripts/create-admin.ts
    ```
-   **No usar `--single-transaction`:** en TiDB la copia sale cortada, con una sola tabla. El archivo está completo si su última línea dice "Dump completed".
+   El primero crea las tablas. El segundo carga comprobantes, unidades, categorías y los 4 planes de restaurantes; no crea cuentas. El tercero crea el administrador: pide `ADMIN_USERNAME`, `ADMIN_EMAIL` y `ADMIN_PASSWORD`, de 12 letras o más.
+3. Publicar el servidor y la web (pasos 4 y 5 de abajo).
+4. El administrador entra y **revisa los precios**: los planes de restaurantes, los planes Plus, las recargas y la tarifa de envío empiezan con valores de ejemplo.
+
+**Nunca `prisma:seed`** en una base real: carga restaurantes y cuentas de muestra.
+
+### Cada vez que se actualiza
+1. **Avisar** y elegir una hora sin pedidos.
+2. **Sacar una copia de la base** y guardarla fuera del proyecto. Pide la clave al ejecutarla:
+   ```powershell
+   pg_dump -Fc -f goeats.dump "postgresql://USUARIO@SERVIDOR/goeats?sslmode=require"
+   pg_restore -l goeats.dump
+   ```
+   El segundo comando muestra lo que hay dentro: si da error o no sale nada, la copia no sirve. `pg_dump` debe ser de la misma versión que la base o más nuevo.
 3. **Actualizar la base**, desde `backend` y con permiso del dueño:
    ```powershell
    npx prisma migrate status
    npx prisma migrate deploy
    ```
    El primero dice cuántas faltan. El segundo las aplica. Al final `migrate status` debe decir "Database schema is up to date!".
-4. **Publicar el servidor.** En Render: servicio `goeats-api`, "Manual Deploy".
-5. **Publicar la web.** En Render: sitio `goeats`, "Manual Deploy".
-6. **Comprobar de verdad:** abrir la lista de restaurantes, entrar con una cuenta y hacer un pedido completo hasta cobrarlo. **`/health` no alcanza:** responde bien aunque la base esté sin actualizar.
+4. **Publicar el servidor.** En Render: "Manual Deploy".
+5. **Publicar la web.** En Render: "Manual Deploy".
+6. **Comprobar de verdad:** abrir la carta de un restaurante, entrar con una cuenta y hacer un pedido completo hasta cobrarlo. **`/health` no alcanza:** responde bien aunque la base esté sin actualizar. La lista de restaurantes tampoco.
 
-### La primera vez, con una base nueva
-Después de `migrate deploy`, desde `backend`:
-1. `npm run prisma:seed:base` carga comprobantes, unidades y categorías. No crea cuentas.
-2. `npx ts-node scripts/create-admin.ts` crea el administrador. Pide `ADMIN_USERNAME`, `ADMIN_EMAIL` y `ADMIN_PASSWORD`, de 12 letras o más.
-3. El administrador entra y **revisa los precios**: los planes Plus, las recargas y la tarifa de envío se crean solos con valores de ejemplo.
-
-**Nunca `prisma:seed`** en una base real: carga restaurantes y cuentas de muestra.
+### Restaurar una copia
+Siempre en una base **nueva y vacía**, nunca encima de otra:
+```powershell
+pg_restore --no-owner --exit-on-error -d "postgresql://USUARIO@SERVIDOR/goeats_nueva?sslmode=require" goeats.dump
+```
+Si termina sin mensajes, quedó completa. Después se cambia `DATABASE_URL` a la base nueva.
 
 ## Las variables
 Son los datos que cambian según dónde corre el sistema. Se ponen en el panel de Render, nunca en el código. La lista completa está en `PASO_A_PRODUCCION.md`, sección 3. Lo que cambia frente a lo publicado hoy:
 
 | Dónde | Variable | Qué poner |
 |---|---|---|
+| Servidor | `DATABASE_URL` | `postgresql://…?sslmode=require&sslaccept=strict`. Lo primero cifra; lo segundo comprueba que el servidor sea el verdadero |
 | Servidor y web | `NODE_VERSION` | `24` (se puso 22 el 23 de noviembre) |
 | Servidor | `APP_URL` | La dirección de la web. La usan los enlaces de los correos |
 | Servidor | `APP_MINIMUM_VERSION`, `APP_LATEST_VERSION` | `1.0.0` |
-| Servidor | Correo, Firebase y PayPhone | Cuando existan las cuentas. Sin ellas, lo demás funciona |
-| Servidor | `JWT_SECRET`, `DATA_ENCRYPTION_KEY` | **Las mismas de hoy** si se conserva la base |
+| Servidor | Correo, Firebase y PayPhone | Cuando existan las cuentas. Sin ellas, lo demás funciona. Este PayPhone es el de GoEats (Plus y planes): el de cada restaurante lo pone su dueño en Ajustes |
+| Servidor | `JWT_SECRET`, `DATA_ENCRYPTION_KEY` | Nuevas, porque la base es nueva. Después no se cambian |
 | Web | `VITE_DELIVERY_SIMULATOR` | `false` (hoy `true`: deja simular recorridos) |
 | Web | `VITE_SITE_URL` | La dirección de la web, para Google |
 
@@ -84,8 +100,9 @@ Lo que empieza con `VITE_` queda **a la vista de todos**: ahí nunca va una clav
 ## Cómo volver atrás
 | Situación | Qué hacer |
 |---|---|
-| Falla apenas se publica, sin ventas nuevas | Publicar la versión anterior del servidor y de la web. La base se queda como está |
-| Ya se vendió o se crearon encargados con la versión nueva | **La versión anterior falla:** no muestra las ventas ni deja cobrar. Es mejor corregir y volver a publicar |
+| Falla el primer cambio a PostgreSQL | Publicar la versión anterior con su `DATABASE_URL` de TiDB. Esa base no se tocó |
+| Falla una actualización, sin ventas nuevas | Publicar la versión anterior del servidor y de la web. La base se queda como está: las migraciones solo agregan |
+| Ya se vendió con la versión nueva | Es mejor corregir y volver a publicar. La anterior no entiende lo nuevo (por ejemplo, el IVA de feriado) |
 | No hay otra salida | Restaurar la copia y publicar la versión anterior. Se pierde lo vendido desde la copia |
 
 Por eso la prueba del paso 6 se hace **enseguida**, antes de avisar a los locales.
@@ -104,35 +121,46 @@ Por eso la prueba del paso 6 se hace **enseguida**, antes de avisar a los locale
 ## Qué pasa si algo sale mal
 | Si pasa esto | Haz esto |
 |---|---|
-| El servidor no arranca | Leer el registro en Render. Se detiene a propósito si falta `JWT_SECRET` o `DATA_ENCRYPTION_KEY`, o si la primera tiene menos de 32 letras |
-| Todo responde error, pero `/health` está bien | Falta actualizar la base: `migrate status` |
-| Una migración falla a la mitad (error P3018) | No repetir: dará P3009 y no avanza. Restaurar la copia, corregir la causa y empezar de nuevo |
+| El servidor no arranca | Leer el registro en Render: dice qué falta. Se detiene a propósito sin `JWT_SECRET` (32 letras o más) o sin `DATA_ENCRYPTION_KEY` |
+| La carta no abre, pero `/health` está bien | Falta actualizar la base: `migrate status` |
+| Una migración falla (error P3018) | No repetir: dará P3009. PostgreSQL deshace sola la que falló. Corregir la causa, marcarla con `npx prisma migrate resolve --rolled-back NOMBRE` y volver a aplicar |
+| "DATABASE_URL no es válida" | Quedó la dirección vieja, que empieza con `mysql://` |
+| "La base remota necesita conexión cifrada" | Falta `?sslmode=require&sslaccept=strict` |
 | La web abre pero no carga nada | Revisar `VITE_API_URL` en la web y `CORS_ORIGINS` en el servidor |
 | La primera visita tarda cerca de un minuto | El servidor gratis estaba dormido |
 
+## Dónde poner la base
+Para el ambiente de pruebas alcanza un plan gratis. Para clientes reales, no: ninguno guarda copias como hace falta.
+
+| Servicio, plan gratis | Límite que importa |
+|---|---|
+| Render | Se borra a los 30 días (más 14 de gracia). Sin copias. 1 GB |
+| Neon | 1 GB. Se duerme a los 5 minutos y despierta solo. Se puede volver atrás hasta 6 horas |
+| Supabase | 500 MB. Se pausa tras una semana sin uso. Sin copias |
+
+Visto en sus páginas el 26/12/2026. **Recomiendo Neon para las pruebas:** no caduca. Decide el ingeniero.
+
 ## Cómo lo probé
-26/12/2026, en una computadora con Windows, con bases aparte creadas para el ensayo: primero en MySQL 9.4 y después en TiDB 8.5.3, la misma versión de la base publicada. No toqué nada publicado.
+26/12/2026, en una computadora con Windows y PostgreSQL 18, con bases creadas solo para el ensayo. No toqué nada publicado.
 
 | Prueba | Resultado |
 |---|---|
-| Copiar una base como la publicada y aplicarle las 23 migraciones que faltan | 14 segundos. Las 44 tablas que ya existían quedaron idénticas |
-| Actualizar con una sesión, un pedido y una caja abiertos | Siguen abiertos y el pedido se pudo cobrar |
-| Servidor nuevo con la base sin actualizar | `/health` bien, pero la lista, la carta y el ingreso dan error 500 |
-| Volver a la versión anterior, sin ventas nuevas | Funciona: pedir, cobrar, ventas y reportes |
-| Volver a la versión anterior, con una venta sin caja y un encargado | Falla: no cobra, no muestra las ventas ni la lista de locales del administrador |
-| Restaurar la copia y volver a la versión anterior | Funciona completo |
-| Provocar una migración que falla | P3018, y P3009 al repetir. Se arregló restaurando la copia |
-| Base vacía: migrar, datos iniciales y administrador | Funciona. Con una clave corta no crea el administrador |
-| Arrancar sin claves o con una corta | No arranca y dice cuál falta |
-| **TiDB:** aplicar las 23 migraciones | 9 segundos. Las 44 tablas que ya existían quedaron idénticas |
-| **TiDB:** pedir, cobrar, ventas y reportes con la versión nueva | Funciona |
-| **TiDB:** sacar la copia y restaurarla | Las 58 tablas quedan idénticas, con la orden del paso 2 |
-| **TiDB:** las 255 pruebas del servidor, como está hoy | **Fallan 26** |
-| **TiDB:** con los arreglos para Joseph | Pasan las 257, dos veces seguidas. En MySQL también |
+| Base vacía: migrar, datos iniciales y administrador | Funciona. Las 3 migraciones tardan 4 segundos. Con una clave corta no crea el administrador |
+| Actualizar una base con 1.423 pedidos y 847 ventas, de 1 a 3 migraciones | 5 segundos. Las 59 tablas quedaron idénticas |
+| Las pruebas de cobro y caja sobre la base actualizada | Pasan las 23 con la versión nueva, y las 23 con la anterior |
+| Sacar la copia y restaurarla en otra base | Las 59 tablas quedan idénticas |
+| Usar una copia cortada | `pg_restore` da error: se nota |
+| Restaurar encima de una base con datos | Se detiene con error y no mezcla |
+| Servidor nuevo con la base sin actualizar | `/health` y la lista responden bien, pero la carta da error 500 |
+| Provocar una migración que falla | P3018, y P3009 al repetir. No dejó nada a medias. Se arregló sin usar la copia |
+| Arrancar sin claves, con una corta o con la base sin cifrar | No arranca y dice qué falta |
+| Conectarse a un servidor con certificado falso | Con `require` y con `verify-full` **se conecta**. Con `sslaccept=strict` lo rechaza |
+| Todas las pruebas del servidor (257) | Pasan 256. Falla a veces "cuentas separadas": ver abajo |
 
 **Falta ensayar** en un ambiente de pruebas en internet.
 
 ## Dudas o errores que encontré
-- **Corregido en `PASO_A_PRODUCCION.md`:** decía que al volver atrás la base siempre puede quedarse como está, y que los planes de Plus empiezan vacíos.
-- **Bloquea, para Joseph:** en TiDB fallan las comandas de cocina, y dos personas a la vez pueden cobrar la misma cuenta o vender el último plato. MySQL lo evita solo; en TiDB hay que pedirlo en `database.ts`. El arreglo está probado y listo para que Joseph lo ponga.
+- **Para Joseph:** el servidor acepta una base en internet sin comprobar su certificado. Conviene que `databaseUrl.ts` exija `sslaccept=strict`, como hacía antes. Mientras tanto, se pone a mano.
+- **Para Joseph:** los platos de una cuenta cambian de posición, porque PostgreSQL no guarda el orden. Falta `orderBy` en esas consultas.
+- **Por decidir con el ingeniero:** el repositorio y la rama de donde sale lo publicado, y el servicio para la base.
 - **Falta del dueño:** cuentas para el ambiente de pruebas, dominio, correo y un servidor que no se duerma.
