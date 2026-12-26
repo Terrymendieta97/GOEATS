@@ -2603,3 +2603,37 @@ Para soportar operación a escala nacional con mayor estabilidad y concurrencia,
 - **Búsquedas insensibles a mayúsculas:** login (`account.ts`) y verificación de correo (`auth.controller.ts`) usan `mode: "insensitive"`.
 - **Conexión y seguridad (`databaseUrl.ts`):** acepta `postgresql://` y `postgres://`, y exige `sslmode=require|verify-ca|verify-full` para bases remotas en producción.
 - **Scripts:** `npm run db:local` (crea la base en PostgreSQL local, aplica migraciones y siembra datos) y `npm run db:check` (consulta `version()`, `pg_stat_ssl` y `_prisma_migrations`).
+
+---
+
+## Actualizaciones operativas, pagos, IVA, facturación y guías (26/12/2026)
+
+### 1. Búsqueda rápida de calles e intersecciones en Ecuador (`streetSearch.ts`, `MapPicker.tsx`)
+- `MapPicker` ("Elegir en el mapa") usa flujo en 2 pasos: **1. Elige tu ciudad** (ciudades activas calculadas dinámicamente desde `/api/site/terms`) y **2. Busca tu calle o esquina** (soporte para intersecciones ecuatorianas tipo `"10 de agosto y 24 de mayo"`).
+- Consultas paralelas Photon + Nominatim con timeout de 3.5 s, caché en memoria de 5 min y respuesta instantánea (`< 2 ms`) para ciudades activas. Pruebas en `frontend/tests/streetSearch.test.mjs`.
+
+### 2. Bandeja rápida de aprobación de pagos SaaS en SuperAdmin (`PaymentsQueuePanel.tsx`)
+- Vista dividida (Split-View) con pestañas con contadores en vivo: **Todos**, **Planes de restaurantes**, **Recargas motorizados** y **Clientes Plus**, más filtro por estado y buscador instantáneo.
+- Aprobación en **1 clic (`Aprobar y siguiente` / tecla `A`)** sin modales ni `alert()` bloqueantes, conservando el blindaje antifraude (`order.warning` exige confirmación explícita).
+- Rechazos con **4 motivos rápidos en 1 clic** (notificados al dueño, motorizado o cliente) y accesos directos desde **Inicio → Por atender** y **Suscripciones → Revisar pago**. Pruebas en `frontend/src/utils/paymentsQueue.test.mjs`.
+
+### 3. PayPhone propio por restaurante (sin recargo al cliente)
+- Migración `20261226183704_add_restaurant_payphone_fields` (`Restaurant`: `payphoneEnabled`, `payphoneStoreId`, `payphoneToken` cifrado; `PaymentIntent`: `orderId`).
+- Cada restaurante configura su **Store ID** y **Token** en **Ajustes → Cobros** con botón **"Probar conexión con PayPhone"** (`POST /api/restaurants/:id/payphone/test`) y aviso legal transparente sobre la comisión de PayPhone en Ecuador (`5% + IVA = 5.75%`): por ley ecuatoriana no se cobra recargo adicional al cliente, por lo que el cobro PayPhone y la factura SRI cuadran al centavo con el precio de carta. Pruebas en `backend/tests/unit/cardFee.test.ts`.
+
+### 4. Control general de IVA por restaurante y feriados turísticos `8%`
+- Migración `20261226185433_add_restaurant_temp_tax_rate` (`Restaurant`: `tempTaxRate`, `tempTaxStartsAt`, `tempTaxEndsAt`).
+- Tarifas SRI válidas `[0, 5, 8, 12, 15]` (`backend/src/utils/taxRate.ts`). Permite programar un **IVA temporal por feriado** (ej. `8%` en fechas de Ecuador `00:00–23:59`) que regresa automáticamente al IVA habitual (`15%`) al vencer, replicarlo a todas las sucursales en 1 clic y visualizarlo/ajustarlo desde **SuperAdmin → Restaurantes**. Pruebas en `backend/tests/unit/taxRate.test.ts`.
+
+### 5. Modo "Solo pedidos" (habilitar/deshabilitar facturación electrónica SRI)
+- Migración `20261226190939_add_restaurant_invoicing_enabled` (`Restaurant.invoicingEnabled`, default `true`).
+- El dueño (en **Ajustes → Facturación**) o SuperAdmin (en **Restaurantes → Opciones**) puede apagar la facturación SRI para operar solo con pedidos y tickets internos sin borrar datos ni facturas anteriores.
+- **Reglas de planes intactas:** las ventas siguen contando contra el cupo mensual de pedidos completados del plan; `QuotaAlertBanner` oculta únicamente alertas de facturas cuando el módulo está apagado. Pruebas en `backend/tests/unit/invoicer.test.ts`.
+
+### 6. Tutoriales guiados interactivos no bloqueantes por rol (`GuidedTour`, `GuideCenter`)
+- Asistente flotante no bloqueante (esquina inferior derecha, minimizable a píldora, con lista saltable de pasos y marco visual `pointer-events: none`) que permite llenar formularios y guardar cambios en vivo mientras recorre automáticamente cada sección y subsección real.
+- Cobertura completa para los **7 roles**: Dueño (13 subsecciones de Ajustes + 8 pantallas operativas), Encargado, Cajero (6 pantallas), Cocina, Mesero (4 pantallas), Motorizado (4 pestañas con `?tab=`), Cliente (4 secciones) y SuperAdmin (13 subsecciones de `/admin/restaurants?tab=...`). Integrado en la barra superior (`Guía`) y antes de abrir tickets en `SupportModal`. Pruebas en `frontend/src/utils/tourStorage.test.mjs`.
+
+### 7. Servicio de Correos unificado, PayPhone de plataforma y plantillas GoEats en SuperAdmin
+- Migración `20261226193803_add_platform_email_payphone_config` (campos cifrados de correo y PayPhone en `PlatformSetting`).
+- **SuperAdmin → Correos** (`EmailNotificationsTab.tsx`): configuración cifrada de **SMTP estándar / Gmail App Password / Resend API Key** (unificada para correos transaccionales y Facturas Electrónicas SRI PDF/XML), configuración y prueba de **PayPhone de la plataforma GoEats** (Plus y Planes), y **galería con vista previa HTML en vivo** de las **21 plantillas oficiales GoEats** (fondo blanco limpio, cabecera **GoEats**, CTA rojo `#d92d20`) para Clientes, Restaurantes y Motorizados con envío de prueba por plantilla. Pruebas en `backend/tests/unit/emailTemplates.test.ts`.

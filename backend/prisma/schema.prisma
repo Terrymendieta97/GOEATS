@@ -1010,6 +1010,21 @@ model PlatformSetting {
   launchPromoFreeMonths  Int       @default(12) // Meses gratis para locales que entren en campaña (12 = 1 año)
   lowQuotaWarningAt      Int       @default(10) // Avisar en pantalla cuando falten <= N pedidos o facturas
 
+  // Servicio de correo transaccional y facturas SRI (clave cifrada con encryptSecret)
+  emailProvider    String  @default("SMTP") @db.VarChar(20) // SMTP, GMAIL, RESEND
+  emailHost        String? @db.VarChar(160)
+  emailPort        Int     @default(465)
+  emailSecure      Boolean @default(true)
+  emailUser        String? @db.VarChar(160)
+  emailFromName    String  @default("GoEats") @db.VarChar(80)
+  emailFromAddress String? @db.VarChar(160)
+  emailSecret      String? @db.Text
+
+  // PayPhone de la plataforma GoEats (cobros de GoEats Plus y Planes de restaurantes)
+  payphoneEnabled Boolean @default(false)
+  payphoneStoreId String? @db.VarChar(80)
+  payphoneToken   String? @db.Text
+
   updatedAt DateTime @updatedAt
 }
 

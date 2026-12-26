@@ -1,5 +1,8 @@
 import { NotificationEvent } from "./notification.types";
 import { escapeHtml } from "../../utils/validation";
+import { getWebBase } from "../auth/passwordReset";
+
+const appBaseUrl = () => (getWebBase(process.env) || "https://goeats.ec").replace(/\/+$/, "");
 
 interface BaseLayoutOptions {
   preheader?: string;
@@ -17,8 +20,11 @@ interface BaseLayoutOptions {
 }
 
 export function renderBaseLayout(opts: BaseLayoutOptions): string {
-  const badgeColor = opts.badgeColor || "#ff4757";
-  const buttonBg = opts.actionButton?.bgColor || "#ff4757";
+  // GoEats official brand palette: pure white surface, crisp ink (#18181b), GoEats red (#d92d20) exclusively for primary CTA
+  const buttonBg = "#d92d20";
+  const baseUrl = appBaseUrl();
+  const safeTitle = escapeHtml(opts.title);
+  const safePreheader = escapeHtml(opts.preheader || opts.title);
 
   return `
 <!DOCTYPE html>
@@ -26,21 +32,21 @@ export function renderBaseLayout(opts: BaseLayoutOptions): string {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${opts.title}</title>
+  <title>${safeTitle}</title>
   <style>
     body {
       margin: 0;
       padding: 0;
-      background-color: #f4f6f8;
+      background-color: #fafaf9;
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
       -webkit-font-smoothing: antialiased;
-      color: #1e293b;
+      color: #18181b;
     }
     .wrapper {
       box-sizing: border-box;
       width: 100%;
-      background-color: #f4f6f8;
-      padding: 40px 15px;
+      background-color: #fafaf9;
+      padding: 36px 14px;
     }
     .container {
       max-width: 580px;
@@ -48,69 +54,69 @@ export function renderBaseLayout(opts: BaseLayoutOptions): string {
       background-color: #ffffff;
       border-radius: 16px;
       overflow: hidden;
-      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01);
-      border: 1px solid #e2e8f0;
+      border: 1px solid #e7e5e4;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.04);
     }
     .header {
-      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-      padding: 32px 24px;
-      text-align: center;
-      position: relative;
+      background-color: #ffffff;
+      padding: 26px 28px 20px;
+      text-align: left;
+      border-bottom: 1px solid #f4f4f5;
     }
     .logo {
-      font-size: 28px;
+      font-size: 26px;
       font-weight: 900;
-      letter-spacing: -0.5px;
-      color: #ffffff;
+      letter-spacing: -0.6px;
+      color: #18181b;
       text-decoration: none;
       display: inline-block;
     }
     .logo span {
-      color: #ff4757;
+      color: #d92d20;
     }
     .header-badge {
       display: inline-block;
-      margin-top: 10px;
-      padding: 4px 12px;
+      margin-left: 10px;
+      padding: 3px 10px;
       border-radius: 9999px;
       font-size: 11px;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.5px;
-      background-color: rgba(255, 71, 87, 0.15);
-      color: #ff6b81;
-      border: 1px solid rgba(255, 71, 87, 0.3);
+      letter-spacing: 0.4px;
+      background-color: #f4f4f5;
+      color: #52525b;
+      vertical-align: middle;
     }
     .body {
-      padding: 36px 32px;
+      padding: 30px 28px;
     }
     .title {
-      font-size: 22px;
+      font-size: 21px;
       font-weight: 800;
-      color: #0f172a;
-      margin: 0 0 16px 0;
+      color: #18181b;
+      margin: 0 0 14px 0;
       line-height: 1.3;
     }
     .greeting {
       font-size: 15px;
-      color: #334155;
-      margin-bottom: 20px;
+      color: #27272a;
+      margin-bottom: 16px;
     }
     .content {
-      font-size: 14px;
+      font-size: 14.5px;
       line-height: 1.65;
-      color: #475569;
+      color: #3f3f46;
     }
     .card-box {
-      background-color: #f8fafc;
-      border: 1px solid #e2e8f0;
+      background-color: #fafaf9;
+      border: 1px solid #e7e5e4;
       border-radius: 12px;
-      padding: 20px;
-      margin: 24px 0;
+      padding: 18px 20px;
+      margin: 22px 0;
     }
     .btn-container {
       text-align: center;
-      margin: 32px 0 20px;
+      margin: 28px 0 16px;
     }
     .btn {
       display: inline-block;
@@ -118,27 +124,26 @@ export function renderBaseLayout(opts: BaseLayoutOptions): string {
       color: #ffffff !important;
       text-decoration: none;
       font-weight: 700;
-      font-size: 14px;
-      padding: 14px 32px;
+      font-size: 14.5px;
+      padding: 13px 28px;
       border-radius: 10px;
-      box-shadow: 0 4px 14px rgba(255, 71, 87, 0.3);
-      transition: all 0.2s ease;
     }
     .footer {
-      background-color: #f8fafc;
-      border-top: 1px solid #e2e8f0;
-      padding: 28px 24px;
+      background-color: #fafaf9;
+      border-top: 1px solid #e7e5e4;
+      padding: 22px 24px;
       text-align: center;
       font-size: 12px;
-      color: #94a3b8;
+      color: #71717a;
     }
     .footer-links {
       margin-top: 10px;
     }
     .footer-links a {
-      color: #64748b;
+      color: #52525b;
       text-decoration: none;
       margin: 0 8px;
+      font-weight: 600;
     }
     .footer-links a:hover {
       text-decoration: underline;
@@ -146,17 +151,18 @@ export function renderBaseLayout(opts: BaseLayoutOptions): string {
   </style>
 </head>
 <body>
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${safePreheader}</div>
   <div class="wrapper">
     <div class="container">
       <!-- HEADER -->
       <div class="header">
-        <a href="https://goeats.ec" class="logo">Go<span>Eats</span></a>
-        ${opts.badge ? `<br><span class="header-badge" style="color: ${badgeColor}; border-color: ${badgeColor}40;">${opts.badge}</span>` : ""}
+        <a href="${baseUrl}" class="logo">Go<span>Eats</span></a>
+        ${opts.badge ? `<span class="header-badge">${escapeHtml(opts.badge)}</span>` : ""}
       </div>
 
       <!-- BODY -->
       <div class="body">
-        <h1 class="title">${opts.title}</h1>
+        <h1 class="title">${safeTitle}</h1>
         <div class="greeting">Hola, <strong>${escapeHtml(opts.recipientName)}</strong>:</div>
 
         <div class="content">
@@ -167,7 +173,7 @@ export function renderBaseLayout(opts: BaseLayoutOptions): string {
           opts.actionButton
             ? `
           <div class="btn-container">
-            <a href="${opts.actionButton.url}" class="btn" style="background-color: ${buttonBg};">${opts.actionButton.text}</a>
+            <a href="${opts.actionButton.url}" class="btn" style="background-color: ${buttonBg};">${escapeHtml(opts.actionButton.text)}</a>
           </div>
         `
             : ""
@@ -176,7 +182,7 @@ export function renderBaseLayout(opts: BaseLayoutOptions): string {
         ${
           opts.extraNote
             ? `
-          <p style="font-size: 12px; color: #94a3b8; text-align: center; margin-top: 24px;">
+          <p style="font-size: 12.5px; color: #71717a; text-align: center; margin-top: 22px;">
             ${opts.extraNote}
           </p>
         `
@@ -186,12 +192,11 @@ export function renderBaseLayout(opts: BaseLayoutOptions): string {
 
       <!-- FOOTER -->
       <div class="footer">
-        <div style="font-weight: 600; color: #64748b; margin-bottom: 4px;">Go Eats — Plataforma Gastronómica & Delivery</div>
-        <div>© ${new Date().getFullYear()} Go Eats Inc. Todos los derechos reservados.</div>
+        <div style="font-weight: 700; color: #27272a; margin-bottom: 4px;">GoEats — Tu comida favorita, directo a tu puerta</div>
+        <div>© ${new Date().getFullYear()} GoEats. Todos los derechos reservados.</div>
         <div class="footer-links">
-          <a href="#">Términos y Condiciones</a> • 
-          <a href="#">Privacidad</a> • 
-          <a href="#">Centro de Ayuda</a>
+          <a href="${baseUrl}">Ir a GoEats</a>
+          <a href="${baseUrl}/support">Soporte</a>
         </div>
       </div>
     </div>
@@ -700,14 +705,154 @@ export function renderEmailTemplate(
       return { subject, templatePath: "restaurant/new-order", html };
     }
 
-    default: {
-      const subject = `Notificación de Go Eats`;
+    case NotificationEvent.CUSTOMER_PLUS_APPROVED: {
+      const subject = "Tu membresía GoEats Plus ya está activa";
       const html = renderBaseLayout({
-        title: "Actualización de tu cuenta Go Eats",
+        title: "Bienvenido a GoEats Plus",
         recipientName,
-        contentHtml: `<p>${data.message || "Tienes una nueva notificación de tu servicio en Go Eats."}</p>`,
+        badge: "GoEats Plus",
+        contentHtml: `
+          <p>Tu pago de <strong>$${Number(data.amount || 0).toFixed(2)}</strong> (${escapeHtml(String(data.planName || "GoEats Plus"))}) fue aprobado.</p>
+          <div class="card-box">
+            <p style="margin:0 0 6px 0;font-weight:700;color:#18181b;">Tus beneficios activos:</p>
+            <ul style="margin:0;padding-left:18px;font-size:13.5px;color:#3f3f46;">
+              <li>Envíos gratis en entregas a domicilio participantes.</li>
+              <li>Precios exclusivos Plus en platos promocionados.</li>
+            </ul>
+          </div>
+        `,
+        actionButton: { text: "Explorar restaurantes", url: `${appBaseUrl()}/restaurants` },
+      });
+      return { subject, templatePath: "customer/plus-approved", html };
+    }
+
+    case NotificationEvent.CUSTOMER_PLUS_REJECTED: {
+      const subject = "No pudimos aprobar tu pago de GoEats Plus";
+      const html = renderBaseLayout({
+        title: "Revisa tu comprobante de GoEats Plus",
+        recipientName,
+        badge: "Pago rechazado",
+        contentHtml: `
+          <p>No pudimos validar tu comprobante por <strong>$${Number(data.amount || 0).toFixed(2)}</strong> para <strong>${escapeHtml(String(data.planName || "GoEats Plus"))}</strong>.</p>
+          ${data.reason ? `<div class="card-box"><p style="margin:0;"><strong>Motivo:</strong> ${escapeHtml(String(data.reason))}</p></div>` : ""}
+          <p>Verifica la imagen o transferencia y vuelve a enviar tu solicitud desde GoEats.</p>
+        `,
+        actionButton: { text: "Volver a enviar comprobante", url: `${appBaseUrl()}/plus` },
+      });
+      return { subject, templatePath: "customer/plus-rejected", html };
+    }
+
+    case NotificationEvent.DRIVER_RECHARGE_APPROVED: {
+      const subject = `Recarga aprobada: +$${Number(data.amount || 0).toFixed(2)} en tu billetera — GoEats`;
+      const html = renderBaseLayout({
+        title: "Tu recarga de saldo fue acreditada",
+        recipientName,
+        badge: "Billetera motorizado",
+        contentHtml: `
+          <p>Aprobamos tu comprobante de recarga y el dinero ya está disponible en tu billetera de repartidor.</p>
+          <div class="card-box">
+            <p style="margin:4px 0;"><strong>Monto acreditado:</strong> $${Number(data.amount || 0).toFixed(2)}</p>
+            <p style="margin:4px 0;"><strong>Plan / tarjeta:</strong> ${escapeHtml(String(data.planName || "Recarga de saldo"))}</p>
+          </div>
+          <p>Ya puedes aceptar nuevos pedidos disponibles en tu zona.</p>
+        `,
+        actionButton: { text: "Ir a mi panel de reparto", url: `${appBaseUrl()}/delivery` },
+      });
+      return { subject, templatePath: "driver/recharge-approved", html };
+    }
+
+    case NotificationEvent.DRIVER_RECHARGE_REJECTED: {
+      const subject = "Recarga de billetera rechazada — GoEats";
+      const html = renderBaseLayout({
+        title: "No pudimos validar tu recarga",
+        recipientName,
+        badge: "Billetera motorizado",
+        contentHtml: `
+          <p>Tu solicitud de recarga por <strong>$${Number(data.amount || 0).toFixed(2)}</strong> no fue aprobada.</p>
+          ${data.reason ? `<div class="card-box"><p style="margin:0;"><strong>Motivo:</strong> ${escapeHtml(String(data.reason))}</p></div>` : ""}
+          <p>Por favor revisa tu comprobante y envía una nueva solicitud desde la sección Recargar.</p>
+        `,
+        actionButton: { text: "Enviar recarga nuevamente", url: `${appBaseUrl()}/delivery?tab=saas_plans` },
+      });
+      return { subject, templatePath: "driver/recharge-rejected", html };
+    }
+
+    case NotificationEvent.RESTAURANT_PLAN_APPROVED: {
+      const subject = `Pago de plan aprobado para ${data.restaurantName || "tu local"} — GoEats`;
+      const html = renderBaseLayout({
+        title: "Tu suscripción está al día",
+        recipientName,
+        badge: "Plan restaurante",
+        contentHtml: `
+          <p>Aprobamos el pago de <strong>$${Number(data.amount || 0).toFixed(2)}</strong> correspondiente a <strong>${escapeHtml(String(data.planName || "Plan restaurante"))}</strong> para <strong>${escapeHtml(String(data.restaurantName || "tu restaurante"))}</strong>.</p>
+          <p>Tu cupo mensual y vigencia ya están actualizados en tu panel.</p>
+        `,
+        actionButton: { text: "Ver mi suscripción", url: `${appBaseUrl()}/settings?tab=suscripcion` },
+      });
+      return { subject, templatePath: "restaurant/plan-approved", html };
+    }
+
+    case NotificationEvent.RESTAURANT_PLAN_REJECTED: {
+      const subject = `Pago de plan rechazado para ${data.restaurantName || "tu local"} — GoEats`;
+      const html = renderBaseLayout({
+        title: "No pudimos validar el pago de tu plan",
+        recipientName,
+        badge: "Plan restaurante",
+        contentHtml: `
+          <p>No pudimos aprobar el comprobante por <strong>$${Number(data.amount || 0).toFixed(2)}</strong> de <strong>${escapeHtml(String(data.restaurantName || "tu restaurante"))}</strong>.</p>
+          ${data.reason ? `<div class="card-box"><p style="margin:0;"><strong>Motivo:</strong> ${escapeHtml(String(data.reason))}</p></div>` : ""}
+          <p>Revisa tu transferencia y vuelve a subir el comprobante desde Ajustes → Suscripción.</p>
+        `,
+        actionButton: { text: "Revisar mi suscripción", url: `${appBaseUrl()}/settings?tab=suscripcion` },
+      });
+      return { subject, templatePath: "restaurant/plan-rejected", html };
+    }
+
+    default: {
+      const subject = `Notificación de GoEats`;
+      const html = renderBaseLayout({
+        title: "Actualización de tu cuenta GoEats",
+        recipientName,
+        contentHtml: `<p>${escapeHtml(String(data.message || "Tienes una nueva notificación de tu servicio en GoEats."))}</p>`,
       });
       return { subject, templatePath: "common/general", html };
     }
   }
 }
+
+export interface EmailTemplateCatalogEntry {
+  key: string;
+  role: "CUSTOMER" | "RESTAURANT" | "DRIVER";
+  label: string;
+  description: string;
+  sampleData: Record<string, unknown>;
+}
+
+export const EMAIL_TEMPLATE_CATALOG: EmailTemplateCatalogEntry[] = [
+  // Clientes
+  { key: NotificationEvent.CUSTOMER_WELCOME, role: "CUSTOMER", label: "Bienvenida de cliente", description: "Al registrarse una cuenta nueva.", sampleData: {} },
+  { key: NotificationEvent.CUSTOMER_PASSWORD_RESET, role: "CUSTOMER", label: "Recuperar contraseña", description: "Enlace temporal de recuperación.", sampleData: { resetUrl: "https://goeats.ec/nueva-contrasena?token=demo" } },
+  { key: NotificationEvent.ORDER_CREATED, role: "CUSTOMER", label: "Pedido recibido", description: "Confirmación inicial al realizar un pedido.", sampleData: { orderNumber: 1042, restaurantName: "Maku Sushi", orderTotal: 18.5, deliveryAddress: "10 de Agosto y 24 de Mayo" } },
+  { key: NotificationEvent.ORDER_ACCEPTED, role: "CUSTOMER", label: "Pedido aceptado", description: "Cuando el restaurante acepta el pedido.", sampleData: { orderNumber: 1042, restaurantName: "Maku Sushi" } },
+  { key: NotificationEvent.ORDER_ON_THE_WAY, role: "CUSTOMER", label: "Pedido en camino", description: "Cuando el motorizado retira la comida.", sampleData: { orderNumber: 1042, restaurantName: "Maku Sushi", driverName: "Carlos Méndez" } },
+  { key: NotificationEvent.ORDER_DELIVERED, role: "CUSTOMER", label: "Pedido entregado", description: "Confirmación final e invitación a calificar.", sampleData: { orderNumber: 1042, restaurantName: "Maku Sushi" } },
+  { key: NotificationEvent.CUSTOMER_PLUS_APPROVED, role: "CUSTOMER", label: "GoEats Plus activado", description: "Al aprobarse el pago de GoEats Plus.", sampleData: { planName: "Plus mensual", amount: 4.99 } },
+  { key: NotificationEvent.CUSTOMER_PLUS_REJECTED, role: "CUSTOMER", label: "Pago Plus rechazado", description: "Cuando el comprobante de Plus se rechaza con motivo.", sampleData: { planName: "Plus mensual", amount: 4.99, reason: "Comprobante borroso o ilegible" } },
+  { key: "SRI_INVOICE", role: "CUSTOMER", label: "Factura electrónica SRI", description: "Envío automático de PDF RIDE y XML autorizado.", sampleData: { businessName: "Maku Sushi", invoiceNumber: "001-001-000000125", isTest: false } },
+
+  // Restaurantes
+  { key: NotificationEvent.RESTAURANT_APPLICATION_RECEIVED, role: "RESTAURANT", label: "Solicitud de local recibida", description: "Al postular un nuevo restaurante.", sampleData: { restaurantName: "Maku Sushi" } },
+  { key: NotificationEvent.RESTAURANT_APPROVED, role: "RESTAURANT", label: "Restaurante aprobado", description: "Cuando SuperAdmin aprueba el local o sucursal.", sampleData: { restaurantName: "Maku Sushi" } },
+  { key: NotificationEvent.RESTAURANT_REJECTED, role: "RESTAURANT", label: "Solicitud rechazada", description: "Con motivo detallado para corregir.", sampleData: { restaurantName: "Maku Sushi", reason: "Falta completar la dirección del RUC." } },
+  { key: NotificationEvent.RESTAURANT_NEW_ORDER, role: "RESTAURANT", label: "Nuevo pedido recibido", description: "Aviso al dueño cuando entra un pedido.", sampleData: { orderNumber: 1042, restaurantName: "Maku Sushi", customerName: "Ana Pérez", orderType: "DELIVERY", orderTotal: 18.5, shippingToDriver: 2.0 } },
+  { key: NotificationEvent.RESTAURANT_PLAN_APPROVED, role: "RESTAURANT", label: "Pago de plan aprobado", description: "Al aprobarse la suscripción del local.", sampleData: { restaurantName: "Maku Sushi", planName: "Plan Básico (Mensual)", amount: 12 } },
+  { key: NotificationEvent.RESTAURANT_PLAN_REJECTED, role: "RESTAURANT", label: "Pago de plan rechazado", description: "Cuando se rechaza un comprobante de plan.", sampleData: { restaurantName: "Maku Sushi", planName: "Plan Básico (Mensual)", amount: 12, reason: "Monto no coincide con el plan" } },
+  { key: NotificationEvent.RESTAURANT_PLAN_NOTICE, role: "RESTAURANT", label: "Aviso de plan / vencimiento", description: "Recordatorios a 7, 3 y 1 día de vencer.", sampleData: { restaurantName: "Maku Sushi", title: "Tu suscripción termina en 3 días", text: "Renueva tu plan desde Ajustes → Suscripción para seguir operando sin interrupciones." } },
+
+  // Motorizados
+  { key: NotificationEvent.DRIVER_WELCOME, role: "DRIVER", label: "Bienvenida de motorizado", description: "Al registrarse un nuevo repartidor.", sampleData: {} },
+  { key: NotificationEvent.DRIVER_APPROVED, role: "DRIVER", label: "Motorizado aprobado", description: "Cuenta habilitada para tomar pedidos.", sampleData: {} },
+  { key: NotificationEvent.DRIVER_NEW_ORDER, role: "DRIVER", label: "Nuevo pedido asignado", description: "Detalle de retiro y entrega.", sampleData: { orderNumber: 1042, restaurantName: "Maku Sushi", deliveryAddress: "10 de Agosto y 24 de Mayo" } },
+  { key: NotificationEvent.DRIVER_RECHARGE_APPROVED, role: "DRIVER", label: "Recarga de saldo aprobada", description: "Confirmación de crédito en billetera.", sampleData: { planName: "Recarga $10", amount: 10 } },
+  { key: NotificationEvent.DRIVER_RECHARGE_REJECTED, role: "DRIVER", label: "Recarga de saldo rechazada", description: "Con el motivo elegido por SuperAdmin.", sampleData: { planName: "Recarga $10", amount: 10, reason: "Transferencia no recibida en el banco" } },
+];
