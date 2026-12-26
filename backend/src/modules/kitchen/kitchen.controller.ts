@@ -105,10 +105,6 @@ export async function updateItemStatus(req: Request, res: Response, next: NextFu
     }
 
     const updatedItem = await prisma.$transaction(async (tx) => {
-      // Two dishes of the same order finished at the same instant take turns. Without this, neither saw the other
-      // one ready and the order stayed in the kitchen: no driver saw it and the register couldn't charge it (26 Dec 2026)
-      const [order] = await tx.$queryRaw<{ status: OrderStatus }[]>`SELECT status FROM \`Order\` WHERE id = ${orderItem.orderId} FOR UPDATE`;
-
       // 1. Update item status
       // The first person who starts or finishes the dish is who prepared it
       const takesDish = status === OrderItemStatus.PREPARING || status === OrderItemStatus.READY;
@@ -127,12 +123,14 @@ export async function updateItemStatus(req: Request, res: Response, next: NextFu
         },
       });
 
-      // 2. Load all sibling items of the order to check if we need to auto-promote order status.
-      // A locking read: a normal one may show the dishes as they were before waiting for the turn
-      const dishes = await tx.$queryRaw<{ status: OrderItemStatus }[]>`SELECT status FROM OrderItem WHERE orderId = ${orderItem.orderId} FOR UPDATE`;
+      // 2. Load all sibling items of the order to check if we need to auto-promote order status
+      const order = await tx.order.findUnique({
+        where: { id: orderItem.orderId },
+        include: { items: true },
+      });
 
       if (order) {
-        const allItemsReady = dishes.every(
+        const allItemsReady = order.items.every(
           (i) => i.status === OrderItemStatus.READY || i.status === OrderItemStatus.SERVED
         );
 
@@ -146,7 +144,7 @@ export async function updateItemStatus(req: Request, res: Response, next: NextFu
         // Only orders still in the kitchen move, whatever happened since the item was loaded
         if (nextStatus !== order.status) {
           await tx.order.updateMany({
-            where: { id: orderItem.orderId, status: order.status },
+            where: { id: order.id, status: order.status },
             data: { status: nextStatus, readyAt: nextStatus === OrderStatus.READY ? new Date() : null },
           });
         }

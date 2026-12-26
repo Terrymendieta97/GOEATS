@@ -2547,11 +2547,3 @@ Pruebas: `backend/tests/unit/combos.test.ts`, `backend/tests/api/combos.test.mjs
 - **Migración:** `20270105090000_recetas_de_variedades`, solo agrega una tabla.
 
 Pruebas: `backend/tests/unit/recipes.test.ts`, `backend/tests/api/recetas.test.mjs` y `frontend/tests/recipes.test.mjs`.
-
-## Revisión de mesas, QR y cocina (26/12/2026)
-
-- **Dos platos listos a la vez:** el pedido se quedaba en preparación aunque todos sus platos estuvieran listos; el motorizado no lo veía y la caja no podía cobrar la mesa. `updateItemStatus` ahora bloquea el pedido y lee los platos por turno (`kitchen.controller.ts`). Prueba nueva: `backend/tests/api/cocina.test.mjs`.
-- **Cobrar desde Mesas:** el cobro ya no se abre mientras la cocina trabaja en esa mesa (el servidor lo rechazaba al final), y la pantalla muestra el número de la mesa en vez de "Elige una mesa" (`POS.tsx`).
-- **Reportes:** las fechas del inicio usan el día de Ecuador. Antes, después de las 7 p.m. aparecía el día siguiente (`utils/dates.ts`, prueba `frontend/tests/dates.test.mjs`).
-- **Textos:** los títulos dicen lo mismo que el menú ("Mesas", "Reportes"), la fecha de arriba va con una sola mayúscula y el Menú trata de "tú".
-- Documentación por partes: `docs/como-funciona/20-mesas-y-qr.md` y `21-cocina.md`.
