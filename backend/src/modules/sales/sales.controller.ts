@@ -224,7 +224,7 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
       // Charges of one restaurant go one at a time: same order or same number never repeat
       await lockRestaurant(tx, restaurantId);
       // Nobody adds dishes to the bill while it is charged
-      await tx.$queryRaw`SELECT id FROM \`Order\` WHERE id = ${order.id} FOR UPDATE`;
+      await tx.$queryRaw`SELECT "id" FROM "Order" WHERE "id" = ${order.id} FOR UPDATE`;
 
       const currentOrder = await tx.order.findUnique({
         where: { id: order.id },

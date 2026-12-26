@@ -108,7 +108,7 @@ export async function checkDailyLimits(tx: Prisma.TransactionClient, lines: Line
     orderBy: { id: "asc" },
   });
   if (limited.length === 0) return;
-  await tx.$queryRaw`SELECT id FROM \`MenuItemVariant\` WHERE id IN (${Prisma.join(limited.map((variant) => variant.id))}) ORDER BY id FOR UPDATE`;
+  await tx.$queryRaw`SELECT "id" FROM "MenuItemVariant" WHERE "id" IN (${Prisma.join(limited.map((variant) => variant.id))}) ORDER BY "id" FOR UPDATE`;
 
   const left = await getLeftToday(tx, limited);
   for (const variant of limited) {

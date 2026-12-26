@@ -70,7 +70,7 @@ export async function syncBranches(centralId: number, only?: number) {
   await prisma.$transaction(
     async (tx) => {
       // Two changes at the same time go one after the other: the second one already sees the first
-      await tx.$queryRaw`SELECT id FROM Restaurant WHERE id = ${centralId} FOR UPDATE`;
+      await tx.$queryRaw`SELECT "id" FROM "Restaurant" WHERE "id" = ${centralId} FOR UPDATE`;
       const central = await readMenu(tx, centralId);
       for (const { id } of branches) await mirrorMenu(tx, central, id);
     },

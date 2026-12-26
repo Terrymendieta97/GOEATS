@@ -63,7 +63,7 @@ export async function issueInvoice(restaurantId: number, saleId: number, clientI
     // The queue may be taking this same invoice right now. From here on it waits, and what it did last is what counts:
     // without this, asking twice at once could erase its reservation and send the invoice two times
     const [latest] = sale.invoice
-      ? await tx.$queryRaw<Pick<Invoice, "estado" | "xmlFirmado" | "reservadaHasta">[]>`SELECT estado, xmlFirmado, reservadaHasta FROM Invoice WHERE id = ${sale.invoice.id} FOR UPDATE`
+      ? await tx.$queryRaw<Pick<Invoice, "estado" | "xmlFirmado" | "reservadaHasta">[]>`SELECT "estado", "xmlFirmado", "reservadaHasta" FROM "Invoice" WHERE "id" = ${sale.invoice.id} FOR UPDATE`
       : [];
     const now = new Date();
     const old = sale.invoice && { ...sale.invoice, ...latest };

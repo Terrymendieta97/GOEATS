@@ -8,7 +8,7 @@ GoEats es una plataforma web completa de gestión para restaurantes y pedidos de
 
 - **Frontend:** React 19, TypeScript, Vite 8, React Router 7, Lucide Icons, Leaflet (mapas con el estilo de GoEats), Recharts (Reportes gráficos).
 - **Backend:** Node.js, Express, TypeScript, Prisma ORM, Socket.io (WebSockets en tiempo real).
-- **Base de Datos:** MySQL / MariaDB (con soporte para transacciones y recuperación de integridad).
+- **Base de Datos:** PostgreSQL 16/18 (con Prisma ORM, transacciones seguras y bloqueo por fila `FOR UPDATE`).
 - **Servicios Cloud Integrados:** Google Gmail OAuth2 API (correos transaccionales), mapas de código abierto: OpenFreeMap, OpenStreetMap, Photon y OSRM.
 
 ---
@@ -46,7 +46,7 @@ goeats/
 
 ## 🚀 Inicio rápido en tu computadora
 
-Necesitas Node 24 y MySQL Server 8.4.
+Necesitas Node 24 y PostgreSQL 16 o superior (probado en PostgreSQL 18).
 
 ```bash
 cd backend

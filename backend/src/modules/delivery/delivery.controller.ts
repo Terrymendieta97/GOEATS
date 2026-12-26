@@ -261,7 +261,7 @@ async function performTake(
     const updatedOrder = await prisma.$transaction(async (tx) => {
       // Lock the driver first: assigning the order reads the driver row for the foreign key,
       // and two takes at once by the same driver ended in a database deadlock (error 500)
-      await tx.$queryRaw`SELECT id FROM User WHERE id = ${userId} FOR UPDATE`;
+      await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${userId} FOR UPDATE`;
 
       // How many he already carries, counted with the driver locked: two taps at once can't pass the limit
       const carrying = await tx.order.count({ where: { deliveryDriverId: userId, status: OrderStatus.DELIVERING } });
@@ -964,7 +964,7 @@ export async function settleDriverBalance(req: Request, res: Response, next: Nex
     // Only what is free: the cash still on the way and the money under review stay
     const held = await getHeldAmount(targetDriver.id);
     const result = await prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM User WHERE id = ${targetDriver.id} FOR UPDATE`;
+      await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${targetDriver.id} FOR UPDATE`;
       const fresh = await tx.user.findUniqueOrThrow({ where: { id: targetDriver.id }, select: { walletBalance: true } });
       const reserved = await getPendingCashHoldback(tx, targetDriver.id);
       const amountToSettle = round2(fresh.walletBalance - reserved);
@@ -1139,7 +1139,7 @@ export async function releaseDelivery(req: Request, res: Response, next: NextFun
     }
     const driverId = order.deliveryDriverId;
     const done = await prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM User WHERE id = ${driverId} FOR UPDATE`;
+      await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${driverId} FOR UPDATE`;
       const claimed = await tx.order.updateMany({
         where: { id: orderId, deliveryDriverId: driverId, status: OrderStatus.DELIVERING, pickedUpAt: null },
         data: { status: OrderStatus.READY, deliveryDriverId: null, driverLat: null, driverLng: null, providerPayAmount: null, driverEarnings: null, appCommissionFromProvider: null },

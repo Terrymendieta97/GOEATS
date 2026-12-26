@@ -125,7 +125,7 @@ router.post("/transfer", OWNER, tenantMiddleware, limitPayments, run(async (req,
   if (!purchase) return;
   const sent = await prisma.$transaction(async (tx) => {
     // One request at a time, also with two taps
-    await tx.$queryRaw`SELECT id FROM Restaurant WHERE id = ${purchase.restaurantId} FOR UPDATE`;
+    await tx.$queryRaw`SELECT "id" FROM "Restaurant" WHERE "id" = ${purchase.restaurantId} FOR UPDATE`;
     if (await tx.saaSOrder.count({ where: { restaurantId: purchase.restaurantId, type: RESTAURANT_PLAN, status: "PENDING" } })) return false;
     await tx.saaSOrder.create({ data: { ...purchase, userId: req.user!.userId, paymentMethod: "TRANSFER", paymentReceipt: req.body.paymentReceipt, status: "PENDING" } });
     return true;

@@ -94,7 +94,7 @@ const listFor = (db: Db, userId: number) =>
 
 // Lock the user's row so two saves at once can't pass the limit or leave two defaults
 const lockUser = (tx: Prisma.TransactionClient, userId: number) =>
-  tx.$queryRaw`SELECT id FROM User WHERE id = ${userId} FOR UPDATE`;
+  tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${userId} FOR UPDATE`;
 
 async function answer(res: Response, status: number, userId: number, profile: Awaited<ReturnType<typeof copyDefaultToUser>>) {
   const addresses = await listFor(prisma, userId);

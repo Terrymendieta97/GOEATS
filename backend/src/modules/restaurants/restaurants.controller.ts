@@ -1071,7 +1071,7 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
 
         // Dos celulares de la misma mesa pidiendo a la vez esperan su turno aqui: el segundo ya ve la cuenta
         // que abrio el primero y se suma a ella, en vez de abrir otra (18 dic)
-        await tx.$queryRaw`SELECT id FROM \`Table\` WHERE id = ${orderTableId} FOR UPDATE`;
+        await tx.$queryRaw`SELECT "id" FROM "Table" WHERE "id" = ${orderTableId} FOR UPDATE`;
 
         // Otro plato pedido desde la misma mesa se suma a su cuenta abierta (17 dic), asi la caja cobra
         // una sola cuenta y la mesa se libera. Una cuenta ya cobrada no se toca: va en un pedido nuevo

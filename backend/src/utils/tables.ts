@@ -31,7 +31,7 @@ export async function resolveOrderTable(tx: Tx, tableId: number, restaurantId: n
   });
   if (!table) return null;
   // Read with a lock: someone may be joining this table to a group right now
-  const [row] = await tx.$queryRaw<{ joinedToId: number | null }[]>`SELECT joinedToId FROM \`Table\` WHERE id = ${tableId} FOR UPDATE`;
+  const [row] = await tx.$queryRaw<{ joinedToId: number | null }[]>`SELECT "joinedToId" FROM "Table" WHERE "id" = ${tableId} FOR UPDATE`;
   return row?.joinedToId ? Number(row.joinedToId) : table.id;
 }
 
@@ -85,11 +85,11 @@ export function readForTable(value: unknown, allowed: (string | null)[]) {
 // Bills of these tables still open and not charged. Locked, so nobody charges or changes them meanwhile
 export async function lockOpenBills(tx: Tx, tableIds: number[], restaurantId: number) {
   const rows = await tx.$queryRaw<{ id: number; tableId: number; status: OrderStatus; total: number; comments: string | null }[]>`
-    SELECT o.id, o.tableId, o.status, o.total, o.comments FROM \`Order\` o
-    WHERE o.tableId IN (${Prisma.join(tableIds)}) AND o.restaurantId = ${restaurantId} AND o.type = 'DINE_IN'
-      AND o.status IN (${Prisma.join(OPEN_TABLE_STATUSES)})
-      AND (o.paymentStatus IS NULL OR o.paymentStatus <> 'APPROVED')
-      AND NOT EXISTS (SELECT 1 FROM Sale s WHERE s.orderId = o.id)
-    ORDER BY o.id ASC FOR UPDATE`;
+    SELECT o."id", o."tableId", o."status", o."total", o."comments" FROM "Order" o
+    WHERE o."tableId" IN (${Prisma.join(tableIds)}) AND o."restaurantId" = ${restaurantId} AND o."type"::text = 'DINE_IN'
+      AND o."status"::text IN (${Prisma.join(OPEN_TABLE_STATUSES)})
+      AND (o."paymentStatus" IS NULL OR o."paymentStatus" <> 'APPROVED')
+      AND NOT EXISTS (SELECT 1 FROM "Sale" s WHERE s."orderId" = o."id")
+    ORDER BY o."id" ASC FOR UPDATE`;
   return rows.map((row) => ({ ...row, id: Number(row.id), tableId: Number(row.tableId), total: Number(row.total) }));
 }

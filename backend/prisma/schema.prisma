@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "mysql"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -67,7 +67,7 @@ model Restaurant {
   id                           Int              @id @default(autoincrement())
   name                         String
   slug                         String           @unique
-  logo                         String?          @db.LongText
+  logo                         String?          @db.Text
   address                      String?
   phone                        String?
   status                       RestaurantStatus @default(ACTIVE)
@@ -75,16 +75,16 @@ model Restaurant {
   wifiPassword                 String?
   qrOrderingEnabled            Boolean          @default(true)
   isActive                     Boolean          @default(true)
-  payphoneToken                String?          @db.LongText
-  bankAccountsJson             String?          @db.LongText
-  coverImage                   String?          @db.LongText
-  description                  String?          @db.LongText
+  payphoneToken                String?          @db.Text
+  bankAccountsJson             String?          @db.Text
+  coverImage                   String?          @db.Text
+  description                  String?          @db.Text
   mapLatitude                  Float?
   mapLongitude                 Float?
-  mapIframe                    String?          @db.LongText
-  reference                    String?          @db.LongText
-  openingHours                 String?          @db.LongText
-  faqsJson                     String?          @db.LongText
+  mapIframe                    String?          @db.Text
+  reference                    String?          @db.Text
+  openingHours                 String?          @db.Text
+  faqsJson                     String?          @db.Text
   samePriceAsLocal             Boolean          @default(false)
   promoText                    String?          @db.VarChar(191)
   birthdayGift                 String?          @db.Text // JSON: regalo de cumpleaños y sus condiciones; vale en sus sucursales
@@ -171,11 +171,11 @@ model Issuer {
   obligadoContabilidad Boolean   @default(false)
   regimen              String    @default("REGIMEN GENERAL")
   ambiente             Int       @default(1) // 1 = Pruebas, 2 = Producción
-  firmaElectronica     String?   @db.LongText // Base64 de firma p12
+  firmaElectronica     String?   @db.Text // Base64 de firma p12
   codigoSri            String? // Clave de firma .p12
   firmaVence           DateTime? // Vencimiento de la firma
   startSecuencial      String    @default("000000001")
-  logo                 String?   @db.LongText
+  logo                 String?   @db.Text
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt
 
@@ -305,7 +305,7 @@ model MenuItem {
   id               Int               @id @default(autoincrement())
   name             String
   description      String?
-  image            String?           @db.LongText // No viaja con el plato: se pide aparte
+  image            String?           @db.Text // No viaja con el plato: se pide aparte
   imageAt          DateTime? // Cuándo cambió la foto
   categoryId       Int
   category         MenuCategory      @relation(fields: [categoryId], references: [id], onDelete: Cascade)
@@ -364,7 +364,7 @@ model ListChoice {
   list        ChoiceList      @relation(fields: [listId], references: [id], onDelete: Cascade)
   name        String          @db.VarChar(40)
   description String?         @db.VarChar(200)
-  image       String?         @db.LongText
+  image       String?         @db.Text
   kind        String?         @db.VarChar(30) // Tempura, Fríos, Clásicos: sirve para filtrar
   isSpicy     Boolean         @default(false)
   adultsOnly  Boolean         @default(false)
@@ -488,7 +488,7 @@ enum PrintJobStatus {
 model KitchenTicket {
   id        Int               @id @default(autoincrement())
   kind      KitchenTicketKind
-  dataJson  String            @db.LongText // Encabezado, platos nuevos y anulados
+  dataJson  String            @db.Text // Encabezado, platos nuevos y anulados
   orderId   Int? // Vacio solo en la comanda de prueba
   order     Order?            @relation(fields: [orderId], references: [id], onDelete: Cascade)
   createdAt DateTime          @default(now())
@@ -540,7 +540,7 @@ model Order {
   pickedUpAt            DateTime? // Cuando el motorizado retira la comida y empieza el traslado
   deliveryIncidents     DeliveryIncident[]
   paymentMethodString   String?
-  paymentReceipt        String?            @db.LongText
+  paymentReceipt        String?            @db.Text
   paymentStatus         String             @default("PENDING")
   payphoneTransactionId String?
   tipAmount             Float              @default(0) // Solo historial: GoEats no maneja propinas desde el 22 dic
@@ -548,7 +548,7 @@ model Order {
   isPlusOrder           Boolean? // Si el cliente era Plus al pedir; vacio en pedidos anteriores al 22 dic
   mergedIntoId          Int? // Cuenta a la que se juntaron sus platos al unir mesas; este pedido quedo vacio
   splitFromId           Int? // Cuentas separadas: cuenta de la mesa de la que salio esta parte ya pagada
-  kitchenToldJson       String?            @db.LongText // Solo comandas: lo que cocina ya recibió de este pedido
+  kitchenToldJson       String?            @db.Text // Solo comandas: lo que cocina ya recibió de este pedido
   needsId               Boolean            @default(false) // Lleva alcohol: al entregar se pide la cédula
   readyAt               DateTime? // Cuando cocina lo dejó listo; arranca el temporizador del motorizado
   dispatchAlertAt       DateTime? // Cuando se avisó al administrador que nadie lo tomó
@@ -807,9 +807,9 @@ model Invoice {
   id            Int      @id @default(autoincrement())
   secuencial    String // Ej: "000000001" (9 dígitos)
   claveAcceso   String?  @unique // 49 dígitos
-  xmlNoFirmado  String?  @db.LongText
-  xmlAutorizado String?  @db.LongText
-  pdfRIDE       String?  @db.LongText
+  xmlNoFirmado  String?  @db.Text
+  xmlAutorizado String?  @db.Text
+  pdfRIDE       String?  @db.Text
   // PENDIENTE, SIN_FIRMA, EN_PROCESO, AUTORIZADA, DEVUELTA, RECHAZADA. Anteriores al 23 dic: CREADA, FIRMADA
   estado        String   @default("PENDIENTE")
   fechaEmision  DateTime
@@ -828,7 +828,7 @@ model Invoice {
   puntoEmision      String?   @db.VarChar(3)
   direccionEstab    String?   @db.VarChar(190) // La de la sucursal; vacía: la del RUC
   codigoNumerico    String?   @db.VarChar(8)
-  xmlFirmado        String?   @db.LongText // Lo que se envia al SRI. Vacio si aun no se ha enviado
+  xmlFirmado        String?   @db.Text // Lo que se envia al SRI. Vacio si aun no se ha enviado
   fechaAutorizacion String?
   intentos          Int       @default(0)
   proximoIntento    DateTime? // Vacio: ya no se intenta sola
@@ -921,7 +921,7 @@ model SaaSOrder {
   planName              String // e.g. "Tarjeta Recarga $10", "Plan Plus Mensual"
   amount                Float
   paymentMethod         String // "CARD" or "TRANSFER"
-  paymentReceipt        String?   @db.LongText // Imagen base64 del comprobante
+  paymentReceipt        String?   @db.Text // Imagen base64 del comprobante
   payphoneTransactionId String?
   status                String // "PENDING", "APPROVED", "REJECTED"
   restaurantId          Int? // Suscripción de un local (RESTAURANT_PLAN)
@@ -1068,7 +1068,7 @@ model EmailNotification {
   providerMessageId String?
   error             String?     @db.Text
   eventId           String?     @unique
-  metadataJson      String?     @db.LongText
+  metadataJson      String?     @db.Text
   sentAt            DateTime?
   createdAt         DateTime    @default(now())
   updatedAt         DateTime    @updatedAt

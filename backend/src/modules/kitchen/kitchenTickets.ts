@@ -40,12 +40,12 @@ export async function usesTickets(tx: Tx, orderId: number) {
 // Locked and up to date, even when another phone changed the order a moment ago
 async function lockOrder(tx: Tx, id: number) {
   const [row] = await tx.$queryRaw<OrderRow[]>`
-    SELECT id, type, status, tableId, customerName, comments, kitchenToldJson FROM \`Order\` WHERE id = ${id} FOR UPDATE`;
+    SELECT "id", "type", "status", "tableId", "customerName", "comments", "kitchenToldJson" FROM "Order" WHERE "id" = ${id} FOR UPDATE`;
   return row ? { ...row, id: Number(row.id), tableId: row.tableId === null ? null : Number(row.tableId) } : null;
 }
 
 async function saveTold(tx: Tx, id: number, told: Told | null) {
-  await tx.$executeRaw`UPDATE \`Order\` SET kitchenToldJson = ${told && JSON.stringify(told)} WHERE id = ${id}`;
+  await tx.$executeRaw`UPDATE "Order" SET "kitchenToldJson" = ${told && JSON.stringify(told)} WHERE "id" = ${id}`;
 }
 
 type DishRow = Omit<TicketLine, "name" | "variant"> & { status: OrderItemStatus };
@@ -54,7 +54,7 @@ async function readDishes(tx: Tx, orderId: number, isNew = false): Promise<(Tick
   const rows: DishRow[] = isNew
     ? await tx.orderItem.findMany({ where: { orderId }, orderBy: { id: "asc" } })
     : await tx.$queryRaw<DishRow[]>`
-        SELECT variantId, quantity, comments, choices, forTable, status FROM OrderItem WHERE orderId = ${orderId} ORDER BY id LOCK IN SHARE MODE`;
+        SELECT "variantId", "quantity", "comments", "choices", "forTable", "status" FROM "OrderItem" WHERE "orderId" = ${orderId} ORDER BY "id" FOR SHARE`;
   const variants = await tx.menuItemVariant.findMany({
     where: { id: { in: rows.map((r) => Number(r.variantId)) } },
     select: { id: true, name: true, menuItem: { select: { name: true } } },
@@ -190,7 +190,7 @@ export async function startTickets(tx: Tx, restaurantId: number) {
 // Back to the kitchen screen: nothing waits to be printed any more
 export async function stopTickets(tx: Tx, restaurantId: number) {
   await tx.printJob.updateMany({ where: { printer: { restaurantId }, status: { in: ["WAITING", "SENT"] } }, data: { status: "DISCARDED", doneAt: new Date() } });
-  await tx.$executeRaw`UPDATE \`Order\` SET kitchenToldJson = NULL WHERE restaurantId = ${restaurantId} AND kitchenToldJson IS NOT NULL`;
+  await tx.$executeRaw`UPDATE "Order" SET "kitchenToldJson" = NULL WHERE "restaurantId" = ${restaurantId} AND "kitchenToldJson" IS NOT NULL`;
   return 0;
 }
 

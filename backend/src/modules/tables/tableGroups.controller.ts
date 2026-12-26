@@ -65,7 +65,7 @@ export async function joinTables(req: Request, res: Response, next: NextFunction
     let ticketed = false;
     const { mainId, touched } = await prisma.$transaction(async (tx) => {
       // Two waiters joining at once, or an order coming in, take turns
-      await tx.$queryRaw`SELECT id FROM \`Table\` WHERE id IN (${Prisma.join(ids)}) ORDER BY id FOR UPDATE`;
+      await tx.$queryRaw`SELECT "id" FROM "Table" WHERE "id" IN (${Prisma.join(ids)}) ORDER BY "id" FOR UPDATE`;
       const tables = await tx.table.findMany({
         where: { id: { in: ids }, diningArea: { restaurantId } },
         include: { joinedTables: { select: { id: true } } },

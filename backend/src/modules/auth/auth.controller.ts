@@ -25,7 +25,7 @@ import { deliveryFields, readAddress, saveProfileAddressAsDefault } from "../ord
 // One account per e-mail: someone else's address can't be used to register
 async function isEmailTaken(email: unknown) {
   if (typeof email !== "string" || !email.trim()) return false;
-  return !!(await prisma.user.findFirst({ where: { email: email.trim() }, select: { id: true } }));
+  return !!(await prisma.user.findFirst({ where: { email: { equals: email.trim(), mode: "insensitive" } }, select: { id: true } }));
 }
 const EMAIL_TAKEN = "Ya existe una cuenta con este correo. Inicia sesión o usa otro correo.";
 

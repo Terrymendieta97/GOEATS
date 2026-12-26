@@ -1,48 +1,43 @@
-// Arma y levanta la base local de pruebas, sin copiar carpetas entre compañeros.
-// Se puede correr las veces que haga falta:
-//   1. Si no existe la carpeta de datos, la crea (mysqld --initialize-insecure).
-//   2. Si MySQL no está escuchando en el puerto de DATABASE_URL, lo levanta en segundo plano.
-//   3. Crea la base si falta y aplica las migraciones.
+// Prepara la base PostgreSQL local de pruebas:
+//   1. Verifica que PostgreSQL esté escuchando en el host/puerto de DATABASE_URL.
+//   2. Crea la base si no existe (usando psql).
+//   3. Aplica las migraciones de Prisma y genera el cliente.
 //   4. Corre el seed solo si la base no tiene usuarios.
 // Uso: npm run db:local
-// Variables opcionales: MYSQL_BIN (carpeta bin de MySQL), LOCAL_DB_DATADIR (carpeta de datos).
+// Variable opcional: PG_BIN (carpeta bin de PostgreSQL si no está en PATH).
 import "dotenv/config";
 import fs from "fs";
 import net from "net";
 import path from "path";
-import { spawn, spawnSync } from "child_process";
+import { spawnSync } from "child_process";
 import { assertLocalDatabase, parseDatabaseUrl } from "../src/config/databaseUrl";
 
 const backendDir = path.join(__dirname, "..");
 const isWindows = process.platform === "win32";
 const exe = (name: string) => (isWindows ? `${name}.exe` : name);
 
-function findMysqlBin(): string {
+function findPgBin(): string {
   const candidates = [
-    process.env.MYSQL_BIN,
+    process.env.PG_BIN,
     ...(isWindows
-      ? ["8.4", "9.0", "9.1", "9.2", "9.3", "9.4", "9.5"]
-          .reverse()
-          .map((v) => `C:\\Program Files\\MySQL\\MySQL Server ${v}\\bin`)
-      : []),
-    isWindows ? "C:\\xampp\\mysql\\bin" : undefined,
+      ? ["18", "17", "16", "15", "14"].map((v) => `C:\\Program Files\\PostgreSQL\\${v}\\bin`)
+      : ["/usr/lib/postgresql/18/bin", "/usr/lib/postgresql/17/bin", "/usr/lib/postgresql/16/bin", "/opt/homebrew/bin", "/usr/local/bin"]),
   ].filter(Boolean) as string[];
 
   for (const dir of candidates) {
-    if (fs.existsSync(path.join(dir, exe("mysqld")))) return dir;
+    if (fs.existsSync(path.join(dir, exe("psql")))) return dir;
   }
-  // Último intento: que esté en el PATH.
-  const which = spawnSync(isWindows ? "where" : "which", [exe("mysqld")], { encoding: "utf8" });
+  const which = spawnSync(isWindows ? "where" : "which", [exe("psql")], { encoding: "utf8" });
   if (which.status === 0) return path.dirname(which.stdout.split(/\r?\n/)[0].trim());
 
   throw new Error(
-    "No encontré MySQL. Instala MySQL Server 8.4 o superior, o pon la carpeta bin en MYSQL_BIN dentro del .env."
+    "No encontré psql (PostgreSQL). Instala PostgreSQL 16+ o pon la carpeta bin en PG_BIN dentro de backend/.env."
   );
 }
 
-function isListening(port: number): Promise<boolean> {
+function isListening(host: string, port: number): Promise<boolean> {
   return new Promise((resolve) => {
-    const socket = net.connect({ host: "127.0.0.1", port });
+    const socket = net.connect({ host, port });
     socket.once("connect", () => {
       socket.end();
       resolve(true);
@@ -51,22 +46,11 @@ function isListening(port: number): Promise<boolean> {
   });
 }
 
-async function waitForPort(port: number, seconds: number): Promise<void> {
-  for (let i = 0; i < seconds * 2; i++) {
-    if (await isListening(port)) return;
-    await new Promise((r) => setTimeout(r, 500));
-  }
-  throw new Error(`MySQL no respondió en el puerto ${port} después de ${seconds} s.`);
-}
-
 function run(command: string, args: string[], label: string, extraEnv: Record<string, string> = {}): void {
   const viaShell = isWindows && command === "npx";
-  // Con consola se pasa una sola cadena: los argumentos son fijos de este script, nunca del usuario.
   const result = spawnSync(viaShell ? [command, ...args].join(" ") : command, viaShell ? [] : args, {
     cwd: backendDir,
     stdio: "inherit",
-    // npx en Windows es un .cmd y necesita la consola; los .exe de MySQL van directo
-    // (su ruta tiene espacios, "Program Files", y la consola la partiría).
     shell: viaShell,
     env: { ...process.env, ...extraEnv },
   });
@@ -76,44 +60,34 @@ function run(command: string, args: string[], label: string, extraEnv: Record<st
 async function main() {
   assertLocalDatabase("db:local");
   const url = parseDatabaseUrl(process.env.DATABASE_URL)!;
-  const port = Number(url.port || 3306);
-  const user = decodeURIComponent(url.username || "root");
+  const host = url.hostname || "127.0.0.1";
+  const port = Number(url.port || 5432);
+  const user = decodeURIComponent(url.username || "postgres");
+  const password = decodeURIComponent(url.password || "");
   const database = url.pathname.replace(/^\//, "");
   if (!/^[A-Za-z0-9_]+$/.test(database)) throw new Error("El nombre de la base solo puede tener letras, números y _.");
 
-  const datadir = path.resolve(backendDir, process.env.LOCAL_DB_DATADIR || "db-data");
-  const bin = findMysqlBin();
-  console.log(`MySQL: ${bin}`);
-  console.log(`Datos: ${datadir}`);
-
-  if (!(await isListening(port))) {
-    if (!fs.existsSync(path.join(datadir, "mysql"))) {
-      console.log("Creando la carpeta de datos (solo la primera vez)...");
-      fs.mkdirSync(datadir, { recursive: true });
-      // Sin contraseña para root, y solo acepta conexiones de esta máquina (bind-address abajo).
-      run(path.join(bin, exe("mysqld")), ["--initialize-insecure", `--datadir=${datadir}`], "inicializar MySQL");
-    }
-
-    console.log(`Levantando MySQL en el puerto ${port}...`);
-    const child = spawn(
-      path.join(bin, exe("mysqld")),
-      [`--datadir=${datadir}`, `--port=${port}`, "--bind-address=127.0.0.1", "--mysqlx=OFF"],
-      { detached: true, stdio: "ignore", windowsHide: true }
-    );
-    child.unref();
-    await waitForPort(port, 60);
-  } else {
-    console.log(`MySQL ya está corriendo en el puerto ${port}.`);
+  if (!(await isListening(host, port))) {
+    throw new Error(`PostgreSQL no está escuchando en ${host}:${port}. Inicia el servicio de PostgreSQL e intenta de nuevo.`);
   }
 
-  console.log(`Creando la base "${database}" si no existe...`);
-  run(
-    path.join(bin, exe("mysql")),
-    ["-h127.0.0.1", `-P${port}`, `-u${user}`, "-e", `CREATE DATABASE IF NOT EXISTS \`${database}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`],
-    "crear la base",
-    // La contraseña va por variable de entorno, no en la línea de comandos donde otros procesos la ven.
-    { MYSQL_PWD: decodeURIComponent(url.password || "") }
-  );
+  const bin = findPgBin();
+  console.log(`PostgreSQL: ${bin}`);
+  const psql = path.join(bin, exe("psql"));
+  const pgEnv: Record<string, string> = password ? { PGPASSWORD: password } : {};
+
+  const check = spawnSync(psql, ["-h", host, "-p", String(port), "-U", user, "-d", "postgres", "-tAc", `SELECT 1 FROM pg_database WHERE datname='${database}'`], {
+    encoding: "utf8",
+    env: { ...process.env, ...pgEnv },
+  });
+  if (check.status !== 0) throw new Error(`No se pudo conectar a PostgreSQL como ${user}: ${check.stderr || check.stdout}`);
+
+  if (check.stdout.trim() !== "1") {
+    console.log(`Creando la base "${database}"...`);
+    run(psql, ["-h", host, "-p", String(port), "-U", user, "-d", "postgres", "-c", `CREATE DATABASE "${database}" ENCODING 'UTF8'`], "crear la base", pgEnv);
+  } else {
+    console.log(`La base "${database}" ya existe.`);
+  }
 
   console.log("Aplicando migraciones...");
   run("npx", ["prisma", "migrate", "deploy"], "prisma migrate deploy");
@@ -131,8 +105,7 @@ async function main() {
     console.log(`La base ya tiene ${users} usuarios: no se vuelve a sembrar.`);
   }
 
-  console.log(`\nBase local lista en 127.0.0.1:${port}/${database}.`);
-  console.log("Para apagarla: mysqladmin -h127.0.0.1 -P" + port + " -uroot shutdown");
+  console.log(`\nBase PostgreSQL local lista en ${host}:${port}/${database}.`);
 }
 
 main().catch((error) => {

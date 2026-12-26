@@ -14,12 +14,12 @@ type Tx = Prisma.TransactionClient;
 // Closings of one restaurant go one at a time. It has to be the first query of the transaction:
 // everything read afterwards is already up to date
 export async function lockRestaurant(tx: Tx, restaurantId: number) {
-  await tx.$queryRaw`SELECT id FROM Restaurant WHERE id = ${restaurantId} FOR UPDATE`;
+  await tx.$queryRaw`SELECT "id" FROM "Restaurant" WHERE "id" = ${restaurantId} FOR UPDATE`;
 }
 
 // The wallet of the driver is next, before touching his order
 export async function lockDriver(tx: Tx, driverId: number) {
-  await tx.$queryRaw`SELECT id FROM User WHERE id = ${driverId} FOR UPDATE`;
+  await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${driverId} FOR UPDATE`;
 }
 
 // Internal number of the sale, one sequence per restaurant and document type. The highest number counts,

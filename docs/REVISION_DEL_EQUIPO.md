@@ -18,7 +18,7 @@ Marquen una casilla cuando la hayan **comprobado**, no cuando la hayan leído.
 | Pruebas unitarias de la web (`test:unit`) | 61 de 61 |
 | Tipos del servidor y de la web (`tsc`) | Sin errores |
 | Compilación de la web (Vite) | Correcta |
-| Migraciones contra `schema.prisma` | 30 de 30 al día |
+| Migraciones contra `schema.prisma` | 1 migración inicial PostgreSQL (`init_postgresql`) al día |
 | Librerías de producción con fallos conocidos (`npm audit`) | 0 en el servidor y 0 en la web |
 | Reglas de estilo de la web (ESLint) | 276 avisos, casi todos anteriores. No debe subir |
 
@@ -32,7 +32,7 @@ Todo se probó en una base desechable y en un navegador que imita teléfonos. **
 
 ## 2. Levantarlo en su computadora
 
-Se necesitan Node 24 y MySQL Server 8.4. **Usen la base local, no la compartida:** hay migraciones nuevas y las pruebas crean y borran datos.
+Se necesitan Node 24 y PostgreSQL 16+ (probado en PostgreSQL 18). **Usen la base local, no la compartida:** las pruebas crean y borran datos.
 
 ```bash
 git fetch
@@ -42,7 +42,7 @@ git pull --ff-only
 cd backend
 npm ci
 # Si no existe backend/.env: copien .env.example como .env y pongan un JWT_SECRET propio.
-# DATABASE_URL debe ser la local: mysql://root:@127.0.0.1:3309/goeats
+# DATABASE_URL debe ser la local: postgresql://postgres:TU_CLAVE@127.0.0.1:5432/goeats?schema=public
 npx prisma generate
 npm run db:local      # levanta la base, aplica migraciones y carga datos de muestra
 npm run dev           # http://localhost:5000
@@ -102,6 +102,7 @@ El detalle de cada punto está en [SISTEMA_GOEATS_DOCUMENTACION.md](SISTEMA_GOEA
 | Identidad obligatoria | Modal de cédula/pasaporte obligatorio sin "Más tarde" | Identidad obligatoria al ingresar |
 | Pantalla inicial de ubicación | Entrada estilo Uber Eats (dirección o login) + mapa grande interactivo con cursor GoEats | Pantalla inicial de ubicación o inicio de sesión estilo Uber Eats |
 | Planes por uso y lanzamiento | Gratis (100/100) + 3 planes (último ilimitado), avisos ≤ 10 en vivo, campaña 1 año gratis y sucursales compartidas o independientes | Planes por pedidos y facturas mensuales, alertas en vivo y campaña de 1 año gratis |
+| Base de datos PostgreSQL | Migración completa de MySQL a PostgreSQL 18 (esquema, 21 queries raw SQL, `mode: "insensitive"`, `db:local` y `db:check`) | Migración completa a PostgreSQL |
 | Cuentas | Recuperar contraseña, sesiones por aparato, entrar con correo o cédula, identidad única | Recuperar la contraseña; Una persona, una cuenta |
 | Tiempo real y avisos | Las pantallas se actualizan solas; avisos al teléfono | Todo en tiempo real; Sesiones por aparato |
 | Web pública | Portada para pedir, y páginas de restaurantes, motorizados y Plus | La web en cuatro páginas |

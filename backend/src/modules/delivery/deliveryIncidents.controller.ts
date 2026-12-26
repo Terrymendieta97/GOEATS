@@ -93,7 +93,7 @@ export async function passOrder(req: Request, res: Response, next: NextFunction)
     if (!reason) return res.status(400).json({ success: false, message: REASON_MESSAGE });
 
     const result = await prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM User WHERE id = ${ids.userId} FOR UPDATE`;
+      await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${ids.userId} FOR UPDATE`;
 
       const claimed = await tx.order.updateMany({
         where: { id: ids.orderId, deliveryDriverId: ids.userId, status: OrderStatus.DELIVERING, pickedUpAt: null },
@@ -155,7 +155,7 @@ export async function cancelByDriver(req: Request, res: Response, next: NextFunc
 
     const result = await prisma.$transaction(async (tx) => {
       await lockRestaurant(tx, order.restaurantId);
-      await tx.$queryRaw`SELECT id FROM User WHERE id = ${ids.userId} FOR UPDATE`;
+      await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${ids.userId} FOR UPDATE`;
 
       const claimed = await tx.order.updateMany({
         where: { id: order.id, deliveryDriverId: ids.userId, status: OrderStatus.DELIVERING, pickedUpAt: null },

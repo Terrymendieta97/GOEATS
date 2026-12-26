@@ -117,7 +117,7 @@ const money = (value: number) => `$${value.toFixed(2)}`;
 // Must be the first step of the transaction: two orders of the same person wait their turn, and the second one already sees the gift
 export async function lockGift(tx: Prisma.TransactionClient, userId: number | null) {
   if (!userId) throw new Error("Inicia sesión para pedir tu regalo de cumpleaños.");
-  await tx.$queryRaw`SELECT id FROM User WHERE id = ${userId} FOR UPDATE`;
+  await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${userId} FOR UPDATE`;
 }
 
 // Checks everything again when the order is placed

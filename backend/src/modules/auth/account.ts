@@ -16,8 +16,8 @@ export async function findAccounts(typed: string) {
   const users = await prisma.user.findMany({
     where: {
       OR: [
-        { username: text },
-        { email: text },
+        { username: { equals: text, mode: "insensitive" } },
+        { email: { equals: text, mode: "insensitive" } },
         ...(isValidCedula(digits) ? [{ cedula: digits }] : []),
         // The country is not asked when entering
         ...(isPassportNumber(passport) ? [{ passport: { in: COUNTRIES.map((country) => `${country}:${passport}`) } }] : []),

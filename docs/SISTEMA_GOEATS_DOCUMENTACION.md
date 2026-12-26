@@ -2592,3 +2592,14 @@ Migración `20261226163910_planes_por_uso_y_lanzamiento`: agrega la tabla `Resta
   - El dueño o SuperAdmin puede activar **Plan independiente** (`true`) en una sucursal (`PUT /api/restaurant-plan/branches/:branchId/mode`) para que maneje su propio plan, su propio cupo mensual y su propio pago separado sin consumir el cupo ni el cobro de la central.
 - **Endpoints:** `GET /api/restaurant-plan/usage`, `GET/PUT /api/restaurant-plan/tiers`, `PUT /api/restaurant-plan/launch-promo`, `PUT /api/restaurant-plan/branches/:branchId/mode`, y `/api/site/terms` (incluye `restaurantTiers` y `launchPromo` para `/para-restaurantes`).
 - **Pruebas:** `backend/tests/unit/usageRules.test.ts`.
+
+
+## Migración completa a PostgreSQL (26/12/2026)
+
+Para soportar operación a escala nacional con mayor estabilidad y concurrencia, GoEats migró completamente de MySQL a **PostgreSQL** (probado en **PostgreSQL 18.4**).
+
+- **Esquema y migraciones:** `backend/prisma/schema.prisma` usa `provider = "postgresql"`, todas las columnas `@db.LongText` pasaron a `@db.Text` y se generó la migración inicial limpia `20261226171040_init_postgresql`.
+- **Bloqueos transaccionales y SQL nativo:** las 21 consultas `$queryRaw` / `$executeRaw` (`FOR UPDATE`, `FOR SHARE` en reemplazo de `LOCK IN SHARE MODE`, comparación de enums `::text` y comillas dobles en tablas/columnas camelCase) fueron adaptadas a sintaxis nativa de PostgreSQL.
+- **Búsquedas insensibles a mayúsculas:** login (`account.ts`) y verificación de correo (`auth.controller.ts`) usan `mode: "insensitive"`.
+- **Conexión y seguridad (`databaseUrl.ts`):** acepta `postgresql://` y `postgres://`, y exige `sslmode=require|verify-ca|verify-full` para bases remotas en producción.
+- **Scripts:** `npm run db:local` (crea la base en PostgreSQL local, aplica migraciones y siembra datos) y `npm run db:check` (consulta `version()`, `pg_stat_ssl` y `_prisma_migrations`).

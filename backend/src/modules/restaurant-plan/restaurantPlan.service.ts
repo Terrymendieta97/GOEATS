@@ -70,7 +70,7 @@ export function offerOf(settings: PlatformSetting, now = new Date()) {
 
 // Two changes of the same restaurant never read the same dates: the locking read brings the last ones saved
 async function lockPlan(tx: Db, restaurantId: number): Promise<RestaurantPlan | null> {
-  const [plan] = await tx.$queryRaw<RestaurantPlan[]>`SELECT planStartedAt, planFreeUntil, planPaidUntil, planCreditDays, planPausedAt, planBranches FROM Restaurant WHERE id = ${restaurantId} FOR UPDATE`;
+  const [plan] = await tx.$queryRaw<RestaurantPlan[]>`SELECT "planStartedAt", "planFreeUntil", "planPaidUntil", "planCreditDays", "planPausedAt", "planBranches" FROM "Restaurant" WHERE "id" = ${restaurantId} FOR UPDATE`;
   return plan ?? null;
 }
 
@@ -213,7 +213,7 @@ export async function savePlanSettings(io: Server | null | undefined, input: Set
   await getPlanSettings(); // The row exists
   const changed = await prisma.$transaction(
     async (tx) => {
-      await tx.$queryRaw`SELECT id FROM PlatformSetting WHERE id = 1 FOR UPDATE`;
+      await tx.$queryRaw`SELECT "id" FROM "PlatformSetting" WHERE "id" = 1 FOR UPDATE`;
       const before = await tx.platformSetting.findUniqueOrThrow({ where: { id: 1 } });
       const until = input.freeMode === "DATE" ? endOfDay(input.freeUntil) : null;
       const ruleChanged =

@@ -1,4 +1,4 @@
-// Comprueba la conexión a la base: a dónde apunta, si va cifrada y si las migraciones están al día.
+// Comprueba la conexión a PostgreSQL: a dónde apunta, si va cifrada y si las migraciones están al día.
 // No escribe nada. Uso: npm run db:check
 import "dotenv/config";
 import fs from "fs";
@@ -9,18 +9,18 @@ import { describeDatabase, isLocalDatabase, validateDatabaseUrl } from "../src/c
 async function main() {
   const url = validateDatabaseUrl(process.env.DATABASE_URL);
   const local = isLocalDatabase(url);
-  console.log(`Base: ${describeDatabase(url)} (${local ? "local" : "compartida"})`);
+  console.log(`Base: ${describeDatabase(url)} (${local ? "local" : "remota"})`);
 
   const prisma = new PrismaClient();
   try {
-    const [version] = await prisma.$queryRaw<{ v: string }[]>`SELECT VERSION() AS v`;
-    console.log(`MySQL: ${version.v}`);
+    const [version] = await prisma.$queryRaw<{ v: string }[]>`SELECT version() AS v`;
+    console.log(`PostgreSQL: ${version.v}`);
 
-    const cipher = await prisma.$queryRaw<{ Value: string }[]>`SHOW SESSION STATUS LIKE 'Ssl_cipher'`;
-    const tls = cipher[0]?.Value || "";
-    console.log(`Cifrado: ${tls ? `sí (${tls})` : "no"}`);
+    const sslRows = await prisma.$queryRaw<{ ssl: boolean }[]>`SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()`.catch(() => []);
+    const tls = sslRows[0]?.ssl === true;
+    console.log(`Cifrado: ${tls ? "sí (TLS)" : "no"}`);
     if (!local && !tls) {
-      throw new Error("La conexión con la base compartida no va cifrada. Revisa DATABASE_URL.");
+      throw new Error("La conexión con la base remota no va cifrada. Revisa DATABASE_URL.");
     }
 
     const folder = path.join(__dirname, "..", "prisma", "migrations");
@@ -32,7 +32,7 @@ async function main() {
     let applied: string[] = [];
     try {
       const rows = await prisma.$queryRaw<{ migration_name: string }[]>`
-        SELECT migration_name FROM _prisma_migrations
+        SELECT migration_name FROM "_prisma_migrations"
         WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL`;
       applied = rows.map((row) => row.migration_name);
     } catch {

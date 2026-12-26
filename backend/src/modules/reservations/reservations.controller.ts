@@ -228,7 +228,7 @@ class TableTakenError extends Error {}
 const TABLE_TX = { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted };
 
 async function assertTableFree(tx: Prisma.TransactionClient, tableId: number, reservedAt: Date, exceptId?: number) {
-  await tx.$queryRaw`SELECT id FROM \`Table\` WHERE id = ${tableId} FOR UPDATE`;
+  await tx.$queryRaw`SELECT "id" FROM "Table" WHERE "id" = ${tableId} FOR UPDATE`;
   const taken = await tx.reservation.findFirst({
     where: {
       tableId,
