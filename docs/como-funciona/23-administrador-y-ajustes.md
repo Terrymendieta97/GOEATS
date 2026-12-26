@@ -50,7 +50,8 @@ Mi local, Ubicación y horario, Atención, Cocina, Cobros, Mesas y QR, Personal,
 
 ## Reglas
 - **Un pago se aprueba una sola vez,** aunque dos personas toquen a la vez. Si parece repetido, pide confirmar.
-- **Rechazar siempre lleva un motivo,** y la persona lo lee.
+- **Rechazar o suspender un local lleva un motivo,** y el dueño lo recibe por correo. Al rechazar un pago no se pide.
+- **Desactivar un local** lo esconde y deja fuera al dueño y a su equipo. Se abre con "Activar".
 - **No se pausa a un motorizado que lleva un pedido:** primero se libera o se le pasa a otro.
 - **El dinero del envío es del motorizado y el de la comida es del restaurante.** GoEats cobra la suscripción al local y un costo por pedido al motorizado.
 - **"Vaciar el sistema" no se usa nunca.** Solo aparece en desarrollo.
@@ -89,4 +90,6 @@ Mi local, Ubicación y horario, Atención, Cocina, Cobros, Mesas y QR, Personal,
 - **Arreglado:** tocar dos veces al agregar una subcategoría mostraba un error falso.
 - **Arreglado:** al activar a un motorizado en pausa decía "APROBAR".
 - **Arreglado:** en Pedidos, el dueño veía "Cobrar" aunque solo la caja puede cobrar.
+- **Arreglado:** "Dar Plus" y "Quitar Plus" actuaban al primer toque, sin preguntar.
+- **Pendiente (Joseph):** el Plus regalado se apaga solo si el cliente ya tuvo uno vencido.
 - **Para saber:** un local sin horario recibe pedidos en línea a toda hora. Está avisado en el manual del dueño.

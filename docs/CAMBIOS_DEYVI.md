@@ -18,6 +18,8 @@ Al unir las tres partes, esto se pasa a `SISTEMA_GOEATS_DOCUMENTACION.md`.
 | En Reservas, con la pantalla abierta de un día a otro, se proponía la fecha de ayer | `pages/Reservations.tsx` | En pantalla, adelantando el reloj |
 | "Menú (Carta)" en la barra y dos frases con "usted" en Menú | `App.tsx`, `pages/Menu.tsx` | En pantalla |
 | En Pedidos, el dueño veía "Cobrar" y al tocarlo la app lo mandaba a Reportes sin explicar nada. Cobra solo la caja | `pages/Orders.tsx` | En pantalla: el dueño ya no lo ve y la caja sigue cobrando |
+| "Dar Plus" y "Quitar Plus" actuaban al primer toque. Ahora preguntan antes | `pages/SuperAdmin.tsx` | En pantalla: cancelar no cambia nada |
+| Al desactivar un local no avisaba que el dueño y su equipo tampoco pueden entrar | `pages/SuperAdmin.tsx` | En pantalla |
 | Aviso de Mesas para el dueño y dos títulos de Reportes que no se entendían ("Rendimiento de Meseros (Mozo)", "Para llevar por la app") | `pages/TablesPage.tsx`, `pages/Reports.tsx` | En pantalla |
 
 ## Qué revisé y funciona
@@ -29,8 +31,13 @@ Al unir las tres partes, esto se pasa a `SISTEMA_GOEATS_DOCUMENTACION.md`.
 - Un local nuevo de principio a fin: registro, aprobación, ajustes, menú, promoción, personal, pedido en línea, cobro, gasto y cierre de caja. De ahí salió `manuales/dueno.md`.
 - Doble clic real en caja, inventario, salones y reservas: se guarda una sola vez.
 
+- El trabajo del administrador: aprobar, rechazar, desactivar y suspender un local; aprobar y pausar motorizados; asignar y quitar un pedido; incidencias; pagos; recargar y liquidar. De ahí salió `manuales/administrador.md`.
+
 ## Qué encontré y no arreglé
 - **Grave, para Joseph:** dos platos marcados listos a la vez dejan el pedido atascado en cocina (`kitchen.controller.ts`). Le pasé el arreglo y su prueba.
 - **Bloquea, para Joseph:** las comandas fallan en TiDB (`kitchenTickets.ts`, línea 57).
 - **Importante, para Joseph:** "Todo listo" a la vez que entra otro pedido puede responder error 500 (`orders.controller.ts`, línea 452). Al tocar otra vez funciona.
 - **Menor, para Joseph:** si el local está cerrado, el mensaje termina con dos puntos seguidos: "abre mañana 9:00 a.m.." (`restaurants.controller.ts`, línea 757).
+- **Medio, para Joseph:** si un cliente tuvo Plus y se le venció, el Plus que le regala el administrador se apaga solo en la siguiente revisión, que corre cada hora (`utils/plus.ts`, `expirePlusIfDue`). Lo comprobé en la base local.
+- **Menor, para Joseph:** "Suspender" un local lo deja como "Rechazado", y el dueño lee que su solicitud fue rechazada.
+- **Para preguntar al ingeniero:** al rechazar un pago no se pide el motivo, y a un motorizado que se registró en la página no se le puede rechazar: solo aprobar o dejar en espera.
