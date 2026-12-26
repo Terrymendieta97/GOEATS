@@ -214,25 +214,27 @@ export const Menu: React.FC = () => {
         if (itemId) {
           // The bites belong to a portion, and this one has no number until it is saved
           const waits = groups.some((group) => group.sizes);
-          const { variant } = await apiRequest("/menu/variants", {
-            method: "POST",
-            body: JSON.stringify({
-              name: newItemPortion.trim() || "Normal",
-              price: Math.round(price * 100) / 100,
-              stockLimit: null,
-              menuItemId: itemId,
-              promoPrice: null,
-              plusPromoPrice: null,
-              promoEndsAt: null,
-              options: waits ? { ...dishOptions, groups: [] } : dishOptions,
-            }),
-          });
-          const sized = groups.map((group) => (group.sizes ? { ...group, sizes: group.sizes.map((size) => ({ ...size, portion: variant.id })) } : group));
+          let priced = false;
           try {
+            const { variant } = await apiRequest("/menu/variants", {
+              method: "POST",
+              body: JSON.stringify({
+                name: newItemPortion.trim() || "Normal",
+                price: Math.round(price * 100) / 100,
+                stockLimit: null,
+                menuItemId: itemId,
+                promoPrice: null,
+                plusPromoPrice: null,
+                promoEndsAt: null,
+                options: waits ? { ...dishOptions, groups: [] } : dishOptions,
+              }),
+            });
+            priced = true;
+            const sized = groups.map((group) => (group.sizes ? { ...group, sizes: group.sizes.map((size) => ({ ...size, portion: variant.id })) } : group));
             await apiRequest(`/menu/items/${itemId}`, { method: "PUT", body: JSON.stringify({ groups: sized, includes, saleRules: rules, adultsOnly: !!editingItem.adultsOnly }) });
           } catch (error) {
             // It exists already: saving again would make another one
-            alert(`El plato se creó, pero falta completarlo. Ábrelo con el lápiz. ${error instanceof Error ? error.message : ""}`);
+            alert(`${priced ? "El plato se creó, pero falta completarlo. Ábrelo con el lápiz." : "El plato se creó, pero sin precio. Pónselo en “+ Presentación”."} ${error instanceof Error ? error.message : ""}`);
           }
         }
         setNewItemPrice("");
@@ -459,7 +461,7 @@ export const Menu: React.FC = () => {
               <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
                 {selectedCategory.items.length === 0 ? (
                   <p style={{ color: "var(--text-muted)", fontSize: "14px", textAlign: "center", padding: "40px" }}>
-                    No hay platos en esta categoría. Cree el primero.
+                    No hay platos en esta categoría. Crea el primero.
                   </p>
                 ) : (
                   selectedCategory.items.map(item => (
@@ -535,7 +537,7 @@ export const Menu: React.FC = () => {
                       <div style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}>
                         {item.variants.length === 0 ? (
                           <span style={{ fontSize: "13px", color: "var(--text-muted)", fontStyle: "italic" }}>
-                            Sin presentaciones de precio. Agregue una para poder vender.
+                            Sin presentaciones de precio. Agrega una para poder vender.
                           </span>
                         ) : (
                           item.variants.map(variant => (
