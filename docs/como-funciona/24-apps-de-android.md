@@ -98,12 +98,17 @@ Para la otra app se cambia `socios` por `goeats`. El instalador queda en `app\bu
 | Exigir una versión más nueva | Pide actualizar y no deja seguir |
 | Pedido en curso con la pantalla apagada | El servidor recibió los dos cambios de lugar |
 | Terminar el pedido | La ubicación se apagó en 2 segundos |
+| "Estoy aquí" en la app del cliente | Pide permiso, marca el lugar y encuentra la calle |
+| Pedir para llevar con transferencia y "Tomar foto" | Abre la cámara, y la foto le llega al restaurante |
+| Pedir a domicilio, aceptarlo y marcarlo listo en el restaurante | El teléfono del cliente cambia solo en menos de un segundo |
+| Entrega completa en Socios: tomar, retirar y entregar con el código | Pedido entregado, y se descontaron $0,50 del saldo |
 
-**Falta probar en teléfonos reales:** avisos (necesitan Firebase), sonido, cámara, impresión, pago de Plus, batería y 20 minutos de entrega con Waze. La lista completa está en `GUIA_APPS_PARA_EL_EQUIPO.md`, paso 5.
+**Falta probar en teléfonos reales:** avisos (necesitan Firebase), sonido, impresión, pago de Plus, batería y 20 minutos de entrega con Waze. La lista completa está en `GUIA_APPS_PARA_EL_EQUIPO.md`, paso 5.
 
 **iPhone no está empezado.** Necesita una Mac.
 
 ## Dudas o errores que encontré
 - **Arreglado:** la cabecera quedaba debajo de la hora y la batería, y los botones de arriba se tapaban. Ahora la app empieza debajo de esa franja.
+- **Ten en cuenta:** la app solo pide permiso de avisos cuando hay Firebase. Sin ese permiso, desde Android 13 no se ve arriba el aviso fijo de la ubicación, pero la ubicación sí se comparte.
 - **Falta decidir:** si se entrega como archivo para instalar o por Google Play, y quién paga la cuenta (25 USD, una vez).
 - **Falta del dueño:** el proyecto de Firebase, el dominio con https y la llave de firma.
