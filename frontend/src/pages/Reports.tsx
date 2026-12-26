@@ -87,7 +87,7 @@ interface SalesSummary {
 
 const CHANNELS = [
   ["REGISTER", "En el local"],
-  ["TAKEOUT", "Para llevar por la app"],
+  ["TAKEOUT", "Para llevar, pagado en la app"],
   ["DELIVERY", "A domicilio"],
 ] as const;
 
@@ -342,7 +342,7 @@ export const Reports: React.FC = () => {
         <div className="glass-card" style={{ padding: "25px", borderRadius: "var(--radius-md)" }}>
           <h3 style={{ fontSize: "16px", marginBottom: "20px", display: "flex", alignItems: "center", gap: "8px" }}>
             <Award size={18} style={{ color: "var(--accent-secondary)" }} />
-            Rendimiento de Meseros (Mozo)
+            Ventas por mesero
           </h3>
 
           <div style={{ overflowX: "auto" }}>

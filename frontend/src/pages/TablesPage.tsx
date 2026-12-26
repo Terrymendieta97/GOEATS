@@ -627,7 +627,7 @@ export const TablesPage: React.FC = () => {
                 {(runsLocal(user?.role) || user?.role === "PRODUCCION") && (
                   <div style={{ backgroundColor: "rgba(0, 0, 0, 0.05)", borderRadius: "var(--radius-md)", padding: "10px", border: "1px solid var(--accent-glow)", marginBottom: "8px" }}>
                     <p style={{ fontSize: "13px", color: "var(--text-secondary)", textAlign: "center" }}>
-                      Acceso de lectura. Las modificaciones y el cobro deben realizarse desde la cuenta del personal autorizado.
+                      Aquí solo miras la cuenta. Los platos los agrega el mesero y el cobro lo hace la caja, cada uno con su cuenta.
                     </p>
                   </div>
                 )}
