@@ -9,7 +9,7 @@ import { PhotoField } from "../components/settings/parts";
 import "../styles/admin.css";
 import "../styles/settings.css";
 import { draftToGroups, groupsToDraft, readDishOptions, readGroups, readIncludes, splitIngredients, type ChoiceList, type GroupDraft } from "../utils/dishOptions";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { apiRequest, pictureUrl } from "../utils/api";
 import { useLive } from "../hooks/useLive";
 import {
@@ -116,6 +116,22 @@ export const Menu: React.FC = () => {
   // Changed on another device: the list moves, an open form stays as it is
   useLive({ topics: ["menu"] }, () => loadMenuData(true));
 
+  // On a slow phone a second tap on "Guardar" created the category or the dish twice
+  const savingRef = useRef(false);
+  const [saving, setSaving] = useState(false);
+  const saveOnce = (save: (e: React.FormEvent) => Promise<void>) => async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setSaving(true);
+    try {
+      await save(e);
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
+  };
+
   // CATEGORY OPERATIONS
   const handleSaveCategory = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -142,7 +158,7 @@ export const Menu: React.FC = () => {
   };
 
   const handleDeleteCategory = async (catId: number) => {
-    if (!(await appConfirm("¿Está seguro de que desea eliminar esta categoría? Se eliminarán todos sus platos asociados."))) return;
+    if (!(await appConfirm("¿Eliminar esta categoría? También se eliminan sus platos."))) return;
     try {
       await apiRequest(`/menu/categories/${catId}`, { method: "DELETE" });
       setSelectedCategoryId(null);
@@ -243,7 +259,7 @@ export const Menu: React.FC = () => {
   };
 
   const handleDeleteItem = async (itemId: number) => {
-    if (!(await appConfirm("¿Está seguro de eliminar este plato?"))) return;
+    if (!(await appConfirm("¿Eliminar este plato?"))) return;
     try {
       await apiRequest(`/menu/items/${itemId}`, { method: "DELETE" });
       await loadMenuData();
@@ -324,7 +340,7 @@ export const Menu: React.FC = () => {
   };
 
   const handleDeleteVariant = async (variantId: number) => {
-    if (!(await appConfirm("¿Está seguro de eliminar esta presentación?"))) return;
+    if (!(await appConfirm("¿Eliminar esta presentación?"))) return;
     try {
       await apiRequest(`/menu/variants/${variantId}`, { method: "DELETE" });
       await loadMenuData();
@@ -348,7 +364,7 @@ export const Menu: React.FC = () => {
       {/* Header */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "16px", marginBottom: "30px" }}>
         <div style={{ flex: "1 1 260px", minWidth: 0 }}>
-          <h1 style={{ fontSize: "28px" }}>Configuración del Menú</h1>
+          <h1 style={{ fontSize: "28px" }}>Menú</h1>
           <p style={{ color: "var(--text-secondary)", fontSize: "14px" }}>
             {categories.some((category) => category.sourceId)
               ? "Los platos marcados como “De la central” se cambian allá. Aquí decides su precio, su promoción y si se venden."
@@ -482,7 +498,7 @@ export const Menu: React.FC = () => {
                               className="secondary-btn"
                               style={{ padding: "6px 12px", fontSize: "13px" }}
                             >
-                              + Variación
+                              + Presentación
                             </button>
                           )}
                           <button
@@ -597,7 +613,7 @@ export const Menu: React.FC = () => {
         <div className="global-modal-overlay">
           <div className="global-modal-card" style={{ maxWidth: "480px" }}>
             <h2 style={{ marginBottom: "20px" }}>{editingCategory.id ? "Editar Categoría" : "Nueva Categoría"}</h2>
-            <form onSubmit={handleSaveCategory}>
+            <form onSubmit={saveOnce(handleSaveCategory)}>
               <div className="input-group">
                 <label>Nombre de Categoría</label>
                 <input
@@ -619,7 +635,7 @@ export const Menu: React.FC = () => {
               </div>
               <div style={{ display: "flex", gap: "10px" }}>
                 <button type="button" onClick={() => setEditingCategory(null)} className="secondary-btn" style={{ flex: 1 }}>Cancelar</button>
-                <button type="submit" className="glow-btn" style={{ flex: 1 }}>Guardar</button>
+                <button type="submit" className="glow-btn" style={{ flex: 1 }} disabled={saving}>{saving ? "Guardando..." : "Guardar"}</button>
               </div>
             </form>
           </div>
@@ -631,7 +647,7 @@ export const Menu: React.FC = () => {
         <div className="global-modal-overlay">
           <div className="global-modal-card" style={{ maxWidth: "560px" }}>
             <h2 style={{ marginBottom: "20px" }}>{editingItem.sourceId ? editingItem.name : editingItem.id ? "Editar Plato" : "Nuevo Plato"}</h2>
-            <form onSubmit={handleSaveItem}>
+            <form onSubmit={saveOnce(handleSaveItem)}>
               {!editingItem.sourceId && (<>
               <div className="input-group">
                 <label>Nombre del Plato</label>
@@ -762,7 +778,7 @@ export const Menu: React.FC = () => {
               </div>
               <div style={{ display: "flex", gap: "10px" }}>
                 <button type="button" onClick={() => setEditingItem(null)} className="secondary-btn" style={{ flex: 1 }}>Cancelar</button>
-                <button type="submit" className="glow-btn" style={{ flex: 1 }}>Guardar</button>
+                <button type="submit" className="glow-btn" style={{ flex: 1 }} disabled={saving}>{saving ? "Guardando..." : "Guardar"}</button>
               </div>
             </form>
           </div>
@@ -774,7 +790,7 @@ export const Menu: React.FC = () => {
         <div className="global-modal-overlay">
           <div className="global-modal-card" style={{ maxWidth: "480px" }}>
             <h2 style={{ marginBottom: "20px" }}>{editingVariant.id ? "Editar Presentación" : "Nueva Presentación"}</h2>
-            <form onSubmit={handleSaveVariant}>
+            <form onSubmit={saveOnce(handleSaveVariant)}>
               <div className="input-group">
                 <label>Nombre de Presentación (ej: Personal, Familiar)</label>
                 <input
@@ -797,8 +813,8 @@ export const Menu: React.FC = () => {
                     min="0.01"
                     className="input-field"
                     style={{ paddingLeft: "40px" }}
-                    value={editingVariant.price || ""}
-                    onChange={(e) => setEditingVariant({ ...editingVariant, price: parseFloat(e.target.value) })}
+                    value={editingVariant.price ?? ""}
+                    onChange={(e) => setEditingVariant({ ...editingVariant, price: e.target.value ? parseFloat(e.target.value) : undefined })}
                     required
                   />
                 </div>
@@ -822,7 +838,7 @@ export const Menu: React.FC = () => {
                       step="0.01"
                       min="0.01"
                       className="input-field"
-                      value={editingVariant.promoPrice || ""}
+                      value={editingVariant.promoPrice ?? ""}
                       onChange={(e) => setEditingVariant({ ...editingVariant, promoPrice: e.target.value ? parseFloat(e.target.value) : null })}
                     />
                   </div>
@@ -835,7 +851,7 @@ export const Menu: React.FC = () => {
                       min="0.01"
                       className="input-field"
                       required={!!editingVariant.promoPrice}
-                      value={editingVariant.plusPromoPrice || ""}
+                      value={editingVariant.plusPromoPrice ?? ""}
                       onChange={(e) => setEditingVariant({ ...editingVariant, plusPromoPrice: e.target.value ? parseFloat(e.target.value) : null })}
                     />
                   </div>
@@ -871,7 +887,7 @@ export const Menu: React.FC = () => {
               </div>
               <div style={{ display: "flex", gap: "10px" }}>
                 <button type="button" onClick={() => setEditingVariant(null)} className="secondary-btn" style={{ flex: 1 }}>Cancelar</button>
-                <button type="submit" className="glow-btn" style={{ flex: 1 }}>Guardar</button>
+                <button type="submit" className="glow-btn" style={{ flex: 1 }} disabled={saving}>{saving ? "Guardando..." : "Guardar"}</button>
               </div>
             </form>
           </div>
