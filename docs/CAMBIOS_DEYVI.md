@@ -41,7 +41,7 @@ Al unir las tres partes, esto se pasa a `SISTEMA_GOEATS_DOCUMENTACION.md`.
 
 ## Qué encontré y no arreglé
 - **Grave, para Joseph:** dos platos marcados listos a la vez dejan el pedido atascado en cocina (`kitchen.controller.ts`). Le pasé el arreglo y su prueba.
-- **Bloquea, para Joseph:** las comandas fallan en TiDB (`kitchenTickets.ts`, línea 57).
+- **Bloquea, para Joseph:** en TiDB fallan 26 de 255 pruebas del servidor: las comandas (`kitchenTickets.ts`, línea 57) y los cobros hechos a la vez (`database.ts`). Con dos líneas pasan todas. No toqué el servidor: el arreglo, ya probado, es para Joseph.
 - **Importante, para Joseph:** "Todo listo" a la vez que entra otro pedido puede responder error 500 (`orders.controller.ts`, línea 452). Al tocar otra vez funciona.
 - **Menor, para Joseph:** si el local está cerrado, el mensaje termina con dos puntos seguidos: "abre mañana 9:00 a.m.." (`restaurants.controller.ts`, línea 757).
 - **Medio, para Joseph:** si un cliente tuvo Plus y se le venció, el Plus que le regala el administrador se apaga solo en la siguiente revisión, que corre cada hora (`utils/plus.ts`, `expirePlusIfDue`). Lo comprobé en la base local.

@@ -28,13 +28,17 @@ Una **migración** es un archivo que le agrega a la base las tablas y columnas n
 ## Cómo funciona, paso a paso
 ### Antes del día
 - [ ] Todas las pruebas en BIEN: `node herramientas/pruebas.cjs`.
-- [ ] Corregido el error de las comandas en TiDB (lo tiene Joseph).
+- [ ] Puesto el arreglo de Joseph para TiDB (dos líneas). Sin él, las comandas fallan y se puede cobrar dos veces.
 - [ ] Ensayar todo esto en un ambiente de pruebas, con su **propia** base.
 - [ ] Anotar qué versión está publicada, para poder volver.
 
 ### El día
 1. **Avisar** y elegir una hora sin pedidos.
-2. **Sacar una copia de la base.** El plan gratis de TiDB guarda una sola copia automática, de un día, y no deja pedir otra. Hay que exportar los datos y guardar el archivo fuera del proyecto.
+2. **Sacar una copia de la base.** El plan gratis de TiDB guarda una sola copia automática, de un día, y no deja pedir otra. Hay que exportar los datos y guardar el archivo fuera del proyecto:
+   ```powershell
+   mysqldump --skip-lock-tables --no-tablespaces --set-gtid-purged=OFF --ssl-mode=REQUIRED -h SERVIDOR -P 4000 -u USUARIO -p --result-file=copia.sql goeats
+   ```
+   **No usar `--single-transaction`:** en TiDB la copia sale cortada, con una sola tabla. El archivo está completo si su última línea dice "Dump completed".
 3. **Actualizar la base**, desde `backend` y con permiso del dueño:
    ```powershell
    npx prisma migrate status
@@ -107,7 +111,7 @@ Por eso la prueba del paso 6 se hace **enseguida**, antes de avisar a los locale
 | La primera visita tarda cerca de un minuto | El servidor gratis estaba dormido |
 
 ## Cómo lo probé
-26/12/2026, en una computadora con Windows y MySQL 9.4, con bases aparte creadas para el ensayo. No toqué nada publicado.
+26/12/2026, en una computadora con Windows, con bases aparte creadas para el ensayo: primero en MySQL 9.4 y después en TiDB 8.5.3, la misma versión de la base publicada. No toqué nada publicado.
 
 | Prueba | Resultado |
 |---|---|
@@ -120,10 +124,15 @@ Por eso la prueba del paso 6 se hace **enseguida**, antes de avisar a los locale
 | Provocar una migración que falla | P3018, y P3009 al repetir. Se arregló restaurando la copia |
 | Base vacía: migrar, datos iniciales y administrador | Funciona. Con una clave corta no crea el administrador |
 | Arrancar sin claves o con una corta | No arranca y dice cuál falta |
+| **TiDB:** aplicar las 23 migraciones | 9 segundos. Las 44 tablas que ya existían quedaron idénticas |
+| **TiDB:** pedir, cobrar, ventas y reportes con la versión nueva | Funciona |
+| **TiDB:** sacar la copia y restaurarla | Las 58 tablas quedan idénticas, con la orden del paso 2 |
+| **TiDB:** las 255 pruebas del servidor, como está hoy | **Fallan 26** |
+| **TiDB:** con los arreglos para Joseph | Pasan las 257, dos veces seguidas. En MySQL también |
 
-**Falta ensayar en TiDB**, que no es igual a MySQL, y en un ambiente de pruebas en internet.
+**Falta ensayar** en un ambiente de pruebas en internet.
 
 ## Dudas o errores que encontré
 - **Corregido en `PASO_A_PRODUCCION.md`:** decía que al volver atrás la base siempre puede quedarse como está, y que los planes de Plus empiezan vacíos.
-- **Bloquea, para Joseph:** las comandas de cocina fallan en TiDB.
+- **Bloquea, para Joseph:** en TiDB fallan las comandas de cocina, y dos personas a la vez pueden cobrar la misma cuenta o vender el último plato. MySQL lo evita solo; en TiDB hay que pedirlo en `database.ts`. El arreglo está probado y listo para que Joseph lo ponga.
 - **Falta del dueño:** cuentas para el ambiente de pruebas, dominio, correo y un servidor que no se duerma.
