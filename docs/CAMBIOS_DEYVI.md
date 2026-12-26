@@ -35,6 +35,8 @@ Al unir las tres partes, esto se pasa a `SISTEMA_GOEATS_DOCUMENTACION.md`.
 
 - Las dos apps de Android, armadas y abiertas en un emulador: `como-funciona/24-apps-de-android.md`.
 
+- La publicación, ensayada en bases aparte: actualizar una base como la publicada, volver atrás, restaurar la copia e instalar desde cero. Todo en `como-funciona/25-publicacion.md`. Corregí dos datos de `PASO_A_PRODUCCION.md`: cuándo se puede volver atrás, y que los planes y tarifas empiezan con valores de ejemplo.
+
 - El trabajo del administrador: aprobar, rechazar, desactivar y suspender un local; aprobar y pausar motorizados; asignar y quitar un pedido; incidencias; pagos; recargar y liquidar. De ahí salió `manuales/administrador.md`.
 
 ## Qué encontré y no arreglé

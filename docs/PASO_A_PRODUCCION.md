@@ -86,16 +86,16 @@ En este orden. Una persona ejecuta y otra comprueba.
 2. [ ] Copia de seguridad de la base, y anotar la hora.
 3. [ ] `npx prisma migrate status`, para ver qué falta.
 4. [ ] `npx prisma migrate deploy`. **Nunca** `migrate dev`, `migrate reset` ni `db push`.
-5. [ ] Publicar el servidor. `https://SERVIDOR/health` responde `success: true`.
+5. [ ] Publicar el servidor. `https://SERVIDOR/health` responde `success: true`. Eso solo dice que el servidor arrancó: abrir también la lista de restaurantes, que falla si la base no está actualizada.
 6. [ ] Publicar la web.
 7. [ ] Solo la primera vez, desde `backend`:
    - `npm run prisma:seed:base` crea comprobantes, unidades de medida y categorías de comida. Sin eso no se puede facturar ni crear insumos. No crea cuentas ni restaurantes.
    - `npx ts-node scripts/create-admin.ts` crea el administrador. Exige `ADMIN_USERNAME`, `ADMIN_EMAIL` y `ADMIN_PASSWORD` (12 letras o más).
    - **No correr `prisma:seed`:** carga los restaurantes y cuentas de muestra.
-8. [ ] El administrador revisa las tarifas y **crea los planes de Plus**, que empiezan vacíos. También pone el precio y la etapa gratis de los restaurantes, que empiezan con valores de ejemplo, y el mínimo de promociones.
+8. [ ] El administrador **revisa los precios antes de abrir**: la tarifa de envío, los planes de Plus, las recargas, y el precio y la etapa gratis de los restaurantes empiezan con valores de ejemplo. También pone el mínimo de promociones.
 9. [ ] Hacer la prueba de la sección 5.
 
-**Si algo sale mal:** volver a la versión anterior del servidor y de la web. Las migraciones solo agregan, así que la base puede quedarse como está. Restaurar la copia es el último recurso, porque se pierde lo vendido desde entonces.
+**Si algo sale mal:** volver a la versión anterior del servidor y de la web. Las migraciones solo agregan, así que la base puede quedarse como está **si todavía no se usó la versión nueva**. Después de vender o de crear un encargado, la versión anterior falla: no deja cobrar ni muestra las ventas (comprobado el 26 de diciembre). En ese caso es mejor corregir y volver a publicar. Restaurar la copia es el último recurso, porque se pierde lo vendido desde entonces. Más en [como-funciona/25-publicacion.md](como-funciona/25-publicacion.md).
 
 ## 5. Prueba el mismo día
 
