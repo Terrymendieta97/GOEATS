@@ -107,14 +107,14 @@ export const Settings: React.FC = () => {
   const [title, text] = SECTIONS[tab];
   return (
     <div className="adm set">
-      <header className="adm-head">
+      <header className="adm-head" data-tour="settings-nav">
         <div>
           <h1>{title}</h1>
           <p>{text}</p>
         </div>
       </header>
 
-      <div key={tab}>{renderSection()}</div>
+      <div key={tab} data-tour={`settings-${tab}`}>{renderSection()}</div>
 
       {local.dirty && (
         <div className="set-save" role="region" aria-label="Cambios sin guardar">

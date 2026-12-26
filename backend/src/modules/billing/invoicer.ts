@@ -4,9 +4,10 @@ import { Issuer, Prisma } from "@prisma/client";
 // with an establishment of its own: for the SRI each place of the same RUC has its number
 export const NO_ISSUER = "Falta configurar los datos de facturación del restaurante. El dueño los completa en Ajustes, Facturación.";
 export const NO_ESTABLISHMENT = "Falta el número de establecimiento de esta sucursal. El dueño lo pone en Ajustes, Facturación.";
+export const INVOICING_DISABLED = "La facturación electrónica está desactivada en este local. Actívala en Ajustes → Facturación si deseas emitir facturas SRI.";
 
 export const invoicerFields = {
-  parentId: true, address: true, invoiceEstab: true, invoicePoint: true, invoiceStart: true, invoiceAddress: true, issuer: true, parent: { select: { issuer: true } },
+  parentId: true, invoicingEnabled: true, address: true, invoiceEstab: true, invoicePoint: true, invoiceStart: true, invoiceAddress: true, issuer: true, parent: { select: { issuer: true } },
 } satisfies Prisma.RestaurantSelect;
 type Place = Prisma.RestaurantGetPayload<{ select: typeof invoicerFields }>;
 
@@ -19,6 +20,7 @@ export interface Invoicer {
 }
 
 export function readInvoicer(place: Place): { invoicer: Invoicer; error: null } | { invoicer: null; error: string } {
+  if (place.invoicingEnabled === false) return { invoicer: null, error: INVOICING_DISABLED };
   const issuer = place.parentId ? place.parent?.issuer : place.issuer;
   if (!issuer) return { invoicer: null, error: NO_ISSUER };
   if (!place.parentId) {

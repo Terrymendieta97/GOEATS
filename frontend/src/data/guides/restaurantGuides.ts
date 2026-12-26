@@ -1,0 +1,298 @@
+import type { RoleGuidePack, TourStep } from "../../utils/tourTypes";
+
+const SHARED_SETTINGS_STEPS: TourStep[] = [
+  {
+    id: "rs-general",
+    title: "1. Mi local (Identidad y carta pública)",
+    body: "Completa aquí el nombre, teléfono, logo, foto de portada, descripción y categorías de tu restaurante. También puedes configurar una oferta destacada, regalo de cumpleaños y preguntas frecuentes.",
+    route: "/settings?tab=general",
+    target: "settings-general",
+    tip: "Llena los campos ahora y presiona «Guardar cambios» abajo antes de pasar a la siguiente subsección.",
+  },
+  {
+    id: "rs-ubicacion",
+    title: "2. Ubicación y horario",
+    body: "Escribe tu dirección, marca el punto exacto de tu puerta en el mapa (para calcular el envío y mostrar tu local solo en tu ciudad/zona) y define tu horario de atención por día.",
+    route: "/settings?tab=ubicacion",
+    target: "settings-ubicacion",
+    tip: "Verifica tu pin en el mapa y guarda tus horarios antes de dar Siguiente.",
+  },
+  {
+    id: "rs-atencion",
+    title: "3. Atención en local y pedidos en línea",
+    body: "Configura si los clientes pueden pedir desde el QR de la mesa, llamar al mesero, pagar antes de comer, hacer reservas o si deseas que los pedidos en efectivo entren solos a cocina.",
+    route: "/settings?tab=atencion",
+    target: "settings-atencion",
+    tip: "Activa solo las opciones que uses en tu operación diaria y presiona «Guardar cambios».",
+  },
+  {
+    id: "rs-cocina",
+    title: "4. Cocina e impresoras de comandas",
+    body: "Elige si tu cocina trabaja con pantalla en vivo o solo con comandas impresas, crea áreas de producción (ej. Cocina, Barra, Sushi) y vincula tus impresoras térmicas de 58 mm u 80 mm.",
+    route: "/settings?tab=cocina",
+    target: "settings-cocina",
+  },
+  {
+    id: "rs-payments-banks",
+    title: "5. Cobros: Cuentas para transferencias",
+    body: "Agrega tus cuentas bancarias (ahorros o corriente) y sube el código QR de tu banco si lo tienes. El cliente verá estos datos al elegir Transferencia y subirá su comprobante.",
+    route: "/settings?tab=payments",
+    target: "payments-banks",
+    tip: "Puedes presionar «Agregar cuenta» ahora mismo; las cuentas bancarias se guardan al instante.",
+  },
+  {
+    id: "rs-payments-payphone",
+    title: "6. Cobros: Tarjeta con PayPhone",
+    body: "Si tienes PayPhone Business, ingresa tu Store ID y Token y pulsa «Probar conexión con PayPhone» antes de activarlo. El dinero llega directo a tu cuenta PayPhone sin cobrar recargos extra al cliente.",
+    route: "/settings?tab=payments",
+    target: "payments-payphone",
+    tip: "Si prefieres 0% de comisión, deja PayPhone apagado y cobra solo en efectivo y transferencia.",
+  },
+  {
+    id: "rs-payments-iva",
+    title: "7. Cobros: IVA habitual y feriado 8%",
+    body: "Selecciona el IVA normal de tu local (15%, 0% RIMPE Negocio Popular, etc.). Cuando haya feriado turístico de 8%, marca «Programar IVA temporal» con fechas inicio/fin para que vuelva solo a tu IVA habitual.",
+    route: "/settings?tab=payments",
+    target: "payments-iva",
+    tip: "Si eres local central con sucursales, marca «Aplicar esta configuración de IVA también a todas mis sucursales» y guarda.",
+  },
+  {
+    id: "rs-tables",
+    title: "8. Mesas y códigos QR",
+    body: "Crea tus salones (ej. Salón principal, Terraza), agrega el número de cada mesa y descarga o imprime el código QR para pegarlo en cada mesa.",
+    route: "/settings?tab=tables",
+    target: "settings-tables",
+  },
+  {
+    id: "rs-personal",
+    title: "9. Personal (Caja, Cocina, Mesero)",
+    body: "Crea cuentas individuales para cada trabajador según su rol. Así cada uno entra solo a sus pantallas (Caja, Cocina o Mesas) y queda registro de quién atendió o cobró cada pedido.",
+    route: "/settings?tab=personal",
+    target: "settings-personal",
+  },
+  {
+    id: "rs-cajas",
+    title: "10. Cajas registradoras",
+    body: "Registra tus puntos de caja (ej. Caja principal) para que tus cajeros puedan abrir y cerrar turnos diarios con control de arqueo.",
+    route: "/settings?tab=cajas",
+    target: "settings-cajas",
+  },
+  {
+    id: "rs-facturacion",
+    title: "11. Facturación SRI vs Modo Solo Pedidos",
+    body: "Con el interruptor superior decides si tu local emite facturas electrónicas al SRI (cargando RUC y firma .p12) o si trabajas en Modo Solo Pedidos con tickets internos.",
+    route: "/settings?tab=facturacion",
+    target: "invoicing-toggle",
+    tip: "Puedes apagar o prender la facturación cuando necesites; tus facturas anteriores y el cupo de pedidos de tu plan se mantienen intactos.",
+  },
+  {
+    id: "rs-clientes",
+    title: "12. Clientes del local",
+    body: "Consulta aquí tu directorio de clientes con cédula, RUC, correo y teléfono para agilizar el cobro en caja y la emisión de facturas.",
+    route: "/settings?tab=clientes",
+    target: "settings-clientes",
+  },
+  {
+    id: "rs-inventario",
+    title: "13. Inventario, recetas y proveedores",
+    body: "Registra tus insumos, unidades de medida, proveedores y compras. Luego enlaza las recetas a cada plato para descontar stock automáticamente en cada venta.",
+    route: "/settings?tab=inventario",
+    target: "settings-inventario",
+  },
+];
+
+const OWNER_ONLY_SETTINGS_STEPS: TourStep[] = [
+  {
+    id: "rs-sucursales",
+    title: "14. Sucursales",
+    body: "Si tienes más de un local, créalos aquí para compartir tu menú central, gestionar cada ubicación/establecimiento SRI y elegir si comparten plan o manejan planes independientes.",
+    route: "/settings?tab=sucursales",
+    target: "settings-sucursales",
+  },
+  {
+    id: "rs-suscripcion",
+    title: "15. Suscripción y cupo mensual",
+    body: "Revisa tu plan actual (Gratis 100 pedidos, Básico, Crecimiento o Ilimitado), cuántos pedidos completados llevas en el mes y cómo subir de plan cuando te aparezca el aviso de límite.",
+    route: "/settings?tab=suscripcion",
+    target: "settings-suscripcion",
+    tip: "¡Listo! Ya recorriste todas las subsecciones de Ajustes. Ahora puedes iniciar el tour de Operación diaria.",
+  },
+];
+
+const DAILY_OPS_STEPS: TourStep[] = [
+  {
+    id: "op-menu",
+    title: "1. Menú (Carta, cajas/variedades y promociones)",
+    body: "Crea categorías y platos con sus precios (IVA incluido). Para platos armables como cajas de sushi o combos, define listas de variedades y límites diarios. También puedes activar promociones normales y Plus.",
+    route: "/menu",
+    tip: "Si se acaba un plato en pleno servicio, desactívalo aquí y desaparecerá al instante para los clientes.",
+  },
+  {
+    id: "op-orders",
+    title: "2. Pedidos en línea (Domicilio y Para llevar)",
+    body: "Aquí llegan todos los pedidos hechos desde GoEats. Revisa los comprobantes de transferencia antes de aprobarlos; los pedidos pagados con PayPhone ya entran confirmados automáticamente.",
+    route: "/orders",
+  },
+  {
+    id: "op-tables",
+    title: "3. Mesas (Salón y pedidos QR)",
+    body: "Visualiza qué mesas están ocupadas, atiende llamados de mesero, agrega platos a cuentas abiertas, une mesas o cobra dividiendo la cuenta por persona o por plato.",
+    route: "/tables",
+  },
+  {
+    id: "op-reservations",
+    title: "4. Reservas",
+    body: "Confirma o cancela las reservas de mesa solicitadas por tus clientes y mantén organizado tu aforo.",
+    route: "/reservations",
+  },
+  {
+    id: "op-kitchen",
+    title: "5. Cocina en vivo",
+    body: "Supervisa qué platos están en preparación, los tiempos transcurridos y cuándo cocina marca cada pedido como Listo para entregar o despachar al motorizado.",
+    route: "/kitchen",
+  },
+  {
+    id: "op-cash",
+    title: "6. Caja y turnos",
+    body: "Controla la apertura y cierre de turnos diarios, ingresos/egresos de efectivo y el arqueo por método de pago (efectivo, tarjeta y transferencia).",
+    route: "/cash",
+  },
+  {
+    id: "op-sales",
+    title: "7. Ventas y facturas SRI",
+    body: "Revisa el historial de todas las ventas cerradas, descarga el PDF RIDE de facturas autorizadas, emite facturas pendientes o reintenta envíos al SRI.",
+    route: "/sales",
+  },
+  {
+    id: "op-reports",
+    title: "8. Reportes",
+    body: "Analiza tus ventas por día o rango de fechas, platos más vendidos, canales (mesa, domicilio, retiro) y cumplimiento de metas.",
+    route: "/reports",
+  },
+];
+
+export const restaurantOwnerGuide: RoleGuidePack = {
+  role: "RESTAURANT_OWNER",
+  roleTitle: "Dueño de restaurante",
+  welcomeTitle: "Configura tu restaurante paso a paso",
+  welcomeSubtitle: "Recorre en vivo las 13 subsecciones de Ajustes (puedes ir llenando y guardando en cada una) y las 8 pantallas de operación diaria.",
+  defaultTourId: "owner-settings-full",
+  checklist: [
+    {
+      id: "owner-general",
+      title: "1. Mi local (nombre, logo, portada y oferta)",
+      detail: "Deja lista la presentación pública de tu restaurante en GoEats.",
+      route: "/settings?tab=general",
+      tourId: "owner-settings-full",
+    },
+    {
+      id: "owner-location",
+      title: "2. Ubicación en mapa y horarios",
+      detail: "Marca tu puerta en el mapa y configura tus horarios por día.",
+      route: "/settings?tab=ubicacion",
+      tourId: "owner-settings-full",
+    },
+    {
+      id: "owner-payments",
+      title: "3. Cobros: cuentas bancarias, PayPhone e IVA",
+      detail: "Agrega tus cuentas con QR, configura PayPhone si deseas tarjeta y revisa tu IVA (15%, 8% feriado o 0%).",
+      route: "/settings?tab=payments",
+      tourId: "owner-settings-full",
+    },
+    {
+      id: "owner-invoicing",
+      title: "4. Facturación SRI o Modo Solo Pedidos",
+      detail: "Sube tu RUC y firma .p12 para facturar al SRI, o apaga la facturación para trabajar solo con tickets internos.",
+      route: "/settings?tab=facturacion",
+      tourId: "owner-settings-full",
+    },
+    {
+      id: "owner-menu",
+      title: "5. Sube tu Menú (Carta) y promociones",
+      detail: "Crea categorías, platos, presentaciones, variedades/cajas y stock diario.",
+      route: "/menu",
+      tourId: "owner-daily-ops",
+    },
+    {
+      id: "owner-team",
+      title: "6. Crea cuentas de Caja, Cocina y Mesero",
+      detail: "Configura tu personal, mesas con QR y revisa tu plan en Suscripción.",
+      route: "/settings?tab=personal",
+      tourId: "owner-settings-full",
+    },
+  ],
+  tours: [
+    {
+      id: "owner-settings-full",
+      title: "Tour 1 · Ajustes completos (13 subsecciones en vivo)",
+      summary: "Te lleva una por una por Mi local, Ubicación y horario, Atención, Cocina, Cobros, Mesas y QR, Personal, Cajas, Facturación, Clientes, Inventario, Sucursales y Suscripción mientras llenas tus datos.",
+      duration: "5 min",
+      steps: [...SHARED_SETTINGS_STEPS, ...OWNER_ONLY_SETTINGS_STEPS],
+    },
+    {
+      id: "owner-daily-ops",
+      title: "Tour 2 · Operación diaria (8 módulos del restaurante)",
+      summary: "Recorre paso a paso Menú, Pedidos, Mesas, Reservas, Cocina, Caja, Ventas y Reportes.",
+      duration: "3 min",
+      steps: DAILY_OPS_STEPS,
+    },
+  ],
+  faqs: [
+    {
+      id: "faq-owner-iva8",
+      question: "¿Cómo cambio el IVA al 8% en un feriado sin olvidarme de volver al 15%?",
+      answer: "Ve a Ajustes → Cobros → bloque «IVA y feriados turísticos». Marca «Programar IVA temporal por feriado», elige 8% y las fechas de inicio y fin (hora de Ecuador). Al terminar el último día a las 23:59, el sistema vuelve automáticamente a tu IVA habitual (15%).",
+      route: "/settings?tab=payments",
+    },
+    {
+      id: "faq-owner-nofactura",
+      question: "Mi local no emite facturas electrónicas SRI, ¿puedo usar GoEats igual?",
+      answer: "Sí. Ve a Ajustes → Facturación y apaga el interruptor «Activar facturación electrónica SRI en este local». Tu caja cobrará directo con Ticket interno y tus clientes seguirán pidiendo normalmente bajo el cupo mensual de pedidos de tu plan.",
+      route: "/settings?tab=facturacion",
+    },
+    {
+      id: "faq-owner-payphone",
+      question: "¿Dónde consigo el Store ID y Token de PayPhone?",
+      answer: "Ingresa a developer.payphone.app con tu cuenta de PayPhone Business → Aplicaciones → elige tu tienda. Copia el Store ID y el Token, pégalos en Ajustes → Cobros y pulsa «Probar conexión con PayPhone» antes de activarlo.",
+      route: "/settings?tab=payments",
+    },
+    {
+      id: "faq-owner-sri",
+      question: "¿Por qué una factura quedó en espera o sin firma?",
+      answer: "Revisa en Ajustes → Facturación que tu firma electrónica .p12 esté cargada y vigente. Luego entra a Ventas y presiona «Reintentar ahora» sobre la venta pendiente.",
+      route: "/sales",
+    },
+    {
+      id: "faq-owner-quota",
+      question: "¿Qué pedidos cuentan para el límite mensual de mi plan?",
+      answer: "Solo cuentan los pedidos aprobados y completados (ventas cerradas en el mes actual, hora de Ecuador). Los pedidos cancelados o rechazados nunca consumen tu cupo.",
+      route: "/settings?tab=suscripcion",
+    },
+  ],
+};
+
+export const encargadoGuide: RoleGuidePack = {
+  ...restaurantOwnerGuide,
+  role: "ENCARGADO",
+  roleTitle: "Encargado de local",
+  welcomeTitle: "Guía en vivo para Encargado",
+  welcomeSubtitle: "Recorre en vivo las 11 subsecciones de Ajustes disponibles para Encargado y las 8 pantallas de operación diaria.",
+  defaultTourId: "owner-settings-full",
+  checklist: restaurantOwnerGuide.checklist.filter((c) => c.route !== "/settings?tab=suscripcion"),
+  tours: [
+    {
+      id: "owner-settings-full",
+      title: "Tour 1 · Ajustes del local (11 subsecciones en vivo)",
+      summary: "Recorre paso a paso Mi local, Ubicación y horario, Atención, Cocina, Cobros, Mesas y QR, Personal, Cajas, Facturación, Clientes e Inventario.",
+      duration: "4 min",
+      steps: SHARED_SETTINGS_STEPS,
+    },
+    {
+      id: "owner-daily-ops",
+      title: "Tour 2 · Operación diaria (8 módulos del restaurante)",
+      summary: "Recorre paso a paso Menú, Pedidos, Mesas, Reservas, Cocina, Caja, Ventas y Reportes.",
+      duration: "3 min",
+      steps: DAILY_OPS_STEPS,
+    },
+  ],
+};

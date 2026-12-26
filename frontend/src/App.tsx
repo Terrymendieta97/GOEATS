@@ -1,6 +1,7 @@
 import React from "react";
 import { BrowserRouter as Router, Routes, Route, Navigate, Link, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
+import { GuideProvider, useGuide } from "./context/GuideContext";
 import { SocketProvider } from "./context/SocketContext";
 import { ConnectionBar } from "./components/ConnectionBar";
 import { useLive } from "./hooks/useLive";
@@ -188,6 +189,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   }, [loadCounts]);
   useLive({ topics: ["orders"], events: ["new-order", "order-status-updated", "order-cancelled", "kitchen-item-status-updated"], enabled: seesOrders || seesKitchen }, loadCounts);
 
+  const { pack: guidePack, openCenter: openGuide } = useGuide();
   if (!user) return <>{children}</>;
 
   const badgeFor = (to: string) => (to === "/orders" ? pendingCounts.orders : to === "/kitchen" ? pendingCounts.kitchen : 0);
@@ -492,6 +494,29 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
           <div style={{ display: "flex", alignItems: "center", gap: "4px", flexShrink: 0 }}>
           {shopping && <PlaceButton />}
+          {guidePack && (
+            <button
+              type="button"
+              onClick={openGuide}
+              title="Guía paso a paso"
+              aria-label="Abrir guía paso a paso"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 5,
+                padding: "6px 10px",
+                borderRadius: 999,
+                border: "1px solid #e7e5e4",
+                background: "#ffffff",
+                color: "#18181b",
+                fontSize: 12.5,
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              <BookOpen size={14} aria-hidden="true" /> Guía
+            </button>
+          )}
           <div
             onClick={() => setMenuOpen(!menuOpen)}
             style={{
@@ -528,6 +553,28 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
                 <span className="app-topbar-date">
                   {new Date().toLocaleDateString("es-EC", { weekday: "long", day: "numeric", month: "long" })}
                 </span>
+                {guidePack && (
+                  <button
+                    type="button"
+                    onClick={openGuide}
+                    data-testid="open-guide-btn"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 6,
+                      padding: "6px 12px",
+                      borderRadius: 999,
+                      border: "1px solid #d4d4d8",
+                      background: "#ffffff",
+                      color: "#18181b",
+                      fontSize: 13,
+                      fontWeight: 600,
+                      cursor: "pointer",
+                    }}
+                  >
+                    <BookOpen size={15} aria-hidden="true" /> Guía
+                  </button>
+                )}
                 {shopping && <PlaceButton />}
                 <span className="app-topbar-avatar" title={user.name}>{initials}</span>
               </div>
@@ -575,6 +622,7 @@ function App() {
       <AuthProvider>
         <SocketProvider>
         <PrintingProvider>
+        <GuideProvider>
           <ThemeSync />
           <RouteMeta />
           <AppDialogHost />
@@ -731,6 +779,7 @@ function App() {
             {/* Fallback */}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+        </GuideProvider>
         </PrintingProvider>
         </SocketProvider>
       </AuthProvider>

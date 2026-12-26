@@ -62,6 +62,7 @@ export const CheckoutDialog: React.FC<Props> = ({ orderId, title, subtotal, spli
   const [docTypeId, setDocTypeId] = useState("1");
   // Off by default: only the restaurants with the SRI set up use it
   const [fiscalEmit, setFiscalEmit] = useState(false);
+  const [invoicingEnabled, setInvoicingEnabled] = useState(true);
   const [paying, setPaying] = useState(false);
   const payingRef = useRef(false);
 
@@ -82,6 +83,19 @@ export const CheckoutDialog: React.FC<Props> = ({ orderId, title, subtotal, spli
       })
       .catch(() => {
         /* the cashier can still search the client */
+      });
+    apiRequest("/billing/issuer")
+      .then((res) => {
+        if (cancelled) return;
+        const enabled = res.invoicingEnabled !== false;
+        setInvoicingEnabled(enabled);
+        if (!enabled) {
+          setDocTypeId("4");
+          setFiscalEmit(false);
+        }
+      })
+      .catch(() => {
+        /* default to true */
       });
     return () => {
       cancelled = true;
@@ -307,16 +321,25 @@ export const CheckoutDialog: React.FC<Props> = ({ orderId, title, subtotal, spli
               </form>
             )}
 
-            <div className="pay-row">
-              <label htmlFor="pay-doc">Tipo</label>
-              <select id="pay-doc" className="input-field" value={docTypeId} onChange={(e) => setDocTypeId(e.target.value)}>
-                {DOCUMENTS.map((doc) => <option key={doc.id} value={doc.id}>{doc.name}</option>)}
-              </select>
-            </div>
-            <label className="pay-row">
-              Enviar factura electrónica al SRI
-              <input type="checkbox" checked={fiscalEmit} onChange={(e) => setFiscalEmit(e.target.checked)} />
-            </label>
+            {invoicingEnabled ? (
+              <>
+                <div className="pay-row">
+                  <label htmlFor="pay-doc">Tipo</label>
+                  <select id="pay-doc" className="input-field" value={docTypeId} onChange={(e) => setDocTypeId(e.target.value)}>
+                    {DOCUMENTS.map((doc) => <option key={doc.id} value={doc.id}>{doc.name}</option>)}
+                  </select>
+                </div>
+                <label className="pay-row">
+                  Enviar factura electrónica al SRI
+                  <input type="checkbox" checked={fiscalEmit} onChange={(e) => setFiscalEmit(e.target.checked)} />
+                </label>
+              </>
+            ) : (
+              <div className="pay-row">
+                <span>Comprobante</span>
+                <strong>Ticket interno (solo pedidos)</strong>
+              </div>
+            )}
             <div className="pay-row">
               {showDiscount ? (
                 <>

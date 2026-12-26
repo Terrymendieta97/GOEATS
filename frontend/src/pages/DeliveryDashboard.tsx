@@ -2,6 +2,7 @@ import { IS_APP } from "../platform/app";
 import { appConfirm, appPrompt } from "../components/AppDialogs";
 import { EmptyState } from "../components/EmptyState";
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useDriverLocation } from "../platform/useDriverLocation";
 import { useLive } from "../hooks/useLive";
 import { PlatformBankInfo } from "../components/PlatformBankInfo";
@@ -34,7 +35,25 @@ interface WalletTransaction {
 
 export const DeliveryDashboard: React.FC = () => {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState<"available" | "active" | "wallet" | "saas_plans">("available");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabParam = searchParams.get("tab");
+  const initialDriverTab: "available" | "active" | "wallet" | "saas_plans" =
+    tabParam === "active" || tabParam === "wallet" || tabParam === "saas_plans" ? tabParam : "available";
+  const [activeTab, setActiveTabState] = useState<"available" | "active" | "wallet" | "saas_plans">(initialDriverTab);
+
+  useEffect(() => {
+    if (tabParam === "available" || tabParam === "active" || tabParam === "wallet" || tabParam === "saas_plans") {
+      setActiveTabState(tabParam);
+    }
+  }, [tabParam]);
+
+  const setActiveTab = useCallback(
+    (next: "available" | "active" | "wallet" | "saas_plans") => {
+      setActiveTabState(next);
+      setSearchParams(next === "available" ? {} : { tab: next }, { replace: true });
+    },
+    [setSearchParams]
+  );
   
   const [availableOrders, setAvailableOrders] = useState<Order[]>([]);
   const [activeOrders, setActiveOrders] = useState<Order[]>([]);

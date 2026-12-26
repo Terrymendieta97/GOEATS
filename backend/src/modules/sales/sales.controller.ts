@@ -190,16 +190,22 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
       }
     }
 
-    // 4. Verify Document Type exists
-    const docType = await prisma.documentType.findUnique({
+    // 4. Verify Document Type exists (if invoicing is disabled, always fall back to internal TICKET)
+    const invoicingOn = order.restaurant.invoicingEnabled !== false;
+    const effectiveFiscalEmit = invoicingOn && Boolean(fiscalEmit);
+    let docType = await prisma.documentType.findUnique({
       where: { id: parseInt(docTypeId, 10) },
     });
     if (!docType) {
       return res.status(404).json({ success: false, message: "Document type not found" });
     }
+    if (!invoicingOn && docType.name !== "TICKET") {
+      const ticketType = await prisma.documentType.findFirst({ where: { name: "TICKET" }, orderBy: { id: "asc" } });
+      if (ticketType) docType = ticketType;
+    }
 
     // What would stop the invoice is said before charging, not after
-    if (fiscalEmit) {
+    if (effectiveFiscalEmit) {
       const invoiceQuota = await checkInvoiceQuota(restaurantId);
       if (!invoiceQuota.ok) {
         return res.status(invoiceQuota.status).json({
@@ -320,7 +326,7 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
 
     // 6. The invoice gets its number now and is sent on its own: charging never waits for the SRI
     let fiscalResult: { success: boolean; estado?: string; error?: string } | null = null;
-    if (fiscalEmit) {
+    if (effectiveFiscalEmit) {
       try {
         const invoice = await issueInvoice(restaurantId, sale.id);
         processInvoice(invoice.id);

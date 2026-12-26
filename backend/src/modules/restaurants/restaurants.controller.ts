@@ -217,6 +217,7 @@ export async function updateRestaurant(req: Request, res: Response, next: NextFu
       wifiSsid,
       wifiPassword,
       qrOrderingEnabled,
+      invoicingEnabled,
       isActive,
       payphoneToken,
       payphoneEnabled,
@@ -252,7 +253,7 @@ export async function updateRestaurant(req: Request, res: Response, next: NextFu
     } = req.body;
 
     // Restaurant options: only real booleans, and a waiter call wait from 0 to 30 minutes
-    for (const [label, value] of [["pedir desde la mesa", qrOrderingEnabled], ["llamado al mesero", waiterCallEnabled], ["pagar antes de comer", payBeforeEating], ["reservas", reservationsEnabled], ["aceptar pedidos en efectivo", autoAcceptCash], ["cajas y combos", menuExtras], ["cobros con PayPhone", payphoneEnabled], ["facturar comisión de PayPhone", payphoneInvoiceFee]] as const) {
+    for (const [label, value] of [["pedir desde la mesa", qrOrderingEnabled], ["facturación electrónica", invoicingEnabled], ["llamado al mesero", waiterCallEnabled], ["pagar antes de comer", payBeforeEating], ["reservas", reservationsEnabled], ["aceptar pedidos en efectivo", autoAcceptCash], ["cajas y combos", menuExtras], ["cobros con PayPhone", payphoneEnabled], ["facturar comisión de PayPhone", payphoneInvoiceFee]] as const) {
       if (value !== undefined && typeof value !== "boolean") {
         return res.status(400).json({ success: false, message: `La opción de ${label} no es válida.` });
       }
@@ -387,6 +388,7 @@ export async function updateRestaurant(req: Request, res: Response, next: NextFu
         wifiSsid,
         wifiPassword,
         qrOrderingEnabled,
+        invoicingEnabled,
         payphoneToken: newPayphoneToken ? encryptSecret(newPayphoneToken) : undefined,
         payphoneEnabled,
         payphoneStoreId: cleanPayphoneStoreId,

@@ -74,6 +74,7 @@ model Restaurant {
   wifiSsid                     String?
   wifiPassword                 String?
   qrOrderingEnabled            Boolean          @default(true)
+  invoicingEnabled             Boolean          @default(true) // false: el local opera en modo solo pedidos y tickets internos, sin facturación SRI
   isActive                     Boolean          @default(true)
   payphoneToken                String?          @db.Text
   payphoneEnabled              Boolean          @default(false)

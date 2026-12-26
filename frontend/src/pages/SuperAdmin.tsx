@@ -31,6 +31,7 @@ interface Restaurant {
   phone: string | null;
   isActive: boolean;
   qrOrderingEnabled?: boolean;
+  invoicingEnabled?: boolean;
   taxRate?: number;
   effectiveTaxRate?: number;
   isTempTaxActive?: boolean;
@@ -1007,6 +1008,7 @@ export const SuperAdmin: React.FC = () => {
         </div>
       )}
 
+      <div data-tour={`admin-${activeTab}`}>
       {activeTab === "home" && (
         <AdminHome
           todo={todo}
@@ -1091,6 +1093,7 @@ export const SuperAdmin: React.FC = () => {
                       <div className="adm-row-name">
                         {restaurant.name}
                         <span className={`adm-tag ${tone}`}>{tag}</span>
+                        {restaurant.invoicingEnabled === false && <span className="adm-tag">Solo pedidos</span>}
                         {typeof (restaurant.effectiveTaxRate ?? restaurant.taxRate) === "number" && (
                           <span className={`adm-tag${restaurant.isTempTaxActive ? " is-wait" : ""}`}>
                             IVA {restaurant.effectiveTaxRate ?? restaurant.taxRate}%{restaurant.isTempTaxActive ? " (feriado)" : ""}
@@ -1131,6 +1134,14 @@ export const SuperAdmin: React.FC = () => {
                               onChange={(e) => saveRestaurantOption(restaurant, { qrOrderingEnabled: e.target.checked })}
                             />
                             El cliente pide desde la mesa sin mesero
+                          </label>
+                          <label className="adm-check" title="Si está apagado, el local trabaja solo con pedidos y tickets internos sin facturar al SRI">
+                            <input
+                              type="checkbox"
+                              checked={restaurant.invoicingEnabled ?? true}
+                              onChange={(e) => saveRestaurantOption(restaurant, { invoicingEnabled: e.target.checked })}
+                            />
+                            Facturación electrónica SRI
                           </label>
                           <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13 }}>
                             IVA:
@@ -1410,6 +1421,7 @@ export const SuperAdmin: React.FC = () => {
 
       {activeTab === "emails" && <EmailNotificationsTab />}
       {activeTab === "push" && <PushPanel />}
+      </div>
 
       {/* ---------- Ventanas ---------- */}
       {showModal && (

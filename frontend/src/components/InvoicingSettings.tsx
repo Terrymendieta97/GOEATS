@@ -62,6 +62,9 @@ export const InvoicingSettings: React.FC = () => {
   const [now] = useState(() => Date.now());
   const [issuer, setIssuer] = useState<Issuer>(emptyIssuer);
   const [branch, setBranch] = useState<BranchSeries | null>(null); // Working in a branch: only its numbers are its own
+  const [restaurantId, setRestaurantId] = useState<number | null>(null);
+  const [invoicingEnabled, setInvoicingEnabled] = useState(true);
+  const [togglingInvoicing, setTogglingInvoicing] = useState(false);
   const [exists, setExists] = useState(false);
   const [productionAllowed, setProductionAllowed] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -85,6 +88,8 @@ export const InvoicingSettings: React.FC = () => {
       .then((res) => {
         if (res.issuer) show(res.issuer);
         setBranch(res.branch);
+        setRestaurantId(res.restaurantId ?? null);
+        setInvoicingEnabled(res.invoicingEnabled !== false);
         setProductionAllowed(res.productionAllowed);
         setLoadError("");
       })
@@ -149,9 +154,62 @@ export const InvoicingSettings: React.FC = () => {
   const notice = (value: { ok: boolean; text: string } | null) =>
     value && <p className={`adm-note ${value.ok ? "is-good" : "is-bad"}`} role="status" style={{ margin: 0 }}>{value.text}</p>;
 
+  const toggleInvoicing = async (enabled: boolean) => {
+    if (!restaurantId || togglingInvoicing) return;
+    setTogglingInvoicing(true);
+    setMessage(null);
+    try {
+      await apiRequest(`/restaurants/${restaurantId}`, {
+        method: "PUT",
+        body: JSON.stringify({ invoicingEnabled: enabled }),
+      });
+      setInvoicingEnabled(enabled);
+      setMessage({
+        ok: true,
+        text: enabled
+          ? "Facturación electrónica SRI activada para este local."
+          : "Modo solo pedidos activado. Las ventas se registrarán con ticket interno sin emitir facturas SRI.",
+      });
+    } catch (err) {
+      setMessage({ ok: false, text: errorText(err, "No se pudo cambiar la configuración de facturación.") });
+    } finally {
+      setTogglingInvoicing(false);
+    }
+  };
+
   if (loading) return <Loading />;
   if (loadError) return <LoadError text={loadError} onRetry={load} />;
-  if (branch) return <BranchInvoicing saved={branch} issuer={exists ? issuer : null} />;
+
+  const modeBlock = (
+    <div data-tour="invoicing-toggle">
+    <Block
+      title="Facturación electrónica SRI"
+      text="Si tu local no emite facturas electrónicas, puedes apagarla aquí y trabajar solo con pedidos y tickets internos."
+    >
+      <SwitchRow
+        title="Activar facturación electrónica SRI en este local"
+        text={
+          invoicingEnabled
+            ? "Puedes emitir facturas electrónicas al SRI al cobrar en caja o desde Ventas."
+            : "Desactivada: el local trabaja en modo solo pedidos y tickets internos."
+        }
+        checked={invoicingEnabled}
+        onChange={(checked) => void toggleInvoicing(checked)}
+      />
+      {!invoicingEnabled && (
+        <p className="adm-note" role="status" style={{ marginTop: 12 }}>
+          <strong>Modo solo pedidos activo:</strong> tus clientes piden con normalidad y tus cobros en caja salen como ticket interno sin enviar facturas al SRI.
+          Tus datos de RUC/firma y facturas anteriores siguen guardados por si decides reactivarla luego.
+          El cupo mensual de pedidos completados de tu plan sigue aplicando con normalidad.
+        </p>
+      )}
+      {!invoicingEnabled && notice(message)}
+    </Block>
+    </div>
+  );
+
+  if (!invoicingEnabled) return modeBlock;
+  if (branch) return <>{modeBlock}<BranchInvoicing saved={branch} issuer={exists ? issuer : null} /></>;
 
   const expires = issuer.firmaVence ? new Date(issuer.firmaVence) : null;
   const expired = !!expires && expires.getTime() <= now;
@@ -160,6 +218,7 @@ export const InvoicingSettings: React.FC = () => {
 
   return (
     <>
+      {modeBlock}
       <form onSubmit={save}>
         <Block title="Datos del RUC" text="Escríbelos tal como constan en tu RUC.">
           <div className="adm-form is-two">
