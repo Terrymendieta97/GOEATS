@@ -1,7 +1,8 @@
 /* Map to mark a point: the customer's address and the restaurant's door */
 .mp { isolation: isolate; border: 1px solid var(--po-line); border-radius: var(--r-card); background: var(--surface); color: var(--text-primary); }
-.mp-search { position: relative; z-index: 2; display: flex; gap: 8px; padding: 12px; }
-.mp-field { position: relative; flex: 1 1 auto; min-width: 0; }
+.mp-search { position: relative; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; }
+.mp-city { flex: none; min-height: 48px; padding: 0 12px; border: 1px solid var(--po-line); border-radius: var(--r-ctl); background: var(--surface); color: var(--text-primary); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.mp-field { position: relative; flex: 1 1 220px; min-width: 0; }
 .mp-field svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-secondary); pointer-events: none; }
 .mp .mp-field .input-field { width: 100%; min-height: 48px; padding-left: 42px; }
 .mp-gps { flex: none; min-height: 48px; display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; border: 1px solid var(--po-line); border-radius: var(--r-ctl); background: var(--surface); color: var(--text-primary); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }

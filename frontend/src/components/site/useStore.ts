@@ -44,6 +44,7 @@ export interface SiteTerms {
   restaurantPlan: PlanOffer;
   restaurantTiers?: PublicPlanTier[];
   launchPromo?: { enabled: boolean; joinUntil: string | null; freeMonths: number; open: boolean };
+  activeCities?: Array<{ name: string; lat: number; lng: number; count: number }>;
 }
 
 const statusOf = (hours: string | null | undefined, now: number) => {

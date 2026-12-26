@@ -1,13 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, LocateFixed, Map, MapPin, X } from "lucide-react";
+import { AlertCircle, ArrowRight, Check, LocateFixed, LogIn, Map, MapPin, X } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { saveDevicePlace } from "../../hooks/usePlace";
 import { IS_APP } from "../../platform/app";
 import { readPosition } from "../../platform/phone";
 import type { Place } from "../../utils/nearby";
 import { canShop, workPlace } from "../../utils/shopper";
-import { searchStreets, streetName, type Street } from "../../utils/streetSearch";
+import { searchStreets, streetName, type CityAnchor, type Street } from "../../utils/streetSearch";
+import { useTerms } from "./useStore";
 import { BrandLogo } from "../BrandLogo";
 import { MapPicker } from "../MapPicker";
 import { Photo } from "../Photo";
@@ -22,6 +23,8 @@ const ROUGH_METERS = 500;
 
 export const LocationGate: React.FC = () => {
   const { isAuthenticated, user, logout } = useAuth();
+  const terms = useTerms();
+  const activeCities: CityAnchor[] = terms?.activeCities ?? [];
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Street[]>([]);
   const [searching, setSearching] = useState(false);
@@ -46,7 +49,7 @@ export const LocationGate: React.FC = () => {
     const timer = window.setTimeout(async () => {
       setSearching(true);
       try {
-        const found = await searchStreets(trimmed, picked ?? ECUADOR_CENTER);
+        const found = await searchStreets(trimmed, picked ?? ECUADOR_CENTER, { activeCities });
         if (seq !== searchSeq.current) return;
         setResults(found);
         if (found.length === 0) {
@@ -64,7 +67,7 @@ export const LocationGate: React.FC = () => {
       }
     }, 320);
     return () => window.clearTimeout(timer);
-  }, [query, picked]);
+  }, [query, picked, activeCities.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const chooseSuggestion = (street: Street) => {
     const next: Place = { lat: street.lat, lng: street.lng, address: street.label };
@@ -97,7 +100,7 @@ export const LocationGate: React.FC = () => {
     setSearching(true);
     setNotice(null);
     try {
-      const found = await searchStreets(trimmed, ECUADOR_CENTER);
+      const found = await searchStreets(trimmed, ECUADOR_CENTER, { activeCities });
       setResults(found);
       if (found.length === 1) {
         confirmPlace({ lat: found[0].lat, lng: found[0].lng, address: found[0].label });
@@ -176,13 +179,13 @@ export const LocationGate: React.FC = () => {
             <p className="lg-sub">
               {isAuthenticated && user?.name
                 ? `Hola, ${user.name.split(" ")[0]}. Elige tu dirección para ver solo los restaurantes que entregan en tu zona.`
-                : "Escribe tu dirección o inicia sesión para ver únicamente los restaurantes que entregan cerca de ti."}
+                : "Escribe tu dirección para ver únicamente los restaurantes que entregan cerca de ti."}
             </p>
 
             <form className="lg-form" onSubmit={handleSubmit} noValidate>
-              <div className="lg-field-wrap">
-                <div className="lg-field">
-                  <MapPin size={20} className="lg-pin-ico" aria-hidden="true" />
+              <div className="lg-bar-wrap">
+                <div className="lg-bar">
+                  <MapPin size={21} className="lg-pin-ico" aria-hidden="true" />
                   <input
                     type="text"
                     className="lg-input"
@@ -211,6 +214,10 @@ export const LocationGate: React.FC = () => {
                       <X size={18} aria-hidden="true" />
                     </button>
                   )}
+                  <button type="submit" className="lg-submit" disabled={locating}>
+                    <span>Ver restaurantes</span>
+                    <ArrowRight size={18} aria-hidden="true" />
+                  </button>
                 </div>
 
                 {(results.length > 0 || searching) && (
@@ -227,12 +234,14 @@ export const LocationGate: React.FC = () => {
                   </ul>
                 )}
               </div>
-
-              <button type="submit" className="lg-submit" disabled={searching || locating}>
-                <span>Ver restaurantes</span>
-                <ArrowRight size={18} aria-hidden="true" />
-              </button>
             </form>
+
+            {notice && (
+              <p className={`lg-notice${notice.bad ? " is-bad" : ""}`} role="status">
+                {notice.bad && <AlertCircle size={16} aria-hidden="true" />}
+                <span>{notice.text}</span>
+              </p>
+            )}
 
             <div className="lg-quick">
               <button type="button" className="lg-chip" disabled={locating} onClick={handleLocate}>
@@ -251,21 +260,32 @@ export const LocationGate: React.FC = () => {
               )}
             </div>
 
-            {notice && (
-              <p className={`lg-notice${notice.bad ? " is-bad" : ""}`} role="status">
-                {notice.text}
-              </p>
+            {!isAuthenticated && (
+              <div className="lg-auth-card">
+                <span>¿Ya tienes cuenta? Usa tus direcciones guardadas</span>
+                <Link to="/login" className="lg-auth-cta">
+                  <LogIn size={16} aria-hidden="true" />
+                  <span>Iniciar sesión</span>
+                </Link>
+              </div>
             )}
 
-            {!isAuthenticated && (
-              <p className="lg-auth-hint">
-                ¿Ya tienes cuenta? <Link to="/login">Inicia sesión</Link> para usar tus direcciones guardadas.
-              </p>
-            )}
+            <ul className="lg-trust" aria-label="Ventajas de pedir en GoEats">
+              <li><Check size={15} aria-hidden="true" /> Solo locales de tu zona</li>
+              <li><Check size={15} aria-hidden="true" /> Efectivo o transferencia</li>
+              <li><Check size={15} aria-hidden="true" /> Seguimiento en vivo</li>
+            </ul>
           </div>
 
           <div className="lg-visual" aria-hidden="true">
             <Photo name="inicio-hamburguesa" alt="Bandeja con hamburguesas, papas y pollo crujiente" priority />
+            <div className="lg-visual-badge">
+              <span className="lg-badge-dot" />
+              <div>
+                <strong>Entrega directa a tu puerta</strong>
+                <span>Mismo precio del local, seguimiento en tiempo real</span>
+              </div>
+            </div>
           </div>
         </section>
       </main>
@@ -285,6 +305,8 @@ export const LocationGate: React.FC = () => {
       {showMap && (
         <InteractiveMapModal
           initial={picked}
+          activeCities={activeCities}
+          initialCity={null}
           onClose={() => setShowMap(false)}
           onConfirm={(place) => {
             setPicked(place);
@@ -300,11 +322,13 @@ export const LocationGate: React.FC = () => {
 
 interface MapModalProps {
   initial: Place | null;
+  activeCities: CityAnchor[];
+  initialCity: CityAnchor | null;
   onClose: () => void;
   onConfirm: (place: Place) => void;
 }
 
-const InteractiveMapModal: React.FC<MapModalProps> = ({ initial, onClose, onConfirm }) => {
+const InteractiveMapModal: React.FC<MapModalProps> = ({ initial, activeCities, initialCity, onClose, onConfirm }) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [point, setPoint] = useState<Place | null>(initial);
 
@@ -345,6 +369,8 @@ const InteractiveMapModal: React.FC<MapModalProps> = ({ initial, onClose, onConf
             label="Aquí te entregamos"
             fullHeight
             brandCursor
+            activeCities={activeCities}
+            initialCity={initialCity}
             onSelect={(lat, lng, address = "") => setPoint({ lat, lng, address })}
           />
         </div>

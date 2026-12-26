@@ -1,4 +1,6 @@
 import { RestaurantPlansPanel } from "../components/admin/RestaurantPlansPanel";
+import { PaymentsQueuePanel } from "../components/admin/PaymentsQueuePanel";
+import type { PaymentTypeFilter } from "../utils/paymentsQueue";
 import { PromotionsPanel } from "../components/admin/PromotionsPanel";
 import { PushPanel } from "../components/admin/PushPanel";
 import { appAlert, appConfirm, appPrompt } from "../components/AppDialogs";
@@ -17,7 +19,7 @@ import { useAuth } from "../context/AuthContext";
 import { useLive } from "../hooks/useLive";
 import { useNow } from "../hooks/useNow";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { AlertTriangle, Bell, ChevronDown, ExternalLink, Eye, EyeOff, Plus, Search, Trash2, X } from "lucide-react";
+import { Bell, ChevronDown, ExternalLink, Eye, EyeOff, Plus, Search, Trash2, X } from "lucide-react";
 import "../styles/admin.css";
 
 interface Restaurant {
@@ -66,13 +68,6 @@ const SECTIONS: Record<AdminTab, [string, string]> = {
   saas_categories: ["Categorías", "Los tipos de comida con los que se buscan los restaurantes."],
   emails: ["Correos", "Los correos que envía GoEats y cómo está la conexión."],
   push: ["Avisos", "Si los avisos al teléfono están saliendo y cuántos aparatos los reciben."],
-};
-
-const PAYMENT_TAG: Record<string, [string, string]> = {
-  PENDING: ["Por revisar", "is-wait"],
-  APPROVED: ["Aprobado", "is-good"],
-  CANCELLED: ["Cancelado por el usuario", ""],
-  REJECTED: ["Rechazado", "is-bad"],
 };
 
 const PAYMENT_TYPE: Record<string, string> = { RECHARGE: "Recarga", RESTAURANT_PLAN: "Suscripción" };
@@ -175,6 +170,8 @@ export const SuperAdmin: React.FC = () => {
   const [customersLimited, setCustomersLimited] = useState(false);
   const [saasOrders, setSaasOrders] = useState<any[]>([]);
   const [selectedReceiptOrder, setSelectedReceiptOrder] = useState<any | null>(null);
+  const [paymentFocusType, setPaymentFocusType] = useState<PaymentTypeFilter>("ALL");
+  const [paymentFocusRestaurantId, setPaymentFocusRestaurantId] = useState<number | null>(null);
 
   // SaaS Categories States
   const [categories, setCategories] = useState<any[]>([]);
@@ -811,13 +808,20 @@ export const SuperAdmin: React.FC = () => {
 
   // ---------- What is waiting for a decision ----------
   const pendingPayments = saasOrders.filter((o) => o.status === "PENDING");
+  const pendingPlanPayments = pendingPayments.filter((o) => o.type === "RESTAURANT_PLAN");
   const pendingRecharges = pendingPayments.filter((o) => o.type === "RECHARGE");
+  const pendingPlusPayments = pendingPayments.filter((o) => o.type === "PLUS_SUBSCRIPTION");
   const pendingByUser = new Map<number, number>();
   pendingRecharges.forEach((o) => pendingByUser.set(o.user.id, (pendingByUser.get(o.user.id) || 0) + o.amount));
   const newDrivers = drivers.filter(isNewDriver);
   const waitingRestaurants = restaurants.filter(isWaiting);
 
   const goTo = (tab: string) => setSearchParams({ tab });
+  const openPayments = (type: PaymentTypeFilter = "ALL", restaurantId: number | null = null) => {
+    setPaymentFocusType(type);
+    setPaymentFocusRestaurantId(restaurantId);
+    goTo("saas_orders");
+  };
   const openWaiting = () => { setShowIncidents(false); goTo("deliveries"); };
   const oldest = unassigned[0];
   const todo: TodoItem[] = [
@@ -830,11 +834,25 @@ export const SuperAdmin: React.FC = () => {
       onOpen: openWaiting,
     },
     {
-      key: "payments",
-      count: pendingPayments.length,
-      title: pendingPayments.length === 1 ? "Pago por revisar" : "Pagos por revisar",
-      detail: `${money(pendingPayments.reduce((sum, o) => sum + o.amount, 0))} en recargas, Plus y suscripciones`,
-      onOpen: () => goTo("saas_orders"),
+      key: "payments_plans",
+      count: pendingPlanPayments.length,
+      title: pendingPlanPayments.length === 1 ? "Plan de restaurante por aprobar" : "Planes de restaurantes por aprobar",
+      detail: `${money(pendingPlanPayments.reduce((sum, o) => sum + o.amount, 0))} · ${pendingPlanPayments.slice(0, 3).map((o) => o.restaurant?.name || o.user?.restaurant?.name || o.user?.name).join(", ")}${pendingPlanPayments.length > 3 ? "…" : ""}`,
+      onOpen: () => openPayments("RESTAURANT_PLAN"),
+    },
+    {
+      key: "payments_recharges",
+      count: pendingRecharges.length,
+      title: pendingRecharges.length === 1 ? "Recarga de motorizado por aprobar" : "Recargas de motorizados por aprobar",
+      detail: `${money(pendingRecharges.reduce((sum, o) => sum + o.amount, 0))} · ${pendingRecharges.slice(0, 3).map((o) => o.user?.name).join(", ")}${pendingRecharges.length > 3 ? "…" : ""}`,
+      onOpen: () => openPayments("RECHARGE"),
+    },
+    {
+      key: "payments_plus",
+      count: pendingPlusPayments.length,
+      title: pendingPlusPayments.length === 1 ? "GoEats Plus por aprobar" : "Suscripciones GoEats Plus por aprobar",
+      detail: `${money(pendingPlusPayments.reduce((sum, o) => sum + o.amount, 0))} · ${pendingPlusPayments.slice(0, 3).map((o) => o.user?.name).join(", ")}${pendingPlusPayments.length > 3 ? "…" : ""}`,
+      onOpen: () => openPayments("PLUS_SUBSCRIPTION"),
     },
     {
       key: "restaurants",
@@ -912,8 +930,6 @@ export const SuperAdmin: React.FC = () => {
       : activeTab === "saas_categories"
       ? { label: "Nueva categoría", run: () => openCategory(null) }
       : null;
-
-  const sortedOrders = [...pendingPayments, ...saasOrders.filter((o) => o.status !== "PENDING")];
 
   const planList = (type: string, heading: string, empty: string) => {
     const list = plans.filter((p) => p.type === type);
@@ -1206,39 +1222,14 @@ export const SuperAdmin: React.FC = () => {
 
       {/* ---------- Pagos ---------- */}
       {activeTab === "saas_orders" && (
-        sortedOrders.length === 0 ? (
-          <p className="adm-empty">{attentionLoading ? "Cargando..." : attentionFailed ? "No se pudieron cargar los pagos." : "Todavía no hay pagos."}</p>
-        ) : (
-          <ul className="adm-list">
-            {sortedOrders.map((order) => {
-              const [tag, tone] = PAYMENT_TAG[order.status] ?? PAYMENT_TAG.REJECTED;
-              return (
-                <li key={order.id} className="adm-row" data-testid={`payment-${order.id}`}>
-                  <div className="adm-row-main">
-                    <div className="adm-row-name">
-                      {paymentType(order.type)} de {payerName(order)}
-                      <span className={`adm-tag ${tone}`}>{tag}</span>
-                      {order.warning && order.status === "PENDING" && <span className="adm-tag is-bad"><AlertTriangle size={14} aria-hidden="true" /> Revisa antes de aprobar</span>}
-                    </div>
-                    <div className="adm-meta">
-                      <span>@{order.user.username}</span>
-                      <span>{payerOf(order.user)}</span>
-                      <span>{order.planName}{order.branches ? `, ${placesText(order.branches).toLowerCase()}` : ""}</span>
-                      <span>{order.paymentMethod === "CARD" ? "Tarjeta" : "Transferencia"}</span>
-                      <span>{shortDate(order.createdAt)}</span>
-                    </div>
-                  </div>
-                  <div className="adm-money">{money(order.amount)}</div>
-                  {order.status === "PENDING" && (
-                    <div className="adm-row-end">
-                      <button type="button" className="adm-btn is-dark" onClick={() => setSelectedReceiptOrder(order)}>Revisar pago</button>
-                    </div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )
+        <PaymentsQueuePanel
+          orders={saasOrders}
+          loading={attentionLoading}
+          failed={attentionFailed}
+          initialTypeFilter={paymentFocusType}
+          initialRestaurantId={paymentFocusRestaurantId}
+          onRefresh={loadAttention}
+        />
       )}
 
       {/* ---------- Clientes ---------- */}
@@ -1347,7 +1338,9 @@ export const SuperAdmin: React.FC = () => {
       )}
 
       {activeTab === "promotions" && <PromotionsPanel />}
-      {activeTab === "restaurant_plans" && <RestaurantPlansPanel />}
+      {activeTab === "restaurant_plans" && (
+        <RestaurantPlansPanel onOpenRestaurantPayment={(id) => openPayments("RESTAURANT_PLAN", id)} />
+      )}
 
       {/* ---------- Categorias ---------- */}
       {activeTab === "saas_categories" && (

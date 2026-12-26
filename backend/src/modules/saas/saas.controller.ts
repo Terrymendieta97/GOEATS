@@ -12,14 +12,32 @@ import { pushToUser } from "../push/notices.service";
 import { afterPlanPayment, grantPlanTime, RESTAURANT_PLAN } from "../restaurant-plan/restaurantPlan.service";
 
 // The driver waits for the answer to his recharge to keep working
-function tellRecharge(order: { id: number; userId: number; type: string; amount: number }, approved: boolean) {
+function tellRecharge(order: { id: number; userId: number; type: string; amount: number }, approved: boolean, reason?: string) {
   if (order.type !== "RECHARGE") return;
+  const rejectedBody = reason
+    ? `Motivo: ${reason}. Revisa tu comprobante y envía la recarga otra vez.`
+    : "Revisa tu comprobante y envía la recarga otra vez.";
   pushToUser(order.userId, {
     kind: approved ? "recharge-approved" : "recharge-rejected",
     key: `recharge:${order.id}:answer`,
     title: approved ? "Recarga aprobada" : "Recarga rechazada",
-    body: approved ? `Ya tienes $${order.amount.toFixed(2)} más en tu billetera.` : "Revisa tu comprobante y envía la recarga otra vez.",
+    body: approved ? `Ya tienes $${order.amount.toFixed(2)} más en tu billetera.` : rejectedBody,
     url: "/delivery",
+    ttlMs: 24 * 60 * 60 * 1000,
+  });
+}
+
+function tellPlus(order: { id: number; userId: number; type: string; planName: string }, approved: boolean, reason?: string) {
+  if (order.type !== "PLUS_SUBSCRIPTION") return;
+  const rejectedBody = reason
+    ? `Motivo: ${reason}. Revisa tu comprobante y vuelve a enviarlo.`
+    : "Revisa tu comprobante y vuelve a enviar tu solicitud de GoEats Plus.";
+  pushToUser(order.userId, {
+    kind: approved ? "plus-approved" : "plus-rejected",
+    key: `plus:${order.id}:answer`,
+    title: approved ? "GoEats Plus activado" : "Pago de GoEats Plus rechazado",
+    body: approved ? `Tu suscripción (${order.planName}) ya está activa.` : rejectedBody,
+    url: "/plus",
     ttlMs: 24 * 60 * 60 * 1000,
   });
 }
@@ -176,25 +194,57 @@ export async function getSaaSOrders(req: Request, res: Response, next: NextFunct
       // The receipt is a big image: it only travels for the requests still to review
       omit: { paymentReceipt: true },
       include: {
+        planTier: {
+          select: {
+            id: true,
+            code: true,
+            name: true,
+            maxOrdersPerMonth: true,
+            maxInvoicesPerMonth: true,
+          },
+        },
         user: {
           select: {
             id: true,
             username: true,
             name: true,
             email: true,
+            phone: true,
             role: true,
             cedula: true,
-            restaurant: { select: { name: true } }
-          }
-        }
+            walletBalance: true,
+            isPlus: true,
+            restaurant: {
+              select: {
+                id: true,
+                name: true,
+                planFreeUntil: true,
+                planPaidUntil: true,
+                independentPlan: true,
+              },
+            },
+          },
+        },
       }
     });
 
-    const pending = await prisma.saaSOrder.findMany({
-      where: { status: "PENDING" },
-      select: { id: true, paymentReceipt: true },
-    });
+    const restaurantIds = Array.from(
+      new Set(orders.map((o) => o.restaurantId).filter((id): id is number => typeof id === "number"))
+    );
+    const [pending, targetRestaurants] = await Promise.all([
+      prisma.saaSOrder.findMany({
+        where: { status: "PENDING" },
+        select: { id: true, paymentReceipt: true },
+      }),
+      restaurantIds.length > 0
+        ? prisma.restaurant.findMany({
+            where: { id: { in: restaurantIds } },
+            select: { id: true, name: true, planFreeUntil: true, planPaidUntil: true, independentPlan: true },
+          })
+        : Promise.resolve([]),
+    ]);
     const receipts = new Map(pending.map((order) => [order.id, order.paymentReceipt]));
+    const restaurantMap = new Map(targetRestaurants.map((r) => [r.id, r]));
 
     // Pending first, each group from newest to oldest
     const warnings = new Map<number, string | null>();
@@ -202,10 +252,26 @@ export async function getSaaSOrders(req: Request, res: Response, next: NextFunct
       if (order.status === "PENDING") warnings.set(order.id, await getApprovalWarning(order));
     }
     const list = orders
-      .map((order) => ({ ...order, paymentReceipt: receipts.get(order.id) ?? null, warning: warnings.get(order.id) ?? null }))
+      .map((order) => ({
+        ...order,
+        restaurant: (order.restaurantId ? restaurantMap.get(order.restaurantId) : null) ?? order.user.restaurant ?? null,
+        paymentReceipt: receipts.get(order.id) ?? null,
+        warning: warnings.get(order.id) ?? null,
+      }))
       .sort((a, b) => Number(b.status === "PENDING") - Number(a.status === "PENDING"));
 
-    return res.status(200).json({ success: true, orders: list });
+    const pendingByType = { RESTAURANT_PLAN: 0, RECHARGE: 0, PLUS_SUBSCRIPTION: 0 };
+    for (const order of list) {
+      if (order.status === "PENDING" && order.type in pendingByType) {
+        pendingByType[order.type as keyof typeof pendingByType] += 1;
+      }
+    }
+    const counts = {
+      pendingTotal: list.filter((o) => o.status === "PENDING").length,
+      pendingByType,
+    };
+
+    return res.status(200).json({ success: true, orders: list, counts });
   } catch (error) {
     next(error);
   }
@@ -308,6 +374,7 @@ export async function approveSaaSOrder(req: Request, res: Response, next: NextFu
     notifySaasOrder(req.app.get("io"), order.userId);
     notifyWallet(req.app.get("io"), order.userId);
     tellRecharge(order, true);
+    tellPlus(order, true);
     if (order.type === RESTAURANT_PLAN) afterPlanPayment(req.app.get("io"), order, true);
     return res.status(200).json({ success: true, message: "Pedido aprobado con éxito y beneficio otorgado." });
   } catch (error) {
@@ -335,6 +402,9 @@ export async function rejectSaaSOrder(req: Request, res: Response, next: NextFun
       return res.status(400).json({ success: false, message: "El pedido ya no está pendiente" });
     }
 
+    const rawReason = typeof req.body?.reason === "string" ? req.body.reason.trim().slice(0, 240) : "";
+    const reason = rawReason.length > 0 ? rawReason : undefined;
+
     // Only once, even if someone approves it at the same time
     const marked = await prisma.saaSOrder.updateMany({ where: { id: orderId, status: "PENDING" }, data: { status: "REJECTED" } });
     if (marked.count === 0) {
@@ -342,9 +412,14 @@ export async function rejectSaaSOrder(req: Request, res: Response, next: NextFun
     }
 
     notifySaasOrder(req.app.get("io"), order.userId);
-    tellRecharge(order, false);
-    if (order.type === RESTAURANT_PLAN) afterPlanPayment(req.app.get("io"), order, false);
-    return res.status(200).json({ success: true, message: "Pedido rechazado con éxito." });
+    tellRecharge(order, false, reason);
+    tellPlus(order, false, reason);
+    if (order.type === RESTAURANT_PLAN) afterPlanPayment(req.app.get("io"), order, false, reason);
+    return res.status(200).json({
+      success: true,
+      message: reason ? `Pedido rechazado (${reason}).` : "Pedido rechazado con éxito.",
+      reason: reason ?? null,
+    });
   } catch (error) {
     next(error);
   }

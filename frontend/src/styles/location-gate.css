@@ -1,4 +1,4 @@
-/* Entry screen when no delivery location is chosen yet (Uber Eats style, pure white GoEats brand) */
+/* Entry screen when no delivery location is chosen yet (pure white GoEats brand, elevated command bar) */
 .lg-page {
   min-height: 100dvh;
   display: flex;
@@ -18,9 +18,9 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  padding: 0 14px;
+  padding: 0 16px;
   border: none;
-  border-radius: var(--r-ctl);
+  border-radius: 999px;
   background: transparent;
   color: var(--text-primary);
   font: inherit;
@@ -28,109 +28,123 @@
   font-weight: 700;
   text-decoration: none;
   cursor: pointer;
+  transition: background-color 0.15s ease;
 }
 
 .lg-link-btn:hover {
-  background: var(--po-soft);
+  background: #f4f2ee;
 }
 
 .lg-pill-btn {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  padding: 0 18px;
-  border: 1px solid var(--text-primary);
-  border-radius: var(--r-ctl);
-  background: #ffffff;
-  color: var(--text-primary);
+  padding: 0 20px;
+  border: 1.5px solid #141210;
+  border-radius: 999px;
+  background: #141210;
+  color: #ffffff;
   font: inherit;
   font-size: 15px;
   font-weight: 700;
   text-decoration: none;
+  transition: opacity 0.15s ease;
 }
 
 .lg-pill-btn:hover {
-  background: var(--po-soft);
+  opacity: 0.88;
 }
 
 .lg-main {
   flex: 1;
   display: flex;
   align-items: center;
-  padding: clamp(24px, 5vh, 56px) 0;
+  padding: clamp(28px, 6vh, 64px) 0;
 }
 
 .lg-hero {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
   align-items: center;
-  gap: clamp(28px, 5vw, 64px);
+  gap: clamp(32px, 5vw, 72px);
+}
+
+.lg-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Guarantee symmetrical vertical spacing between every row, immune to global .st p/ul margins */
+.st .lg-copy > * {
+  margin: 0;
 }
 
 .lg-copy h1 {
-  margin: 0 0 14px;
-  font-size: clamp(32px, 4.4vw, 52px);
-  line-height: 1.06;
-  letter-spacing: -0.02em;
+  font-size: clamp(36px, 4.6vw, 58px);
+  line-height: 1.05;
+  letter-spacing: -0.025em;
 }
 
 .lg-sub {
-  margin: 0 0 24px;
-  max-width: 52ch;
-  font-size: clamp(16px, 1.4vw, 18px);
-  line-height: 1.5;
-  color: var(--text-secondary);
+  max-width: 48ch;
+  font-size: clamp(16px, 1.35vw, 18px);
+  line-height: 1.55;
+  color: #57534e;
 }
 
+/* Unified Uber Eats-style elevated address command bar */
 .lg-form {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: flex-start;
+  width: 100%;
 }
 
-.lg-field-wrap {
+.lg-bar-wrap {
   position: relative;
-  flex: 1 1 280px;
-  min-width: 0;
+  width: 100%;
 }
 
-.lg-field {
+.lg-bar {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 54px;
-  padding: 0 12px 0 16px;
-  border: 1.5px solid #c7c7c7;
-  border-radius: var(--r-ctl);
+  gap: 8px;
+  padding: 6px 6px 6px 18px;
+  border: 1.5px solid #e5e2dc;
+  border-radius: 18px;
   background: #ffffff;
+  box-shadow: 0 10px 30px rgba(20, 18, 16, 0.07), 0 2px 6px rgba(20, 18, 16, 0.04);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
-.lg-field:focus-within {
-  border-color: var(--text-primary);
-  box-shadow: 0 0 0 2px rgba(24, 24, 24, 0.08);
+.lg-bar:focus-within {
+  border-color: #141210;
+  box-shadow: 0 12px 34px rgba(20, 18, 16, 0.1), 0 0 0 3px rgba(20, 18, 16, 0.06);
 }
 
 .lg-pin-ico {
   flex: none;
-  color: var(--text-primary);
+  color: var(--brand-red);
 }
 
 .lg-input {
   flex: 1;
   min-width: 0;
-  min-height: 50px;
+  min-height: 48px;
   border: none;
   background: transparent;
   color: var(--text-primary);
   font: inherit;
   font-size: 16px;
+  font-weight: 500;
   outline: none;
 }
 
-/* Override global .st :is(input):focus-visible so only the outer .lg-field shows focus */
-.st .lg-field .lg-input:focus,
-.st .lg-field .lg-input:focus-visible,
+.lg-input::placeholder {
+  color: #8c867e;
+}
+
+/* Override global .st :is(input):focus-visible so only the outer .lg-bar shows focus */
+.st .lg-bar .lg-input:focus,
+.st .lg-bar .lg-input:focus-visible,
 .st .mp .input-field:focus,
 .st .mp .input-field:focus-visible {
   outline: none;
@@ -140,65 +154,20 @@
 .lg-clear {
   display: inline-grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  flex: none;
+  width: 34px;
+  height: 34px;
   border: none;
   border-radius: 50%;
-  background: transparent;
-  color: var(--text-secondary);
+  background: #f4f2ee;
+  color: #57534e;
   cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
 }
 
 .lg-clear:hover {
-  background: var(--po-soft);
-  color: var(--text-primary);
-}
-
-.lg-suggestions {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  right: 0;
-  z-index: 30;
-  margin: 0;
-  padding: 6px;
-  list-style: none;
-  border: 1px solid var(--po-line);
-  border-radius: var(--r-ctl);
-  background: #ffffff;
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.12);
-}
-
-.lg-suggestions li button {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 44px;
-  padding: 10px 12px;
-  border: none;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--text-primary);
-  font: inherit;
-  font-size: 15px;
-  text-align: left;
-  cursor: pointer;
-}
-
-.lg-suggestions li button:hover {
-  background: var(--po-soft);
-}
-
-.lg-suggestions li button svg {
-  flex: none;
-  color: var(--text-secondary);
-}
-
-.lg-sug-loading {
-  padding: 12px;
-  font-size: 14px;
-  color: var(--text-secondary);
+  background: #e7e4de;
+  color: #141210;
 }
 
 .lg-submit {
@@ -206,21 +175,26 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 54px;
-  padding: 0 24px;
+  min-height: 50px;
+  padding: 0 22px;
   border: none;
-  border-radius: var(--r-ctl);
+  border-radius: 13px;
   background: var(--brand-red);
   color: #ffffff;
   font: inherit;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 800;
   cursor: pointer;
   white-space: nowrap;
+  transition: transform 0.12s ease, filter 0.15s ease;
 }
 
 .lg-submit:hover:not(:disabled) {
-  filter: brightness(0.95);
+  filter: brightness(0.94);
+}
+
+.lg-submit:active:not(:disabled) {
+  transform: scale(0.985);
 }
 
 .lg-submit:disabled {
@@ -228,31 +202,211 @@
   cursor: wait;
 }
 
+.lg-suggestions {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  margin: 0;
+  padding: 8px;
+  list-style: none;
+  border: 1px solid #e5e2dc;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 18px 44px rgba(20, 18, 16, 0.14);
+}
+
+.lg-suggestions li button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  border: none;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.lg-suggestions li button:hover {
+  background: #f6f4f0;
+}
+
+.lg-suggestions li button svg {
+  flex: none;
+  color: #78716c;
+}
+
+.lg-sug-loading {
+  padding: 12px 14px;
+  font-size: 14px;
+  color: #78716c;
+}
+
+/* Inline feedback pill */
+.lg-notice {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 8px;
+  padding: 9px 14px;
+  border-radius: 12px;
+  background: #f6f4f0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #44403c;
+}
+
+.lg-notice.is-bad {
+  background: #fff3f2;
+  border: 1px solid #ffd5d2;
+  color: #c81e1e;
+}
+
+.lg-notice svg {
+  flex: none;
+}
+
+/* Secondary location pills */
 .lg-quick {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-top: 14px;
 }
 
 .lg-chip {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 44px;
-  padding: 0 14px;
-  border: 1px solid var(--po-line);
-  border-radius: var(--r-ctl);
-  background: #ffffff;
-  color: var(--text-primary);
+  min-height: 42px;
+  padding: 0 16px;
+  border: 1px solid #e7e4de;
+  border-radius: 999px;
+  background: #f7f5f2;
+  color: #1c1917;
   font: inherit;
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .lg-chip:hover:not(:disabled) {
-  border-color: var(--text-primary);
+  background: #efece6;
+  border-color: #cfc9bf;
+}
+
+.lg-chip[aria-pressed="true"] {
+  background: #141210;
+  border-color: #141210;
+  color: #ffffff;
+}
+
+/* 2-step city-first picker */
+.lg-step-city {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.lg-step-label {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  color: #141210;
+}
+
+.lg-city-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+  gap: 10px;
+}
+
+.lg-city-card {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 1.5px solid #e5e2dc;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #141210;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(20, 18, 16, 0.05);
+  transition: border-color 0.14s ease, transform 0.12s ease, box-shadow 0.14s ease;
+}
+
+.lg-city-card svg {
+  color: var(--brand-red);
+  flex: none;
+}
+
+.lg-city-card:hover {
+  border-color: #141210;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(20, 18, 16, 0.09);
+}
+
+.lg-chip.is-gps {
+  background: #141210;
+  border-color: #141210;
+  color: #ffffff;
+}
+
+.lg-chip.is-gps:hover:not(:disabled) {
+  background: #2b2623;
+  border-color: #2b2623;
+}
+
+.lg-selected-city {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.lg-city-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #f4f2ee;
+  color: #141210;
+  font-size: 14px;
+}
+
+.lg-city-pill svg {
+  color: var(--brand-red);
+}
+
+.lg-change-city {
+  border: none;
+  background: none;
+  padding: 6px 4px;
+  color: #57534e;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.lg-change-city:hover {
+  color: #141210;
 }
 
 .lg-chip:disabled {
@@ -260,15 +414,111 @@
   cursor: wait;
 }
 
-.lg-notice {
-  margin: 12px 0 0;
+/* Account shortcut row */
+.lg-auth-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 14px 18px;
+  border: 1px solid #ece9e3;
+  border-radius: 16px;
+  background: #faf9f7;
   font-size: 14px;
-  font-weight: 600;
-  color: var(--text-secondary);
+  color: #57534e;
 }
 
-.lg-notice.is-bad {
-  color: var(--brand-red);
+.lg-auth-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #141210;
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.lg-auth-cta:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* Subtle trust perks */
+.lg-trust {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  padding: 0;
+  list-style: none;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #78716c;
+}
+
+.lg-trust li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lg-trust svg {
+  color: #16a34a;
+  flex: none;
+}
+
+/* Editorial hero visual with floating trust badge */
+.lg-visual {
+  position: relative;
+  border-radius: 28px;
+  overflow: hidden;
+  aspect-ratio: 5 / 4.4;
+  background: #f5f3ef;
+  box-shadow: 0 26px 64px rgba(20, 18, 16, 0.13);
+}
+
+.lg-visual img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.lg-visual-badge {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 12px 30px rgba(20, 18, 16, 0.16);
+}
+
+.lg-badge-dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--brand-red);
+  box-shadow: 0 0 0 4px rgba(214, 35, 0, 0.14);
+}
+
+.lg-visual-badge strong {
+  display: block;
+  font-size: 14.5px;
+  line-height: 1.25;
+  color: #141210;
+}
+
+.lg-visual-badge span {
+  display: block;
+  font-size: 12.5px;
+  color: #57534e;
+  margin-top: 2px;
 }
 
 /* Large interactive map modal */
@@ -400,7 +650,52 @@
   opacity: 1;
 }
 
-@media (max-width: 720px) {
+.lg-footer {
+  border-top: 1px solid #ece9e3;
+  padding: 18px 0;
+}
+
+.lg-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  font-size: 14px;
+}
+
+.lg-footer-links a {
+  color: #57534e;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.lg-footer-links a:hover {
+  color: #141210;
+  text-decoration: underline;
+}
+
+@media (max-width: 960px) {
+  .lg-hero {
+    grid-template-columns: 1fr;
+  }
+
+  .lg-visual {
+    order: -1;
+    aspect-ratio: 16 / 9;
+    max-height: 250px;
+  }
+}
+
+@media (max-width: 640px) {
+  .lg-bar {
+    flex-wrap: wrap;
+    padding: 8px 10px 10px 14px;
+  }
+
+  .lg-bar .lg-submit {
+    width: 100%;
+    margin-top: 4px;
+  }
+
   .lg-map-dialog {
     width: 100vw;
     height: 100dvh;
@@ -427,74 +722,9 @@
   }
 }
 
-.lg-auth-hint {
-  margin: 22px 0 0;
-  font-size: 15px;
-  color: var(--text-secondary);
-}
-
-.lg-auth-hint a {
-  color: var(--text-primary);
-  font-weight: 800;
-  text-underline-offset: 4px;
-}
-
-.lg-visual {
-  border-radius: 24px;
-  overflow: hidden;
-  aspect-ratio: 4 / 3;
-  background: var(--po-soft);
-}
-
-.lg-visual img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.lg-footer {
-  border-top: 1px solid var(--po-line);
-  padding: 18px 0;
-}
-
-.lg-footer-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 24px;
-  font-size: 14px;
-}
-
-.lg-footer-links a {
-  color: var(--text-secondary);
-  text-decoration: none;
-  font-weight: 600;
-}
-
-.lg-footer-links a:hover {
-  color: var(--text-primary);
-  text-decoration: underline;
-}
-
-@media (max-width: 900px) {
-  .lg-hero {
-    grid-template-columns: 1fr;
-  }
-
-  .lg-visual {
-    order: -1;
-    aspect-ratio: 16 / 9;
-    max-height: 220px;
-  }
-
-  .lg-submit {
-    width: 100%;
-  }
-}
-
 @media (max-width: 480px) {
   .lg-pill-btn {
-    padding: 0 12px;
+    padding: 0 14px;
     font-size: 14px;
   }
 

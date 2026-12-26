@@ -357,7 +357,7 @@ const TiersForm: React.FC<{ tiers: PlanTier[]; onSaved: () => Promise<void> }> =
   );
 };
 
-export const RestaurantPlansPanel: React.FC = () => {
+export const RestaurantPlansPanel: React.FC<{ onOpenRestaurantPayment?: (restaurantId: number) => void }> = ({ onOpenRestaurantPayment }) => {
   const load = useCallback((): Promise<Data> => apiRequest("/restaurant-plan"), []);
   const { data, error, reload } = useLoad(load, ["restaurants-list", "accounts", "plans"]);
   useLive({ events: ["saas-order-changed"] }, reload);
@@ -433,7 +433,18 @@ export const RestaurantPlansPanel: React.FC = () => {
                     {row.status === "OVERDUE" && row.pauseAt && <span>Se suspende el {planDay(row.pauseAt)}</span>}
                   </div>
                 </div>
-                {row.endsAt && <div className="adm-row-end"><button type="button" className="adm-btn" onClick={() => { setGift(row); setDays("30"); setGiftError(""); }}>Regalar días</button></div>}
+                <div className="adm-row-end">
+                  {row.pendingPayment && onOpenRestaurantPayment && (
+                    <button type="button" className="adm-btn is-dark" onClick={() => onOpenRestaurantPayment(row.id)}>
+                      Revisar pago
+                    </button>
+                  )}
+                  {row.endsAt && (
+                    <button type="button" className="adm-btn" onClick={() => { setGift(row); setDays("30"); setGiftError(""); }}>
+                      Regalar días
+                    </button>
+                  )}
+                </div>
               </li>
             ))}
           </ul>

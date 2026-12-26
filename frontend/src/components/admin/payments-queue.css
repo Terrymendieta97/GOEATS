@@ -1,0 +1,607 @@
+/* Bandeja rápida de pagos SaaS en SuperAdmin */
+.pq-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pq-toast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  border: 1px solid #e7e5e4;
+  background: #ffffff;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
+}
+
+.pq-toast.is-ok {
+  border-color: #bbf7d0;
+  background: #f0fdf4;
+  color: #166534;
+}
+
+.pq-toast.is-err {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.pq-toast-close {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Barra superior de pestañas y filtros */
+.pq-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background: #ffffff;
+  border: 1px solid #e7e5e4;
+  border-radius: 16px;
+}
+
+.pq-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pq-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  border: 1px solid #e7e5e4;
+  background: #ffffff;
+  color: #27272a;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.pq-tab:hover {
+  border-color: #a1a1aa;
+  background: #fafaf9;
+}
+
+.pq-tab.is-active {
+  border-color: #18181b;
+  background: #18181b;
+  color: #ffffff;
+}
+
+.pq-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.pq-tab.is-active .pq-badge {
+  background: #ffffff;
+  color: #18181b;
+}
+
+.pq-badge.is-zero {
+  background: #f4f4f5;
+  color: #71717a;
+}
+
+.pq-tab.is-active .pq-badge.is-zero {
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+
+.pq-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.pq-status-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pq-status-btn {
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid #e7e5e4;
+  background: #fafaf9;
+  color: #52525b;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pq-status-btn[aria-pressed="true"] {
+  background: #ffffff;
+  border-color: #18181b;
+  color: #18181b;
+}
+
+.pq-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 240px;
+  max-width: 380px;
+  padding: 0 12px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid #d4d4d8;
+  background: #ffffff;
+}
+
+.pq-search:focus-within {
+  border-color: #18181b;
+}
+
+.pq-search input {
+  border: 0;
+  outline: none;
+  width: 100%;
+  font-size: 13.5px;
+  background: transparent;
+  color: #18181b;
+}
+
+/* Vista dividida */
+.pq-split {
+  display: grid;
+  grid-template-columns: minmax(310px, 410px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.pq-list-col {
+  background: #ffffff;
+  border: 1px solid #e7e5e4;
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.pq-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid #f4f4f5;
+  font-size: 12.5px;
+  color: #71717a;
+  font-weight: 600;
+}
+
+.pq-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 680px;
+  overflow-y: auto;
+}
+
+.pq-item {
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid #f4f4f5;
+  background: #ffffff;
+  padding: 14px 16px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: background-color 0.12s ease;
+}
+
+.pq-item:hover {
+  background: #fafaf9;
+}
+
+.pq-item.is-selected {
+  background: #f8fafc;
+  box-shadow: inset 3px 0 0 #18181b;
+}
+
+.pq-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pq-item-name {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #18181b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pq-item-amount {
+  font-size: 15px;
+  font-weight: 800;
+  color: #18181b;
+  flex-shrink: 0;
+}
+
+.pq-item-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: #52525b;
+}
+
+.pq-type-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: #f4f4f5;
+  color: #27272a;
+}
+
+.pq-type-pill.is-plan {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.pq-type-pill.is-recharge {
+  background: #f0fdf4;
+  color: #15803d;
+}
+
+.pq-type-pill.is-plus {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.pq-warn-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+/* Panel derecho (visor rápido) */
+.pq-detail {
+  background: #ffffff;
+  border: 1px solid #e7e5e4;
+  border-radius: 16px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  position: sticky;
+  top: 16px;
+}
+
+.pq-detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #f4f4f5;
+}
+
+.pq-detail-title {
+  margin: 6px 0 2px;
+  font-size: 19px;
+  font-weight: 800;
+  color: #18181b;
+}
+
+.pq-detail-sub {
+  margin: 0;
+  font-size: 13px;
+  color: #71717a;
+}
+
+.pq-detail-money {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.pq-detail-money strong {
+  display: block;
+  font-size: 24px;
+  font-weight: 800;
+  color: #18181b;
+  line-height: 1.1;
+}
+
+.pq-detail-money span {
+  font-size: 12px;
+  color: #71717a;
+}
+
+/* Resumen contextual */
+.pq-context-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+  padding: 14px;
+  border-radius: 12px;
+  background: #fafaf9;
+  border: 1px solid #f4f4f5;
+}
+
+.pq-ctx-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pq-ctx-cell span {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #71717a;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.pq-ctx-cell strong {
+  font-size: 14px;
+  color: #18181b;
+  font-weight: 700;
+}
+
+.pq-ctx-cell a {
+  color: #18181b;
+  text-decoration: underline;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+/* Alerta antifraude */
+.pq-warning-box {
+  padding: 14px;
+  border-radius: 12px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 13.5px;
+}
+
+.pq-warning-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.pq-warning-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: #7f1d1d;
+  cursor: pointer;
+}
+
+.pq-warning-check input {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}
+
+/* Visor de comprobante */
+.pq-receipt-box {
+  border: 1px solid #e7e5e4;
+  border-radius: 12px;
+  background: #fafaf9;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.pq-receipt-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: #ffffff;
+  border-bottom: 1px solid #f4f4f5;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #52525b;
+}
+
+.pq-receipt-img-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  max-height: 360px;
+  overflow: auto;
+  cursor: zoom-in;
+}
+
+.pq-receipt-img {
+  max-width: 100%;
+  max-height: 336px;
+  object-fit: contain;
+  border-radius: 8px;
+  display: block;
+}
+
+/* Acciones rápidas */
+.pq-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid #f4f4f5;
+}
+
+.pq-actions-right {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.pq-shortcut-hint {
+  font-size: 12px;
+  color: #71717a;
+}
+
+.pq-shortcut-hint kbd {
+  display: inline-block;
+  padding: 1px 5px;
+  font-size: 11px;
+  font-family: inherit;
+  font-weight: 700;
+  border-radius: 4px;
+  border: 1px solid #d4d4d8;
+  background: #fafaf9;
+  color: #27272a;
+}
+
+/* Panel inline de motivos rápidos de rechazo */
+.pq-reject-panel {
+  padding: 14px;
+  border-radius: 12px;
+  background: #fafaf9;
+  border: 1px solid #e7e5e4;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pq-reject-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #18181b;
+  margin: 0;
+}
+
+.pq-reject-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pq-reject-chip {
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid #d4d4d8;
+  background: #ffffff;
+  color: #27272a;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pq-reject-chip.is-active {
+  border-color: #b91c1c;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.pq-reject-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* Lightbox de zoom */
+.pq-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(24, 24, 27, 0.82);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.pq-lightbox img {
+  max-width: 92vw;
+  max-height: 90vh;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.pq-lightbox-close {
+  position: fixed;
+  top: 18px;
+  right: 18px;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 0;
+  background: #ffffff;
+  color: #18181b;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+}
+
+.pq-empty-detail {
+  padding: 40px 24px;
+  text-align: center;
+  color: #71717a;
+  font-size: 14px;
+}
+
+@media (max-width: 960px) {
+  .pq-split {
+    grid-template-columns: 1fr;
+  }
+  .pq-list {
+    max-height: 320px;
+  }
+  .pq-detail {
+    position: static;
+  }
+  .pq-shortcut-hint {
+    display: none;
+  }
+}

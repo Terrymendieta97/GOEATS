@@ -173,14 +173,17 @@ export async function setBranchPlanMode(io: Server | null | undefined, branchId:
   publishRestaurant(io, branchId, "restaurant");
 }
 
-export function afterPlanPayment(io: Server | null | undefined, order: { id: number; restaurantId: number | null }, approved: boolean) {
+export function afterPlanPayment(io: Server | null | undefined, order: { id: number; restaurantId: number | null }, approved: boolean, reason?: string) {
   if (!order.restaurantId) return;
   announcePlan(io, order.restaurantId);
+  const rejectedBody = reason
+    ? `Motivo: ${reason}. Revisa tu comprobante y envía el pago otra vez.`
+    : "Revisa tu comprobante y envía el pago otra vez.";
   pushToStaff(order.restaurantId, [Role.RESTAURANT_OWNER], {
     kind: "plan",
     key: `plan-payment:${order.id}:${approved ? "ok" : "no"}`,
     title: approved ? "Pago aprobado" : "Pago rechazado",
-    body: approved ? "La suscripción de tu local está al día." : "Revisa tu comprobante y envía el pago otra vez.",
+    body: approved ? "La suscripción de tu local está al día." : rejectedBody,
     url: "/settings?tab=suscripcion",
     ttlMs: DAY_MS,
   });

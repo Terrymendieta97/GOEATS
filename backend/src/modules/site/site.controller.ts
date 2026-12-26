@@ -110,10 +110,44 @@ export async function getPromoDishes(req: Request, res: Response, next: NextFunc
   }
 }
 
+// Extracts a clean city name from a restaurant address (e.g. "Calle X, Loja, Ecuador" -> "Loja")
+function cityFromAddress(address: string | null): string | null {
+  if (!address) return null;
+  const parts = address
+    .split(",")
+    .map((p) => p.trim())
+    .filter((p) => p && !/^ecuador$/i.test(p) && !/^\d{4,6}$/.test(p));
+  if (parts.length < 2) return null;
+  const candidate = parts[parts.length - 1];
+  if (candidate.length < 3 || candidate.length > 40 || /\d/.test(candidate)) return null;
+  return candidate;
+}
+
+async function getActiveCities() {
+  const places = await prisma.restaurant.findMany({
+    where: { ...PUBLIC_RESTAURANT, mapLatitude: { not: null }, mapLongitude: { not: null } },
+    select: { address: true, mapLatitude: true, mapLongitude: true },
+  });
+  const grouped = new Map<string, { name: string; latSum: number; lngSum: number; count: number }>();
+  for (const p of places) {
+    const city = cityFromAddress(p.address);
+    if (!city || p.mapLatitude == null || p.mapLongitude == null) continue;
+    const key = city.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const cur = grouped.get(key) ?? { name: city, latSum: 0, lngSum: 0, count: 0 };
+    cur.latSum += p.mapLatitude;
+    cur.lngSum += p.mapLongitude;
+    cur.count += 1;
+    grouped.set(key, cur);
+  }
+  return [...grouped.values()]
+    .map((g) => ({ name: g.name, lat: Number((g.latSum / g.count).toFixed(5)), lng: Number((g.lngSum / g.count).toFixed(5)), count: g.count }))
+    .sort((a, b) => a.name.localeCompare(b.name, "es"));
+}
+
 // Prices and rules that the information pages explain, as the administrator has them today
 export async function getTerms(_req: Request, res: Response, next: NextFunction) {
   try {
-    const [plans, rate, minPromoDishes, settings, restaurantTiers] = await Promise.all([
+    const [plans, rate, minPromoDishes, settings, restaurantTiers, activeCities] = await Promise.all([
       prisma.saaSPlan.findMany({
         where: { type: "PLUS_SUBSCRIPTION" },
         orderBy: { id: "asc" },
@@ -123,6 +157,7 @@ export async function getTerms(_req: Request, res: Response, next: NextFunction)
       getMinPromoDishes(),
       getPlanSettings(),
       getPlanTiers(),
+      getActiveCities(),
     ]);
     const { basePrice, pricePerKm, costPerOrder, plusDriverBonus } = rate;
     return res.json({
@@ -133,6 +168,7 @@ export async function getTerms(_req: Request, res: Response, next: NextFunction)
       restaurantPlan: offerOf(settings),
       restaurantTiers,
       launchPromo: launchPromoOf(settings),
+      activeCities,
     });
   } catch (error) {
     next(error);

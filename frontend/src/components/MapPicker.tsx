@@ -3,7 +3,8 @@ import L from "leaflet";
 import { LocateFixed, Search } from "lucide-react";
 import { createMap, createPin, drawWay, loadRoute, type PinKind } from "../map/goeatsMap";
 import { readPosition } from "../platform/phone";
-import { searchStreets, streetName, type Street } from "../utils/streetSearch";
+import { searchStreets, streetName, type CityAnchor, type Street } from "../utils/streetSearch";
+import { apiRequest } from "../utils/api";
 import "../styles/map-picker.css";
 
 interface Props {
@@ -22,6 +23,9 @@ interface Props {
   fullHeight?: boolean;
   /** Shows a floating GoEats logo pin following the mouse cursor over the map */
   brandCursor?: boolean;
+  /** Active cities for intersection & street scoping */
+  activeCities?: CityAnchor[];
+  initialCity?: CityAnchor | null;
 }
 
 // Without any point the map opens on the whole country, never on one city
@@ -31,12 +35,14 @@ const EXACT_ZOOM = 14; // Farther than this a touch would mark a point blocks aw
 const ROUGH_METERS = 500; // A computer without GPS guesses from its internet connection, sometimes another city
 const COORDS_EPSILON = 0.000001;
 
-export const MapPicker: React.FC<Props> = ({ lat, lng, label, kind = "home", onSelect, restaurant, height = "320px", fullHeight = false, brandCursor = false }) => {
+export const MapPicker: React.FC<Props> = ({ lat, lng, label, kind = "home", onSelect, restaurant, height = "320px", fullHeight = false, brandCursor = false, activeCities: passedCities, initialCity = null }) => {
   const boxRef = useRef<HTMLDivElement>(null);
   const cursorRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const markerRef = useRef<L.Marker | null>(null);
   const moveRef = useRef(0);
+  const [cities, setCities] = useState<CityAnchor[]>(passedCities ?? []);
+  const [cityName, setCityName] = useState<string>(initialCity?.name ?? "");
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Street[] | null>(null);
   const [status, setStatus] = useState<{ text: string; bad?: boolean } | null>(null);
@@ -88,6 +94,24 @@ export const MapPicker: React.FC<Props> = ({ lat, lng, label, kind = "home", onS
     }
   };
 
+  useEffect(() => {
+    if (passedCities && passedCities.length > 0) {
+      setCities(passedCities);
+      return;
+    }
+    let cancelled = false;
+    apiRequest("/site/terms")
+      .then((res) => {
+        if (!cancelled && Array.isArray(res.activeCities)) setCities(res.activeCities);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [passedCities]);
+
+  const selectedCity = cities.find((c) => c.name === cityName) ?? null;
+
   // Search while typing; a slower answer to an earlier text is ignored
   const [searchNow, setSearchNow] = useState(0);
   useEffect(() => {
@@ -97,7 +121,11 @@ export const MapPicker: React.FC<Props> = ({ lat, lng, label, kind = "home", onS
     const timer = window.setTimeout(async () => {
       const center = mapRef.current?.getCenter();
       try {
-        const found = await searchStreets(text, { lat: center?.lat ?? START[0], lng: center?.lng ?? START[1] });
+        const found = await searchStreets(
+          text,
+          selectedCity ?? { lat: center?.lat ?? START[0], lng: center?.lng ?? START[1] },
+          { city: selectedCity?.name ?? null, activeCities: cities }
+        );
         if (!cancelled) setResults(found);
       } catch {
         if (!cancelled) setStatus({ text: "El buscador no responde. Toca el mapa para marcar el punto.", bad: true });
@@ -107,16 +135,24 @@ export const MapPicker: React.FC<Props> = ({ lat, lng, label, kind = "home", onS
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [query, searchNow]);
+  }, [query, searchNow, selectedCity?.name, cities.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const startRef = useRef({ lat, lng, label, kind, from });
+  const startRef = useRef({ lat, lng, label, kind, from, initialCity });
   useEffect(() => {
     const box = boxRef.current;
     if (!box) return;
     const start = startRef.current;
     const known = (start.lat !== null && start.lng !== null) || !!start.from;
-    const center: [number, number] = start.lat !== null && start.lng !== null ? [start.lat, start.lng] : start.from ? [start.from.lat, start.from.lng] : START;
-    const map = createMap(box, center, known ? 16 : START_ZOOM);
+    const center: [number, number] =
+      start.lat !== null && start.lng !== null
+        ? [start.lat, start.lng]
+        : start.from
+          ? [start.from.lat, start.from.lng]
+          : start.initialCity
+            ? [start.initialCity.lat, start.initialCity.lng]
+            : START;
+    const startZoom = known ? 16 : start.initialCity ? 14 : START_ZOOM;
+    const map = createMap(box, center, startZoom);
     if (start.from) L.marker([start.from.lat, start.from.lng], { icon: createPin("place", start.from.name), interactive: false }).addTo(map);
 
     const marker = L.marker(center, { icon: createPin(start.kind, start.label), draggable: true, keyboard: false, zIndexOffset: 1000, opacity: known ? 1 : 0 }).addTo(map);
@@ -180,12 +216,39 @@ export const MapPicker: React.FC<Props> = ({ lat, lng, label, kind = "home", onS
   return (
     <div className={`mp${fullHeight ? " is-full" : ""}`}>
       <div className="mp-search">
+        {cities.length > 0 && (
+          <select
+            className="mp-city"
+            aria-label="Elige tu ciudad"
+            value={cityName}
+            onChange={(e) => {
+              const next = e.target.value;
+              setCityName(next);
+              setQuery("");
+              setResults(null);
+              const anchor = cities.find((c) => c.name === next);
+              if (anchor) mapRef.current?.setView([anchor.lat, anchor.lng], 14);
+            }}
+          >
+            <option value="">1. Elige tu ciudad</option>
+            {cities.map((c) => (
+              <option key={c.name} value={c.name}>{c.name}</option>
+            ))}
+          </select>
+        )}
         <div className="mp-field">
           <Search size={18} aria-hidden="true" />
           <input
             className="input-field"
             type="search"
-            placeholder="Busca tu calle y ciudad"
+            disabled={cities.length > 0 && !selectedCity}
+            placeholder={
+              cities.length > 0 && !selectedCity
+                ? "Primero elige tu ciudad o toca 'Estoy aquí'"
+                : selectedCity
+                  ? `2. Busca tu calle o esquina en ${selectedCity.name}`
+                  : "Busca tu calle o esquina"
+            }
             aria-label="Buscar una calle, un barrio o una ciudad"
             value={query}
             onChange={(event) => {
