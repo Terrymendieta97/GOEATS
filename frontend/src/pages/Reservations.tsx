@@ -35,8 +35,10 @@ const STATUS_LABEL: Record<Reservation["status"], string> = {
   NO_SHOW: "No vinieron",
 };
 
-const dayLabel = (iso: string) =>
-  new Date(iso).toLocaleDateString("es-EC", { weekday: "long", day: "numeric", month: "long" });
+const dayLabel = (iso: string) => {
+  const text = new Date(iso).toLocaleDateString("es-EC", { weekday: "long", day: "numeric", month: "long" });
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
 const timeLabel = (iso: string) => new Date(iso).toLocaleTimeString("es-EC", { hour: "2-digit", minute: "2-digit" });
 const todayInput = () => {
   const now = new Date();
@@ -233,7 +235,7 @@ export const Reservations: React.FC = () => {
       ) : (
         byDay.map((day) => (
           <section key={day[0].reservedAt} style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-            <h2 style={{ fontSize: "16px", fontWeight: 700, margin: 0, textTransform: "capitalize" }}>{dayLabel(day[0].reservedAt)}</h2>
+            <h2 style={{ fontSize: "16px", fontWeight: 700, margin: 0 }}>{dayLabel(day[0].reservedAt)}</h2>
             {day.map((reservation) => {
               const open = reservation.status === "PENDING" || reservation.status === "CONFIRMED";
               const busy = busyId === reservation.id;

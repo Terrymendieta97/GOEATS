@@ -2140,7 +2140,7 @@ export const POS: React.FC = () => {
               <button
                 type="button"
                 onClick={async () => {
-                  if (await appConfirm("¿Está seguro de que desea rechazar el comprobante y cancelar la orden?")) {
+                  if (await appConfirm("¿Rechazar el comprobante y cancelar el pedido?")) {
                     try {
                       await apiRequest(`/orders/${activeOrderObj.id}/status`, {
                         method: "PUT",

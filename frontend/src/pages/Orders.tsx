@@ -259,10 +259,10 @@ export const Orders: React.FC = () => {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px" }}>
         <div>
           <h1 style={{ fontSize: "clamp(20px, 4vw, 24px)", fontWeight: 700, color: "var(--text-primary)", margin: 0, fontFamily: "var(--font-body)" }}>
-            Listado de Pedidos
+            Pedidos
           </h1>
           <p style={{ fontSize: "13px", color: "var(--text-secondary)", margin: "4px 0 0 0" }}>
-            Visualiza y administra todos los pedidos activos, entregados y sus cobros.
+            Los pedidos del local, en qué van y su cobro.
           </p>
         </div>
       </div>
