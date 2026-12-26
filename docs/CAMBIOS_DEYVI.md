@@ -21,6 +21,8 @@ Al unir las tres partes, esto se pasa a `SISTEMA_GOEATS_DOCUMENTACION.md`.
 | "Dar Plus" y "Quitar Plus" actuaban al primer toque. Ahora preguntan antes | `pages/SuperAdmin.tsx` | En pantalla: cancelar no cambia nada |
 | Al desactivar un local no avisaba que el dueño y su equipo tampoco pueden entrar | `pages/SuperAdmin.tsx` | En pantalla |
 | Aviso de Mesas para el dueño y dos títulos de Reportes que no se entendían ("Rendimiento de Meseros (Mozo)", "Para llevar por la app") | `pages/TablesPage.tsx`, `pages/Reports.tsx` | En pantalla |
+| En las dos apps, la cabecera quedaba debajo de la hora y la batería del teléfono | `vite.config.ts`, `capacitor.config.ts` | En un emulador, antes y después. La web no cambia |
+| El revisor de código (ESLint) contaba archivos que genera Android al armar las apps | `eslint.config.js` | Sigue en 275 después de armarlas |
 
 ## Qué revisé y funciona
 - Mesas, QR y mesas unidas: `como-funciona/20-mesas-y-qr.md`.
@@ -30,6 +32,8 @@ Al unir las tres partes, esto se pasa a `SISTEMA_GOEATS_DOCUMENTACION.md`.
 
 - Un local nuevo de principio a fin: registro, aprobación, ajustes, menú, promoción, personal, pedido en línea, cobro, gasto y cierre de caja. De ahí salió `manuales/dueno.md`.
 - Doble clic real en caja, inventario, salones y reservas: se guarda una sola vez.
+
+- Las dos apps de Android, armadas y abiertas en un emulador: `como-funciona/24-apps-de-android.md`.
 
 - El trabajo del administrador: aprobar, rechazar, desactivar y suspender un local; aprobar y pausar motorizados; asignar y quitar un pedido; incidencias; pagos; recargar y liquidar. De ahí salió `manuales/administrador.md`.
 
