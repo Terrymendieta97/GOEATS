@@ -20,23 +20,63 @@
 | Inicio | Lo pendiente, con lo más urgente primero |
 | Entregas | Pedidos sin motorizado, en camino o con problemas |
 | Restaurantes | Aprobar, rechazar o suspender locales |
-| Suscripciones | Cuánto pagan los restaurantes y la etapa gratis |
+| Suscripciones | Los 4 planes de los restaurantes, la etapa gratis y la campaña de 1 año gratis |
 | Motorizados | Aprobar, pausar, recargar y liquidar su saldo |
-| Pagos | Revisar recargas, membresías Plus y suscripciones |
+| Pagos | Una sola bandeja para recargas, membresías Plus y planes de restaurantes |
 | Clientes | Buscar una cuenta, cambiar Plus y corregir la cédula |
 | Tarifas de envío | Cuánto paga el cliente y cuánto se descuenta al motorizado |
 | Planes y recargas | Lo que compran clientes y motorizados |
 | Promociones y Categorías | La regla de promociones y los tipos de comida |
-| Correos y Avisos | Si los correos y los avisos al teléfono están saliendo |
+| Correos | La cuenta que envía los correos, PayPhone de GoEats, las plantillas y qué correos salieron |
+| Avisos | Si los avisos al teléfono están saliendo |
 
 ## Las secciones de Ajustes
 Mi local, Ubicación y horario, Atención, Cocina, Cobros, Mesas y QR, Personal, Cajas, Facturación, Clientes e Inventario. Solo el dueño ve además Sucursales y Suscripción.
 
 ## Cómo funciona, paso a paso
 ### Aprobar un pago
-1. La persona sube su comprobante y aparece en Pagos.
+1. La persona sube su comprobante y aparece en Pagos. A la izquierda está la lista y a la derecha el comprobante.
 2. El administrador lo compara con la cuenta del banco.
-3. Si aprueba, el saldo o el plan se activa solo. Si rechaza, no se acredita nada.
+3. Si aprueba, el saldo o el plan se activa solo y pasa al siguiente. Si rechaza, no se acredita nada; puede elegir un motivo.
+
+Con el teclado: flechas para moverse y **la tecla A aprueba al instante, sin preguntar**.
+
+### Los planes de los restaurantes
+| Plan | Precio de ejemplo | Pedidos al mes | Facturas al mes |
+|---|---|---|---|
+| Gratis | $0 | 100 | 100 |
+| Básico | $12 al mes o $120 al año | 300 | 300 |
+| Crecimiento | $25 al mes o $250 al año | 800 | 800 |
+| Ilimitado | $45 al mes o $450 al año | Sin tope | Sin tope |
+
+1. Cuenta cada **venta terminada** del mes, con hora de Ecuador. Lo cancelado no cuenta.
+2. Cuando quedan 10 o menos, al local le sale un aviso arriba con el botón para subir de plan.
+3. Al llegar al tope de pedidos, la caja no puede crear otro, pero sí cobrar los abiertos. Al llegar al de facturas, sigue vendiendo sin factura electrónica.
+4. **Mientras dura la etapa gratis no hay topes:** todos son ilimitados.
+5. Una sucursal comparte el plan y el tope de su central, y sube el precio: el Básico pasa de $12 a $17 con una. Al abrirla, los días ya pagados se reparten entre los dos locales y la fecha de fin se acerca. Dentro de la sucursal, en Suscripción, se puede elegir "Plan independiente".
+
+### Cobrar con tarjeta en el local (PayPhone)
+1. El dueño abre su cuenta de PayPhone Business y copia el Store ID y el token en Ajustes, Cobros.
+2. Toca "Probar conexión", activa los pagos con tarjeta y guarda. El token queda cifrado y no se vuelve a mostrar.
+3. El cliente paga lo mismo que dice la carta. El dinero va directo al local, y PayPhone le descuenta su comisión (cerca del 5,75 %).
+
+### IVA de un feriado
+1. En Ajustes, Cobros, el dueño marca "Programar IVA temporal", elige el porcentaje y las fechas, y guarda.
+2. Rige desde las 00:00 del primer día hasta las 23:59 del último. Después vuelve solo al IVA de siempre.
+3. Solo cambia las ventas nuevas. El precio de la carta no cambia: ya incluye el IVA.
+
+### Un local que no factura (solo pedidos)
+1. En Ajustes, Facturación, el dueño apaga la facturación. El administrador también puede, en Restaurantes, Opciones.
+2. La caja deja de ver "Factura": todo se cobra con **ticket interno** y no se envía nada al SRI.
+3. Se puede volver a encender cuando quiera. Las ventas de antes no cambian.
+
+### Los tutoriales
+El botón **Guía**, arriba a la derecha, abre recorridos que van pantalla por pantalla, según el puesto: dueño, encargado, caja, mesero, cocina, motorizado y administrador. También salen la primera vez que alguien entra.
+
+### El correo y PayPhone de GoEats
+1. En Correos, el administrador elige el proveedor (SMTP, Gmail o Resend), escribe el usuario y la clave, y guarda. La clave queda cifrada y no se vuelve a mostrar.
+2. Manda un correo de prueba para saber si salió.
+3. Ahí mismo va el PayPhone **de GoEats**, para cobrar Plus y los planes. El de cada local es otro y va en sus Ajustes.
 
 ### Agregar personal
 1. El dueño entra a Ajustes, Personal, "Agregar persona".
@@ -50,7 +90,7 @@ Mi local, Ubicación y horario, Atención, Cocina, Cobros, Mesas y QR, Personal,
 
 ## Reglas
 - **Un pago se aprueba una sola vez,** aunque dos personas toquen a la vez. Si parece repetido, pide confirmar.
-- **Rechazar o suspender un local lleva un motivo,** y el dueño lo recibe por correo. Al rechazar un pago no se pide.
+- **Rechazar o suspender un local lleva un motivo,** y el dueño lo recibe por correo. Al rechazar un pago, el motivo es opcional.
 - **Desactivar un local** lo esconde y deja fuera al dueño y a su equipo. Se abre con "Activar".
 - **No se pausa a un motorizado que lleva un pedido:** primero se libera o se le pasa a otro.
 - **El dinero del envío es del motorizado y el de la comida es del restaurante.** GoEats cobra la suscripción al local y un costo por pedido al motorizado.
@@ -62,6 +102,7 @@ Mi local, Ubicación y horario, Atención, Cocina, Cobros, Mesas y QR, Personal,
 | Pantallas | `pages/SuperAdmin.tsx` y `components/admin/`; `pages/Settings.tsx` y `components/settings/`; `pages/Menu.tsx` y `components/menu/` |
 | Servidor | `modules/saas` (pagos y planes), `restaurant-plan` (suscripción), `delivery` (motorizados y tarifas), `restaurants`, `promotions`, `menu` y `auth` (personal) |
 | Quién puede entrar | Cada dirección del servidor revisa el puesto. Esconder el botón no es la seguridad |
+| Planes, topes, PayPhone del local e IVA | `restaurant-plan/usage.service.ts`, `payments/payphone.ts` y `utils/taxRate.ts` |
 | Pruebas | `tests/api`: `suscripcion`, `pago`, `promo`, `domicilio`, `seguridad` e `identidad` |
 
 ## Cómo lo probé
@@ -79,10 +120,40 @@ Mi local, Ubicación y horario, Atención, Cocina, Cobros, Mesas y QR, Personal,
 | Código de entrega equivocado | No entrega |
 | Enviar un pedido y cobrarlo con doble toque | Un pedido y una venta |
 | Salida de caja y reserva con doble toque | Se guarda una de cada una |
+| Tope de 3 pedidos (puesto para la prueba) | La caja no crea el cuarto y sí cobra los abiertos. El aviso sale al instante |
+| Comprar un plan, aprobarlo y ver la fecha | Queda "Al día" por un mes, con su nuevo tope |
+| Un pedido con tarjeta, en modo de demostración | Pagado, entra a cocina. Cancelado, se cancela solo |
+| IVA temporal de 8 % para hoy | La venta sale con 8 %. Al día siguiente vuelve a 15 % por la fecha guardada (no esperé al día siguiente) |
+| Regalar 7 días a un local | La fecha se corre 7 días. No acepta 0, negativos ni más de 365, y el dueño no puede regalarse |
+| Campaña de 1 año gratis | El local nuevo y los que ya estaban quedan un año sin topes. Los que habían pagado no cambian |
+| Sucursal con plan compartido e independiente | Compartida, sube el precio y acerca la fecha. Independiente, tiene la suya. Al cerrarla, la central recupera sus días |
 
-**Falta:** pagos con tarjeta, correos reales y facturas del SRI. Necesitan las cuentas de la empresa.
+| Modo solo pedidos, encendido y apagado | La caja ve solo "Ticket interno", o las opciones de factura de antes |
+| Los tutoriales: 7 puestos, en computadora y celular | Todos llegan al final, sin pantallas en blanco |
+| Guardar el correo y mandar la prueba, con un buzón falso en mi computadora | Llega, y la clave nunca vuelve a la pantalla |
+| 232 direcciones del servidor con cada puesto y sin cuenta | Nadie entra donde no le toca. El dueño de otro local no pudo ver ni cambiar nada |
+| 60 pedidos y 60 cobros a la vez | Ninguno perdido ni repetido. La caja cuadra al centavo |
+
+Las doce últimas las probé con la versión del ingeniero unida a la mía, en PostgreSQL.
+
+**Falta:** pagos con tarjeta de verdad, correos reales y facturas del SRI. Necesitan las cuentas de la empresa.
 
 ## Dudas o errores que encontré
+En lo nuevo del ingeniero. Los seis primeros ya tienen arreglo probado; se pone al unir las partes:
+- **Grave, para Joseph:** varios pedidos a la vez dejaban el servidor sin responder 5 segundos y todos fallaban. En un servidor pequeño bastaban 4.
+- **Importante, para Joseph:** con el correo guardado en esta pantalla, solo salía el de prueba y los de los pedidos. No se podía recuperar la contraseña, reintentar un correo ni recibir los de Soporte.
+- **Importante:** en un local de solo pedidos, la caja seguía viendo "Factura" y "Enviar al SRI".
+- **Grave:** cuando un local dejaba de ser ilimitado, Ajustes, Suscripción quedaba en blanco y el dueño no podía pagar.
+- **Grave:** en Pagos, Ctrl+A aprobaba el pago abierto, y dejar presionada la A aprobaba varios.
+- **Menor:** en Cobros, las casillas salían pegadas al texto.
+- **Grave, para Joseph:** si el cliente elige tarjeta y no paga, el pedido le llega al local como uno normal. Si lo acepta y se entrega a domicilio, queda "aprobado" y suma una venta que nadie cobró.
+- **Para Joseph:** el tope de pedidos solo frena a la caja. Los pedidos de clientes por la web siguen entrando.
+- **Para el ingeniero:** al terminar la etapa gratis, el local no pasa al plan Gratis: se suspende a los 5 días. Hoy nadie llega a usar los 100 pedidos gratis.
+- **Para el ingeniero:** durante la etapa gratis sin fecha, el dueño puede pagar un plan que no necesita.
+- **Para el ingeniero:** en Suscripciones quedaron los precios de antes ("Precio" y "Precio por sucursal"). Ya no se cobran, pero todavía deciden cuántos días se quitan al abrir una sucursal. Con el plan Ilimitado, a 30 días pagados les quedan 20, y por sus precios deberían quedar unos 24.
+- **Para el ingeniero:** una sucursal que pasa a "Plan independiente" recibe su propia etapa gratis, y con la campaña activa, un año. Falta confirmar si es lo que quiere.
+
+De mi primera revisión:
 - **Arreglado:** tocar dos veces "Guardar" en Menú creaba la categoría o el plato repetido.
 - **Arreglado, importante:** al editar un precio, escribir 0.05 guardaba $5.00.
 - **Arreglado:** si se cortaba el internet al crear un plato, quedaba repetido y uno sin precio. Ahora se crea uno y avisa que le falta el precio.
