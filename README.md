@@ -39,7 +39,6 @@ goeats/
 │   ├── src/platform/       # Lo que cambia dentro de las apps
 │   ├── apps/               # Proyectos de Android: GoEats y GoEats Socios
 │   └── tests/              # Pruebas unitarias
-├── goeats_customer_app/    # App anterior en Flutter. Sin uso
 └── docs/                   # Documentación
 ```
 
