@@ -409,9 +409,14 @@ export const SuperAdmin: React.FC = () => {
     setAttentionAt(Date.now());
   }, []);
 
-  const handleToggleCustomerPlus = async (customerId: number) => {
+  const handleToggleCustomerPlus = async (customer: { id: number; name: string; isPlus: boolean }) => {
+    // Given by hand it has no end, and taken away it is lost even if it was paid
+    const question = customer.isPlus
+      ? `¿Quitar Plus a ${customer.name}? Lo pierde ahora mismo, aunque lo haya pagado.`
+      : `¿Dar Plus a ${customer.name}? Es gratis y sin fecha de fin: dura hasta que se lo quites.`;
+    if (!(await appConfirm(question, customer.isPlus ? "Quitar Plus" : "Dar Plus"))) return;
     try {
-      const res = await apiRequest(`/saas/customers/${customerId}/toggle-plus`, {
+      const res = await apiRequest(`/saas/customers/${customer.id}/toggle-plus`, {
         method: "POST"
       });
       if (res.success) {
@@ -689,7 +694,7 @@ export const SuperAdmin: React.FC = () => {
     }
   };
   const handleToggleActive = async (restaurant: Restaurant) => {
-    if (restaurant.isActive && !(await appConfirm(`¿Desactivar ${restaurant.name}? Dejará de aparecer para los clientes hasta que lo actives.`, "Desactivar"))) return;
+    if (restaurant.isActive && !(await appConfirm(`¿Desactivar ${restaurant.name}? Deja de aparecer para los clientes y su equipo no puede entrar hasta que lo actives.`, "Desactivar"))) return;
     try {
       const updatedStatus = !restaurant.isActive;
       await apiRequest(`/restaurants/${restaurant.id}`, {
@@ -1293,7 +1298,7 @@ export const SuperAdmin: React.FC = () => {
                   </div>
                   <div className="adm-row-end">
                     <button type="button" className="adm-btn" onClick={() => setIdentityOf(customer)}>Identificación</button>
-                    <button type="button" className="adm-btn" onClick={() => handleToggleCustomerPlus(customer.id)}>
+                    <button type="button" className="adm-btn" onClick={() => handleToggleCustomerPlus(customer)}>
                       {customer.isPlus ? "Quitar Plus" : "Dar Plus"}
                     </button>
                     {customer.role === "CUSTOMER" && <button
