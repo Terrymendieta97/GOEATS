@@ -19,6 +19,7 @@ import { keepChoices, parseChoices, stringifyChoices } from "../../utils/dishOpt
 import { addMoveTicket, announceTickets, syncKitchenTicket } from "../kitchen/kitchenTickets";
 import { checkDailyLimits } from "../../utils/dailyLimit";
 import { readItemComments, readOrderNote, splitTakeAway } from "../../utils/takeAway";
+import { checkOrderQuota } from "../restaurant-plan/usage.service";
 
 
 export async function createOrder(req: Request, res: Response, next: NextFunction) {
@@ -29,6 +30,16 @@ export async function createOrder(req: Request, res: Response, next: NextFunctio
 
     if (!restaurantId || !userId) {
       return res.status(400).json({ success: false, message: "Restaurant context and user auth required" });
+    }
+
+    const orderQuota = await checkOrderQuota(restaurantId);
+    if (!orderQuota.ok) {
+      return res.status(orderQuota.status).json({
+        success: false,
+        code: orderQuota.code,
+        message: orderQuota.message,
+        nextTier: orderQuota.usage.nextTier,
+      });
     }
 
     const { type, tableId, customerName, comments, items, deliveryAddress, deliveryReference, deliveryObservation, deliveryPhone, shippingCost } = req.body;

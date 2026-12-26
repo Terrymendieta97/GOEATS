@@ -12,6 +12,7 @@ import { getDriverAverages } from "../ratings/ratings.controller";
 import { freshReadyWhere, getDispatchView } from "./dispatch";
 import { disconnectUser, notifyAccount, notifyDeliveryBoard, notifyWallet } from "../../config/realtime";
 import { closeOrder, lockDriver, lockRestaurant } from "../sales/closeOrder";
+import { emitUsageUpdate } from "../restaurant-plan/usage.service";
 import { cancelOrderAndNotify, CANCEL_REASON_MESSAGE, readCancelReason } from "../orders/orderCancel";
 
 const MAX_PIN_ATTEMPTS = 5;
@@ -465,6 +466,7 @@ export async function completeDelivery(req: Request, res: Response, next: NextFu
 
     // Notify POS
     const io = req.app.get("io");
+    void emitUsageUpdate(io, order.restaurantId);
     if (io) {
       notifyDeliveryBoard(io);
       io.to(`restaurant-${order.restaurantId}`).to(`order-${order.id}`).emit("order-status-updated", {

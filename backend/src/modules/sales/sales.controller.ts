@@ -8,6 +8,7 @@ import { findOpenSession } from "../cash/cashSession";
 import { announceTickets, keepKitchenUpToDate, syncKitchenTicket } from "../kitchen/kitchenTickets";
 import { processInvoice } from "../billing/invoiceQueue";
 import { getBuyerError, InvoiceError, issueInvoice } from "../billing/issueInvoice";
+import { checkInvoiceQuota, emitUsageUpdate } from "../restaurant-plan/usage.service";
 import { invoicerFields, readInvoicer } from "../billing/invoicer";
 import { getInvoicePdf as buildInvoicePdf } from "../billing/invoiceDocument";
 import { closeOrder, getFinalConsumerId, lockRestaurant } from "./closeOrder";
@@ -199,6 +200,15 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
 
     // What would stop the invoice is said before charging, not after
     if (fiscalEmit) {
+      const invoiceQuota = await checkInvoiceQuota(restaurantId);
+      if (!invoiceQuota.ok) {
+        return res.status(invoiceQuota.status).json({
+          success: false,
+          code: invoiceQuota.code,
+          message: invoiceQuota.message,
+          nextTier: invoiceQuota.usage.nextTier,
+        });
+      }
       const { error } = readInvoicer(order.restaurant);
       if (error) return res.status(409).json({ success: false, message: error });
       const buyer = finalClientId ? await prisma.client.findUnique({ where: { id: finalClientId }, select: { identification: true } }) : null;
@@ -321,6 +331,9 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
         fiscalResult = { success: false, error: error instanceof InvoiceError ? error.message : "No se pudo crear la factura. Pídela de nuevo en Ventas." };
       }
     }
+
+    // Notify real-time monthly quota usage (warns owner/POS when <= 10 left)
+    void emitUsageUpdate(io, restaurantId);
 
     return res.status(201).json({
       success: true,
@@ -479,8 +492,19 @@ export async function invoiceSale(req: Request, res: Response, next: NextFunctio
       clientId = client.id;
     }
 
+    const invoiceQuota = await checkInvoiceQuota(restaurantId);
+    if (!invoiceQuota.ok) {
+      return res.status(invoiceQuota.status).json({
+        success: false,
+        code: invoiceQuota.code,
+        message: invoiceQuota.message,
+        nextTier: invoiceQuota.usage.nextTier,
+      });
+    }
+
     const { id, estado, secuencial } = await issueInvoice(restaurantId, saleId, clientId);
     processInvoice(id);
+    void emitUsageUpdate(req.app.get("io"), restaurantId);
     return res.status(200).json({ success: true, message: "La factura se está enviando al SRI.", invoice: { id, estado, secuencial } });
   } catch (error) {
     if (error instanceof InvoiceError) return res.status(error.status).json({ success: false, message: error.message });

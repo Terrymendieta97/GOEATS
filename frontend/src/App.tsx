@@ -11,6 +11,7 @@ import { AccountGate } from "./components/AccountGate";
 import { WorkWithUs } from "./pages/WorkWithUs";
 import { PlanGate } from "./components/PlanGate";
 import { PrintBar } from "./components/PrintBar";
+import { QuotaAlertBanner } from "./components/QuotaAlertBanner";
 import { AppDialogHost, installAppAlert } from "./components/AppDialogs";
 
 installAppAlert();
@@ -543,6 +544,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
         {/* Page Content Viewport */}
         {/* La clave por ruta hace que cada pantalla entre suave (styles/anim.css) */}
         <div key={location.pathname} className="app-content route-enter" style={{ flex: 1, overflowY: "auto", position: "relative" }}>
+          {!shopping && <QuotaAlertBanner />}
           <PlanGate>{children}</PlanGate>
         </div>
       </div>

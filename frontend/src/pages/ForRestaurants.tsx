@@ -5,8 +5,8 @@ import { Banknote, Check, ChefHat, ClipboardList, Package, QrCode, Receipt, User
 import { Photo } from "../components/Photo";
 import { Faq, REGISTER, SiteFooter, SiteHeader, Slider, Steps } from "../components/site/SiteChrome";
 import { courierGain, money } from "../components/site/storeRules";
-import { useTerms } from "../components/site/useStore";
-import { annualSaving, freeText, planDay, type PlanOffer } from "../utils/restaurantPlan";
+import { useTerms, type PublicPlanTier } from "../components/site/useStore";
+import { freeText, planDay, type PlanOffer } from "../utils/restaurantPlan";
 import { useNow } from "../utils/useNow";
 
 const EXAMPLE_KM = 2;
@@ -74,35 +74,47 @@ const KITCHENS = [
   { title: "Solo con comandas", need: "Una impresora de tickets de 58 u 80 mm", rows: ["Cada pedido sale impreso, sin equipos en cocina", "Si algo no se imprimió, el sistema te avisa", "Caja marca \"Está listo\" con un toque"] },
 ];
 
-// Prices and free stage as the administrator has them today
-const Pricing: React.FC<{ offer: PlanOffer; free: string | null }> = ({ offer, free }) => {
-  const { monthly, annual, promo } = offer;
-  const saving = annualSaving(offer);
-  const price = ({ amount, regular }: PlanOffer["monthly"]) => <>{money(amount)} {amount < regular && <s>{money(regular)}</s>}</>;
+// Prices, tiers and launch promo as the administrator has them today
+const Pricing: React.FC<{
+  offer: PlanOffer;
+  free: string | null;
+  tiers?: PublicPlanTier[];
+  launchPromo?: { enabled: boolean; joinUntil: string | null; freeMonths: number; open: boolean };
+}> = ({ offer, free, tiers, launchPromo }) => {
+  const { promo } = offer;
+  const activeTiers = (tiers ?? []).filter((t) => t.isActive);
   return (
     <section className="st-section" id="precio">
       <div className="st-wrap">
-        <h2>{free ? "Empieza gratis" : "Un solo precio, todo incluido"}</h2>
+        <h2>{launchPromo?.open ? `Únete ahora y obtén ${launchPromo.freeMonths === 12 ? "1 año gratis" : `${launchPromo.freeMonths} meses gratis`}` : free ? "Empieza gratis" : "Planes según tus ventas"}</h2>
         <p className="st-lead">
-          {free ? `${free}. Después eliges pagar por mes o por año.` : "Eliges pagar por mes o por año."} Nunca pagas comisión por pedido.
-          {promo && ` Promoción: ${promo.percent} % menos hasta el ${planDay(promo.endsAt)}.`}
+          {launchPromo?.open && launchPromo.joinUntil
+            ? `Todos los restaurantes que se unan hasta el ${planDay(launchPromo.joinUntil)} tienen ${launchPromo.freeMonths === 12 ? "1 año" : `${launchPromo.freeMonths} meses`} gratis con pedidos y facturas ilimitados. Quienes ingresen después eligen su plan según su volumen mensual.`
+            : "Empieza gratis y sube de plan solo cuando crezcan tus pedidos completados y facturas mensuales. Nunca pagas comisión por pedido."}
+          {promo && ` Promoción vigente: ${promo.percent} % menos hasta el ${planDay(promo.endsAt)}.`}
         </p>
-        <ul className="st-pair">
-          {free && (
-            <li>
-              <h3>Ahora: gratis</h3>
-              <p>{free}.</p>
-              <ul>{["Todas las funciones de esta página", "Registrar tu local no cuesta", "No pedimos tarjeta"].map((r) => <li key={r}><Check size={20} aria-hidden="true" /> {r}</li>)}</ul>
-            </li>
-          )}
-          <li>
-            <h3>{free ? "Después: " : ""}{price(monthly)} al mes</h3>
-            <p>O {price(annual)} al año{saving > 0 && <>. Ahorras {money(saving)}</>}.</p>
-            <ul>{["Todas las funciones, sin planes recortados", "No se renueva solo", "Te avisamos antes de que venza"].map((r) => <li key={r}><Check size={20} aria-hidden="true" /> {r}</li>)}</ul>
-          </li>
-        </ul>
+
+        {activeTiers.length > 0 && (
+          <ul className="st-pair" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))" }}>
+            {activeTiers.map((t) => (
+              <li key={t.code}>
+                <h3>{t.name}</h3>
+                <p>
+                  <strong>{t.isFree ? "$0 / mes" : `${money(t.monthlyPrice)} / mes`}</strong>
+                  {!t.isFree && t.annualPrice > 0 && <> · o {money(t.annualPrice)} / año</>}
+                </p>
+                <ul>
+                  <li><Check size={20} aria-hidden="true" /> {t.maxOrdersPerMonth === null ? "Pedidos completados ilimitados" : `Hasta ${t.maxOrdersPerMonth} pedidos completados/mes`}</li>
+                  <li><Check size={20} aria-hidden="true" /> {t.maxInvoicesPerMonth === null ? "Facturas electrónicas ilimitadas" : `Hasta ${t.maxInvoicesPerMonth} facturas SRI/mes`}</li>
+                  <li><Check size={20} aria-hidden="true" /> 0 % comisión por pedido</li>
+                </ul>
+              </li>
+            ))}
+          </ul>
+        )}
+
         <p className="st-lead" style={{ marginTop: 24, marginBottom: 0 }}>
-          ¿Tienes varios locales? {offer.branch.monthly.amount > 0 ? <>Cada sucursal suma {price(offer.branch.monthly)} al mes o {price(offer.branch.annual)} al año, en un solo pago.</> : "Tus sucursales no cuestan más."}
+          ¿Tienes sucursales? Pueden compartir el plan y cupo de tu local central o manejar un plan independiente por sucursal.
         </p>
       </div>
     </section>
@@ -177,7 +189,7 @@ export const ForRestaurants: React.FC = () => {
           </div>
         </section>
 
-        {offer && <Pricing offer={offer} free={free} />}
+        {offer && <Pricing offer={offer} free={free} tiers={terms?.restaurantTiers} launchPromo={terms?.launchPromo} />}
 
         <Steps
           id="empezar"

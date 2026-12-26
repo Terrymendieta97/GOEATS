@@ -106,6 +106,10 @@ model Restaurant {
   planCreditDays               Int              @default(0) // Días pagados que esperan mientras todo es gratis
   planBranches                 Int              @default(0) // Sucursales entre las que se reparte lo pagado
   planPausedAt                 DateTime? // Suspendido por no pagar. Es distinto de SUSPENDED, que lo decide GoEats
+  planTierId                   Int? // Plan mensual/anual por cupo de pedidos y facturas (null = Gratis por defecto)
+  planTier                     RestaurantPlanTier? @relation(fields: [planTierId], references: [id], onDelete: SetNull)
+  independentPlan              Boolean          @default(false) // Sucursal: true = maneja su propio plan y cupo independiente de la central
+  launchPromoApplied           Boolean          @default(false) // Beneficiario de la campaña de lanzamiento (1 año gratis)
   createdAt                    DateTime         @default(now())
   updatedAt                    DateTime         @updatedAt
 
@@ -921,6 +925,9 @@ model SaaSOrder {
   payphoneTransactionId String?
   status                String // "PENDING", "APPROVED", "REJECTED"
   restaurantId          Int? // Suscripción de un local (RESTAURANT_PLAN)
+  planTierId            Int? // Nivel de plan contratado (FREE, BASIC, GROWTH, UNLIMITED)
+  planTier              RestaurantPlanTier? @relation(fields: [planTierId], references: [id], onDelete: SetNull)
+  billingCycle          String?   @db.VarChar(16) // "MONTHLY" o "ANNUAL"
   branches              Int? // Sucursales que entraron en el precio
   coversFrom            DateTime? // Desde y hasta cuándo cubre
   coversUntil           DateTime?
@@ -987,8 +994,33 @@ model PlatformSetting {
   restaurantFreeMonths   Int       @default(3)
   restaurantFreeSince    DateTime? // MONTHS: cuándo empezó esta regla
   restaurantGraceDays    Int       @default(5) // Días de espera antes de suspender
+  launchPromoEnabled     Boolean   @default(false) // Campaña: quienes se unan hasta launchPromoJoinUntil tienen 1 año gratis
+  launchPromoJoinUntil   DateTime? // Fecha límite de ingreso para recibir la campaña de lanzamiento
+  launchPromoFreeMonths  Int       @default(12) // Meses gratis para locales que entren en campaña (12 = 1 año)
+  lowQuotaWarningAt      Int       @default(10) // Avisar en pantalla cuando falten <= N pedidos o facturas
 
   updatedAt DateTime @updatedAt
+}
+
+model RestaurantPlanTier {
+  id                  Int      @id @default(autoincrement())
+  code                String   @unique @db.VarChar(32) // FREE, BASIC, GROWTH, UNLIMITED
+  name                String   @db.VarChar(80)
+  description         String?  @db.VarChar(300)
+  sortOrder           Int      @default(0)
+  isFree              Boolean  @default(false)
+  isActive            Boolean  @default(true)
+  monthlyPrice        Float    @default(0)
+  annualPrice         Float    @default(0)
+  branchMonthlyPrice  Float    @default(0)
+  branchAnnualPrice   Float    @default(0)
+  maxOrdersPerMonth   Int? // null = ilimitado
+  maxInvoicesPerMonth Int? // null = ilimitado
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  restaurants Restaurant[]
+  orders      SaaSOrder[]
 }
 
 model SaaSCategory {

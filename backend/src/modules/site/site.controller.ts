@@ -8,7 +8,8 @@ import { dishPictures } from "../../utils/dishPictures";
 import { saleState } from "../../utils/saleRules";
 import { DRIVER_FREE_LIMIT, DRIVER_MAX_ORDERS, getActiveDeliveryRate } from "../delivery/delivery.controller";
 import { getMinPromoDishes } from "../promotions/promotions.service";
-import { getPlanSettings, offerOf } from "../restaurant-plan/restaurantPlan.service";
+import { getPlanSettings, launchPromoOf, offerOf } from "../restaurant-plan/restaurantPlan.service";
+import { getPlanTiers } from "../restaurant-plan/usage.service";
 
 // What the public pages show to people without an account. Nothing here belongs to anybody
 const MAX_DISHES = 12;
@@ -112,7 +113,7 @@ export async function getPromoDishes(req: Request, res: Response, next: NextFunc
 // Prices and rules that the information pages explain, as the administrator has them today
 export async function getTerms(_req: Request, res: Response, next: NextFunction) {
   try {
-    const [plans, rate, minPromoDishes, settings] = await Promise.all([
+    const [plans, rate, minPromoDishes, settings, restaurantTiers] = await Promise.all([
       prisma.saaSPlan.findMany({
         where: { type: "PLUS_SUBSCRIPTION" },
         orderBy: { id: "asc" },
@@ -121,6 +122,7 @@ export async function getTerms(_req: Request, res: Response, next: NextFunction)
       getActiveDeliveryRate(),
       getMinPromoDishes(),
       getPlanSettings(),
+      getPlanTiers(),
     ]);
     const { basePrice, pricePerKm, costPerOrder, plusDriverBonus } = rate;
     return res.json({
@@ -129,6 +131,8 @@ export async function getTerms(_req: Request, res: Response, next: NextFunction)
       courier: { basePrice, pricePerKm, costPerOrder, plusDriverBonus, freeOrders: DRIVER_FREE_LIMIT, maxOrders: DRIVER_MAX_ORDERS },
       minPromoDishes,
       restaurantPlan: offerOf(settings),
+      restaurantTiers,
+      launchPromo: launchPromoOf(settings),
     });
   } catch (error) {
     next(error);
