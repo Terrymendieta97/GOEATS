@@ -39,7 +39,43 @@ Al unir las tres partes, esto se pasa a `SISTEMA_GOEATS_DOCUMENTACION.md`.
 
 - El trabajo del administrador: aprobar, rechazar, desactivar y suspender un local; aprobar y pausar motorizados; asignar y quitar un pedido; incidencias; pagos; recargar y liquidar. De ahí salió `manuales/administrador.md`.
 
+- Lo nuevo del ingeniero en mi parte (planes, topes, bandeja de pagos, PayPhone del local e IVA de feriados), con PostgreSQL. Está en `como-funciona/23-administrador-y-ajustes.md` y en los dos manuales.
+
+- La publicación con PostgreSQL, ensayada otra vez en bases aparte. Reescribí `como-funciona/25-publicacion.md` y `BASE_DE_DATOS_EQUIPO.md`, y corregí `PASO_A_PRODUCCION.md`.
+
+## Arreglos que se ponen después de unir
+Son en pantallas que el ingeniero acaba de crear y que mi copia todavía no tiene. Están probados y guardados en `arreglos-deyvi.patch`.
+
+| Error | Archivos | Cómo lo probé |
+|---|---|---|
+| Grave: al dejar de ser ilimitado, Suscripción quedaba en blanco y el dueño no podía pagar | `components/settings/PlanTab.tsx` | En pantalla, en computadora y celular |
+| Grave: en Pagos, Ctrl+A o dejar presionada la A aprobaba pagos | `components/admin/PaymentsQueuePanel.tsx` | En pantalla, con las teclas |
+| Las casillas de Cobros salían pegadas al texto | `styles/settings.css` | En pantalla |
+| Importante: en un local de solo pedidos, la caja seguía viendo "Factura" y "Enviar factura electrónica al SRI" | `components/CheckoutDialog.tsx`, `pages/Sales.tsx` | En pantalla, con el modo encendido y apagado |
+| En el celular, la campanita tapaba el botón Guía | `App.tsx`, `styles/panel.css` | En pantalla, a 320, 360 y 390 de ancho |
+| Dos listas sin nombre para quien usa lector de pantalla | `pages/Orders.tsx`, `pages/POS.tsx` | Con el recorrido automático |
+| "Este grupo ya tiene una cuenta" también saldrá en una mesa sola: ahora dice "Esta mesa" | `pages/POS.tsx` | En pantalla, con dos meseros |
+| Palabras separadas de más en Correos | `components/admin/EmailNotificationsTab.tsx` | En pantalla |
+
+## Auditoría del 26 de diciembre
+Sobre la versión del ingeniero de las 2:47 p. m. unida a la mía, con PostgreSQL y bases de prueba.
+
+- **Pruebas automáticas:** 261 de la API, 155 del servidor y 64 de la web. Pasan todas, y la web compila.
+- **Recorrido:** mesero, cocina, caja, motorizado, dueño y administrador, en computadora y celular.
+- **Permisos:** 232 de las 248 direcciones, con cada puesto y sin cuenta. Nadie entra donde no le toca. Salté las de entrar, borrar la cuenta y vaciar el sistema.
+- **Todos a la vez:** pedidos, cobros, caja, mesas y motorizados. Nada se repite y la caja cuadra al centavo.
+- **Carga:** 200 personas a la vez en siete pantallas, sin ningún error.
+
 ## Qué encontré y no arreglé
+- **Para Joseph, con arreglo y pruebas ya hechos** (`arreglos-joseph-2.patch`):
+  - **Grave:** varios pedidos a la vez dejaban el servidor sin responder 5 segundos y todos fallaban. En un servidor de 1 procesador bastaban 4 (`utils/dailyLimit.ts` y `push/notices.service.ts`).
+  - **Importante:** dos meseros que envían a la misma mesa libre abrían dos cuentas, y la caja solo veía una al tocar la mesa (`orders.controller.ts`).
+  - **Importante:** con el correo guardado en la pantalla Correos no se podía recuperar la contraseña, reintentar ni recibir los de Soporte (`notification.service.ts`).
+  - **Medio:** mesas, platos y pedidos cambiaban de lugar al usarlos, porque PostgreSQL no guarda el orden si no se le pide (15 archivos).
+- **Menor, para Joseph:** el servidor acepta una categoría de 60 000 letras y una mesa para -3 personas (`menu.controller.ts`, `tables.controller.ts`).
+- **Grave, para Joseph:** un pedido con tarjeta que el cliente no pagó le llega al local como uno normal. Lo acepté y lo entregué a domicilio: quedó como "aprobado" y sumó una venta de $20 que nadie cobró (`delivery.controller.ts`, línea 444).
+- **Para Joseph:** el tope de pedidos solo frena a la caja; los pedidos de clientes por la web siguen entrando (`restaurants.controller.ts`, cerca de la línea 1206).
+- **Para el ingeniero:** cuatro dudas de los planes, en `como-funciona/23-administrador-y-ajustes.md`.
 - **Grave, para Joseph:** dos platos marcados listos a la vez dejan el pedido atascado en cocina (`kitchen.controller.ts`). Le pasé el arreglo y su prueba.
 - **Bloquea, para Joseph:** en TiDB fallan 26 de 255 pruebas del servidor: las comandas (`kitchenTickets.ts`, línea 57) y los cobros hechos a la vez (`database.ts`). Con dos líneas pasan todas. No toqué el servidor: el arreglo, ya probado, es para Joseph.
 - **Importante, para Janneth:** al pagar por transferencia el cliente no ve el banco, la cédula ni el QR del local, y siempre dice "corriente" (`PaymentPicker.tsx`). Le dejé el arreglo probado.
