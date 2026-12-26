@@ -249,9 +249,12 @@ export const SuperAdmin: React.FC = () => {
     }
   };
 
+  // A second tap answered "ya está registrado" even though the first one had saved it
+  const addingSubcategoryRef = useRef(false);
   const handleCreateSubcategory = async (catId: number) => {
     const subName = newSubcategoryNames[catId];
-    if (!subName || !subName.trim()) return;
+    if (!subName || !subName.trim() || addingSubcategoryRef.current) return;
+    addingSubcategoryRef.current = true;
     try {
       const res = await apiRequest(`/saas-categories/${catId}/subcategories`, {
         method: "POST",
@@ -263,6 +266,8 @@ export const SuperAdmin: React.FC = () => {
       }
     } catch (err: any) {
       alert(err.message || "Error al crear subcategoría");
+    } finally {
+      addingSubcategoryRef.current = false;
     }
   };
 
@@ -565,8 +570,9 @@ export const SuperAdmin: React.FC = () => {
   const setDriverStatus = async (driver: any, isApproving: boolean, reason?: string) => {
     const confirmAction = !!reason || await appConfirm(
       isApproving
-        ? `¿Confirmas que deseas APROBAR y activar al motorizado ${driver.name}?\n\nAl aprobarlo, podrá iniciar sesión y aceptar pedidos de entrega. Se le enviará un correo de confirmación.`
-        : `¿Deseas suspender o desactivar al motorizado ${driver.name}?`
+        ? `¿${isNewDriver(driver) ? "Aprobar" : "Activar"} a ${driver.name}? Podrá tomar pedidos.${driver.email ? " Le avisamos por correo." : ""}`
+        : `¿Pausar a ${driver.name}? No podrá tomar pedidos hasta que lo actives otra vez.`,
+      isApproving ? (isNewDriver(driver) ? "Aprobar" : "Activar") : "Pausar"
     );
     if (!confirmAction) return;
 
@@ -1519,7 +1525,7 @@ export const SuperAdmin: React.FC = () => {
               <dt>Correo</dt><dd>{owner?.email || "Sin correo"}</dd>
             </dl>
             <p className="adm-note">
-              {restaurant.applicant ? "Ya es cliente de GoEats: al aprobarlo, su misma cuenta pasa a ser la del dueño." : restaurant.parent ? "Tiene el menú de su central. Al aprobarla aparece para los clientes." : "Al aprobarlo, el local aparece para los clientes y el dueño ya puede entrar."}{owner?.email ? " Le avisamos por correo." : ""}
+              {restaurant.applicant ? "Ya es cliente de GoEats: al aprobarlo, su misma cuenta pasa a ser la del dueño." : restaurant.parent ? "Tiene el menú de su central. Al aprobarla ya puede vender, y sale en la lista cuando tenga un plato en promoción." : "Al aprobarlo, el local aparece para los clientes y el dueño ya puede entrar."}{owner?.email ? " Le avisamos por correo." : ""}
             </p>
             <div className="adm-modal-foot">
               {!isRejected(restaurant) && (
