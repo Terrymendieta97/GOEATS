@@ -70,9 +70,8 @@ Un dueño con varios locales los maneja con **una sola cuenta**. El primer local
 | Ocultar un plato en la sucursal | En la central se sigue vendiendo |
 | Entrar como encargado | Ve lo suyo. No ve sucursales, suscripción ni la central |
 | Cerrarla con la caja abierta | No deja y lo explica |
+| Cerrarla con un pedido sin terminar | No deja: "Termínalos antes de cerrarla" |
 | Cerrar y abrir de nuevo | Cerrada, su carta no abre. Abierta, vuelve |
-
-**Falta:** probar en pantalla que no deja cerrarla con pedidos sin terminar. Con la caja abierta sí lo probé.
 
 ## Dudas o errores que encontré
 - **Arreglado:** al aprobar decía "aparece para los clientes", pero sin promoción no sale en la lista. Ahora lo explica.

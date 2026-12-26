@@ -14,6 +14,9 @@ Al unir las tres partes, esto se pasa a `SISTEMA_GOEATS_DOCUMENTACION.md`.
 | Tocar dos veces al agregar una subcategoría mostraba un error falso | `pages/SuperAdmin.tsx` | En pantalla, con doble toque |
 | Al activar un motorizado en pausa decía "APROBAR", y al aprobar una sucursal decía que ya salía en la lista | `pages/SuperAdmin.tsx` | En pantalla |
 | Títulos "Menú" y "Pedidos", preguntas sin "usted" y "29 De Diciembre" en Reservas | `pages/Menu.tsx`, `Orders.tsx`, `POS.tsx`, `Reservations.tsx` | En pantalla |
+| Si se cortaba el internet al crear un plato, quedaba repetido y uno sin precio | `pages/Menu.tsx` | En pantalla, cortando la conexión a mitad |
+| En Reservas, con la pantalla abierta de un día a otro, se proponía la fecha de ayer | `pages/Reservations.tsx` | En pantalla, adelantando el reloj |
+| "Menú (Carta)" en la barra y dos frases con "usted" en Menú | `App.tsx`, `pages/Menu.tsx` | En pantalla |
 
 ## Qué revisé y funciona
 - Mesas, QR y mesas unidas: `como-funciona/20-mesas-y-qr.md`.

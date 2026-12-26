@@ -40,7 +40,7 @@ La cocina recibe los pedidos de las mesas, para llevar y a domicilio, en orden y
 | Servidor | `backend/src/modules/kitchen/` (platos, comandas y diferencias) y `backend/src/modules/printing/` (fila de impresión) |
 | Tablas de la base | `OrderItem.status` y `readyAt`, `Restaurant.kitchenMode`, `KitchenTicket`, `PrintJob`, `Printer` |
 | Tiempo real | El servidor avisa por socket y la pantalla se actualiza sola |
-| Pruebas | `tests/api/cocina.test.mjs`, `tests/api/comandas.test.mjs`, y en `tests/unit`: `kitchenMode`, `ticketDiff` y `printQueue` |
+| Pruebas | `tests/api/cocina.test.mjs` (llega con la parte de Joseph), `tests/api/comandas.test.mjs`, y en `tests/unit`: `kitchenMode`, `ticketDiff` y `printQueue` |
 
 ## Qué pasa si algo sale mal
 | Si pasa esto | El sistema hace esto |
@@ -67,4 +67,5 @@ La cocina recibe los pedidos de las mesas, para llevar y a domicilio, en orden y
 
 ## Dudas o errores que encontré
 - **Pendiente, importante (Joseph):** si dos personas marcan listos dos platos del mismo pedido al mismo tiempo, el pedido se queda "en preparación" para siempre. Ningún motorizado ve ese domicilio y la caja no puede cobrar esa mesa. Pasó en 15 de 15 intentos. El arreglo y su prueba ya están hechos: los cambios de un mismo pedido van por turno.
+- **Pendiente, importante (Joseph):** si se toca "Todo listo" justo cuando entra otro pedido, a veces sale un error. Al tocar otra vez funciona.
 - **Pendiente (Joseph):** en TiDB, la base que usamos en internet, las comandas fallan por una línea de `kitchenTickets.ts`. Hay que corregirla antes de publicar.

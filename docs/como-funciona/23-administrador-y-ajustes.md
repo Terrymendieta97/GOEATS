@@ -84,5 +84,7 @@ Mi local, Ubicación y horario, Atención, Cocina, Cobros, Mesas y QR, Personal,
 ## Dudas o errores que encontré
 - **Arreglado:** tocar dos veces "Guardar" en Menú creaba la categoría o el plato repetido.
 - **Arreglado, importante:** al editar un precio, escribir 0.05 guardaba $5.00.
+- **Arreglado:** si se cortaba el internet al crear un plato, quedaba repetido y uno sin precio. Ahora se crea uno y avisa que le falta el precio.
+- **Arreglado:** en Reservas, con la pantalla abierta de un día a otro, se proponía la fecha de ayer.
 - **Arreglado:** tocar dos veces al agregar una subcategoría mostraba un error falso.
 - **Arreglado:** al activar a un motorizado en pausa decía "APROBAR".
