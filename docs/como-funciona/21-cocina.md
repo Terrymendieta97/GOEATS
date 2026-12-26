@@ -58,7 +58,7 @@ La cocina recibe los pedidos de las mesas, para llevar y a domicilio, en orden y
 |---|---|
 | Pedido de mesa unida en la pantalla | Sale "Mesas 1 + 2" y la mesa de cada plato |
 | "Todo listo" y "Deshacer" | El pedido pasa a Listos y aparece el botón para deshacer |
-| Cuatro platos listos en el mismo instante, 5 veces | Antes el pedido se quedaba atascado; ahora queda listo siempre |
+| Cuatro platos listos en el mismo instante, 5 veces | El pedido se queda atascado. Con el arreglo que se pasó a Joseph queda listo siempre |
 | Activar comandas sin la prueba | No deja |
 | Pedido nuevo y luego un plato agregado | Dos comandas: una nueva y una de agregado. Nada repetido |
 | Cobrar con comandas sin marcar platos | Deja cobrar |
@@ -66,5 +66,5 @@ La cocina recibe los pedidos de las mesas, para llevar y a domicilio, en orden y
 **Falta:** una impresora real, una tableta Android y un iPad.
 
 ## Dudas o errores que encontré
-- **Corregido, importante:** si dos personas marcaban listos dos platos del mismo pedido al mismo tiempo, el pedido se quedaba "en preparación" para siempre. Ningún motorizado veía ese domicilio y la caja no podía cobrar esa mesa. Pasó en 15 de 15 intentos. Ahora los cambios de un mismo pedido se hacen por turno.
+- **Pendiente, importante (Joseph):** si dos personas marcan listos dos platos del mismo pedido al mismo tiempo, el pedido se queda "en preparación" para siempre. Ningún motorizado ve ese domicilio y la caja no puede cobrar esa mesa. Pasó en 15 de 15 intentos. El arreglo y su prueba ya están hechos: los cambios de un mismo pedido van por turno.
 - **Pendiente (Joseph):** en TiDB, la base que usamos en internet, las comandas fallan por una línea de `kitchenTickets.ts`. Hay que corregirla antes de publicar.

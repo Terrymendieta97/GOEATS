@@ -1,0 +1,27 @@
+# Cambios de Deyvi
+
+Al unir las tres partes, esto se pasa a `SISTEMA_GOEATS_DOCUMENTACION.md`.
+
+## Qué arreglé
+| Error | Archivos | Cómo lo probé |
+|---|---|---|
+| Desde Mesas, el cobro se abría con la comida todavía en cocina y el servidor lo rechazaba al final | `pages/POS.tsx` | En pantalla, con la cuenta de caja |
+| Al entrar por "Cobrar mesa" decía "Elige una mesa" en vez del número | `pages/POS.tsx` | En pantalla, con una mesa sola y con mesas unidas |
+| En Reportes, después de las 7 p. m. salía la fecha del día siguiente | `pages/Reports.tsx`, `utils/dates.ts` | `frontend/tests/dates.test.mjs` |
+| Títulos distintos al menú, trato de "usted" y "26 De Diciembre" | `pages/TablesPage.tsx`, `pages/Menu.tsx`, `pages/Reports.tsx`, `styles/modern.css` | En pantalla |
+| Tocar dos veces "Guardar" en Menú creaba la categoría o el plato repetido | `pages/Menu.tsx` | En pantalla, con doble toque |
+| Al editar un precio, 0.05 se guardaba como $5.00 | `pages/Menu.tsx` | En pantalla: 0.05, 0.75, 1.05 y 1.00 |
+| Tocar dos veces al agregar una subcategoría mostraba un error falso | `pages/SuperAdmin.tsx` | En pantalla, con doble toque |
+| Al activar un motorizado en pausa decía "APROBAR", y al aprobar una sucursal decía que ya salía en la lista | `pages/SuperAdmin.tsx` | En pantalla |
+| Títulos "Menú" y "Pedidos", preguntas sin "usted" y "29 De Diciembre" en Reservas | `pages/Menu.tsx`, `Orders.tsx`, `POS.tsx`, `Reservations.tsx` | En pantalla |
+
+## Qué revisé y funciona
+- Mesas, QR y mesas unidas: `como-funciona/20-mesas-y-qr.md`.
+- Cocina con pantalla y con comandas: `como-funciona/21-cocina.md`.
+- Sucursales: `como-funciona/22-sucursales.md`.
+- Administrador, ajustes, menú, caja, reservas y entregas: `como-funciona/23-administrador-y-ajustes.md`.
+
+## Qué encontré y no arreglé
+- **Grave, para Joseph:** dos platos marcados listos a la vez dejan el pedido atascado en cocina (`kitchen.controller.ts`). Le pasé el arreglo y su prueba.
+- **Bloquea, para Joseph:** las comandas fallan en TiDB (`kitchenTickets.ts`, línea 57).
+- **Importante, para Joseph:** "Todo listo" a la vez que entra otro pedido puede responder error 500 (`orders.controller.ts`, línea 452). Al tocar otra vez funciona.
