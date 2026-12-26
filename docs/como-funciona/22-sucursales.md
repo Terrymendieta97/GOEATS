@@ -17,7 +17,7 @@ Un dueño con varios locales los maneja con **una sola cuenta**. El primer local
 ### Crear una
 1. El dueño entra a Ajustes, Sucursales, "Crear sucursal".
 2. Escribe nombre, teléfono y dirección, y marca el punto en el mapa. Si el mapa está lejos, primero se acerca: así nadie marca una calle equivocada.
-3. Queda "Por aprobar". Todavía no la ve ningún cliente.
+3. Queda "En revisión". Todavía no la ve ningún cliente.
 4. El administrador la revisa y la aprueba. Si la rechaza, escribe el motivo; el dueño lo lee, toca "Corregir y enviar" y la pide otra vez.
 
 ### Trabajar en ella
@@ -62,10 +62,10 @@ Un dueño con varios locales los maneja con **una sola cuenta**. El primer local
 
 | Prueba | Resultado |
 |---|---|
-| Crear con doble toque y punto en el mapa | Una sola, "Por aprobar", y su carta no abre |
+| Crear con doble toque y punto en el mapa | Una sola, "En revisión", y su carta no abre |
 | Aprobarla | El dueño ya puede trabajar en ella |
 | Rechazarla sin motivo | No deja |
-| Rechazarla con motivo, corregir y enviar | El dueño lee el motivo y vuelve a "Por aprobar" |
+| Rechazarla con motivo, corregir y enviar | El dueño lee el motivo y vuelve a "En revisión" |
 | Cambiar el precio de $7.90 a $9.25 en la sucursal | La central sigue en $7.90 |
 | Ocultar un plato en la sucursal | En la central se sigue vendiendo |
 | Entrar como encargado | Ve lo suyo. No ve sucursales, suscripción ni la central |

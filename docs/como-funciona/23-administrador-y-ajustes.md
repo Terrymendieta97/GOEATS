@@ -88,3 +88,5 @@ Mi local, Ubicación y horario, Atención, Cocina, Cobros, Mesas y QR, Personal,
 - **Arreglado:** en Reservas, con la pantalla abierta de un día a otro, se proponía la fecha de ayer.
 - **Arreglado:** tocar dos veces al agregar una subcategoría mostraba un error falso.
 - **Arreglado:** al activar a un motorizado en pausa decía "APROBAR".
+- **Arreglado:** en Pedidos, el dueño veía "Cobrar" aunque solo la caja puede cobrar.
+- **Para saber:** un local sin horario recibe pedidos en línea a toda hora. Está avisado en el manual del dueño.

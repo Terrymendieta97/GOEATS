@@ -17,6 +17,8 @@ Al unir las tres partes, esto se pasa a `SISTEMA_GOEATS_DOCUMENTACION.md`.
 | Si se cortaba el internet al crear un plato, quedaba repetido y uno sin precio | `pages/Menu.tsx` | En pantalla, cortando la conexión a mitad |
 | En Reservas, con la pantalla abierta de un día a otro, se proponía la fecha de ayer | `pages/Reservations.tsx` | En pantalla, adelantando el reloj |
 | "Menú (Carta)" en la barra y dos frases con "usted" en Menú | `App.tsx`, `pages/Menu.tsx` | En pantalla |
+| En Pedidos, el dueño veía "Cobrar" y al tocarlo la app lo mandaba a Reportes sin explicar nada. Cobra solo la caja | `pages/Orders.tsx` | En pantalla: el dueño ya no lo ve y la caja sigue cobrando |
+| Aviso de Mesas para el dueño y dos títulos de Reportes que no se entendían ("Rendimiento de Meseros (Mozo)", "Para llevar por la app") | `pages/TablesPage.tsx`, `pages/Reports.tsx` | En pantalla |
 
 ## Qué revisé y funciona
 - Mesas, QR y mesas unidas: `como-funciona/20-mesas-y-qr.md`.
@@ -24,7 +26,11 @@ Al unir las tres partes, esto se pasa a `SISTEMA_GOEATS_DOCUMENTACION.md`.
 - Sucursales: `como-funciona/22-sucursales.md`.
 - Administrador, ajustes, menú, caja, reservas y entregas: `como-funciona/23-administrador-y-ajustes.md`.
 
+- Un local nuevo de principio a fin: registro, aprobación, ajustes, menú, promoción, personal, pedido en línea, cobro, gasto y cierre de caja. De ahí salió `manuales/dueno.md`.
+- Doble clic real en caja, inventario, salones y reservas: se guarda una sola vez.
+
 ## Qué encontré y no arreglé
 - **Grave, para Joseph:** dos platos marcados listos a la vez dejan el pedido atascado en cocina (`kitchen.controller.ts`). Le pasé el arreglo y su prueba.
 - **Bloquea, para Joseph:** las comandas fallan en TiDB (`kitchenTickets.ts`, línea 57).
 - **Importante, para Joseph:** "Todo listo" a la vez que entra otro pedido puede responder error 500 (`orders.controller.ts`, línea 452). Al tocar otra vez funciona.
+- **Menor, para Joseph:** si el local está cerrado, el mensaje termina con dos puntos seguidos: "abre mañana 9:00 a.m.." (`restaurants.controller.ts`, línea 757).
