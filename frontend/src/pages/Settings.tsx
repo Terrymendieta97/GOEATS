@@ -97,7 +97,7 @@ export const Settings: React.FC = () => {
     if (!form) return <Loading />;
     if (tab === "ubicacion") return <LocationTab form={form} set={set} />;
     if (tab === "atencion") return <ServiceTab form={form} set={set} />;
-    if (tab === "payments") return <PaymentsTab form={form} set={set} accounts={local.bankAccounts} hasPayphoneToken={local.hasPayphoneToken} saveAccounts={local.saveBankAccounts} onDone={onDone} />;
+    if (tab === "payments") return <PaymentsTab restaurantId={user.restaurantId} isBranch={Boolean(local.central)} effectiveTaxRate={local.effectiveTaxRate} isTempTaxActive={local.isTempTaxActive} form={form} set={set} accounts={local.bankAccounts} hasPayphoneToken={local.hasPayphoneToken} saveAccounts={local.saveBankAccounts} onDone={onDone} />;
     if (tab === "tables") {
       return <TablesTab slug={local.slug} restaurantName={form.name} wifiSsid={form.wifiSsid} wifiPassword={form.wifiPassword} qrOrderingEnabled={form.qrOrderingEnabled} onOrderingChange={local.orderingSaved} onDone={onDone} />;
     }

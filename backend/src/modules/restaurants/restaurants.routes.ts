@@ -13,6 +13,7 @@ import {
   approveRestaurant,
   rejectRestaurant,
   reviewRestaurant,
+  testRestaurantPayphone,
 } from "./restaurants.controller";
 import { authMiddleware } from "../../middlewares/auth";
 import { announce, announceDishesLeft } from "../../config/live";
@@ -53,6 +54,7 @@ router.post("/resolve-maps-url", authMiddleware, authorize([Role.RESTAURANT_OWNE
 router.get("/", authMiddleware, authorize([Role.SUPER_ADMIN]), getAllRestaurants);
 router.get("/:id", authMiddleware, getRestaurantById);
 router.put("/:id", authMiddleware, byParam, announce("restaurant"), authorize([Role.SUPER_ADMIN, Role.RESTAURANT_OWNER]), updateRestaurant);
+router.post("/:id/payphone/test", authMiddleware, byParam, authorize([Role.SUPER_ADMIN, Role.RESTAURANT_OWNER]), testRestaurantPayphone);
 
 // Restaurant approval management (Super Admin only)
 router.post("/:id/approve", authMiddleware, byParam, announce("restaurant"), authorize([Role.SUPER_ADMIN]), approveRestaurant);

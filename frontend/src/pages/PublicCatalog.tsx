@@ -119,6 +119,7 @@ interface RestaurantDetails {
   reservationsEnabled?: boolean;
   payBeforeEating?: boolean;
   bankAccountsJson?: string | null;
+  hasPayphone?: boolean;
 }
 
 interface CartItem {
@@ -962,7 +963,7 @@ const Catalog: React.FC<{ home: string }> = ({ home }) => {
     }
     if (which === "pago") {
       if (paymentMethod === "TRANSFER" && !paymentReceipt) return "Sube la foto del comprobante de la transferencia.";
-      if (paymentMethod === "CARD" && !payphoneTransactionId) return "Haz el pago con tarjeta antes de continuar.";
+      if (paymentMethod === "CARD" && !restaurant?.hasPayphone) return "Este restaurante no tiene habilitado el pago con PayPhone.";
     }
     if (which === "revisar") {
       if (!customerName.trim()) return "Escribe tu nombre.";
@@ -1061,6 +1062,12 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
 
       if (!data.order?.id) {
         throw new Error("El servidor no confirmó el pedido");
+      }
+      if (data.payUrl && typeof data.payUrl === "string") {
+        setCart([]);
+        rememberActiveOrder(data.order.id);
+        window.location.href = data.payUrl;
+        return;
       }
       setActiveOrder(data.order);
       void buzz();
@@ -1515,27 +1522,29 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
               </>
             )}
 
-            {step === "pago" && (
-              <PaymentPicker
-                method={paymentMethod}
-                onMethod={(method) => {
-                  setPaymentMethod(method);
-                  setPayphoneTransactionId("");
-                  if (method !== "TRANSFER") setPaymentReceipt("");
-                  setStepError(null);
-                }}
-                cashText={cashText}
-                cardEnabled={CARD_PAYMENTS_ENABLED}
-                cardTransactionId={payphoneTransactionId}
-                onPayCard={() => setShowPayphoneSimulator(true)}
-                accounts={bankAccounts}
-                accountId={selectedBankAccId}
-                onAccount={setSelectedBankAccId}
-                transferText={<><strong>Transfiere ${paymentSplit.toRestaurant.toFixed(2)} al local.</strong> {getShippingToDriverText(paymentSplit)}</>}
-                receipt={paymentReceipt}
-                onReceipt={(dataUrl) => { setPaymentReceipt(dataUrl); setStepError(null); }}
-              />
-            )}
+            {step === "pago" && (() => {
+              const cardAvailable = !IS_APP && (Boolean(restaurant.hasPayphone) || CARD_PAYMENTS_ENABLED);
+              return (
+                <PaymentPicker
+                  method={paymentMethod}
+                  onMethod={(method) => {
+                    setPaymentMethod(method);
+                    setPayphoneTransactionId("");
+                    if (method !== "TRANSFER") setPaymentReceipt("");
+                    setStepError(null);
+                  }}
+                  cashText={cashText}
+                  cardEnabled={cardAvailable}
+                  cardSummary={cardAvailable ? { foodTotal: paymentSplit.toRestaurant, shippingNote: getShippingToDriverText(paymentSplit) || undefined } : null}
+                  accounts={bankAccounts}
+                  accountId={selectedBankAccId}
+                  onAccount={setSelectedBankAccId}
+                  transferText={<><strong>Transfiere ${paymentSplit.toRestaurant.toFixed(2)} al local.</strong> {getShippingToDriverText(paymentSplit)}</>}
+                  receipt={paymentReceipt}
+                  onReceipt={(dataUrl) => { setPaymentReceipt(dataUrl); setStepError(null); }}
+                />
+              );
+            })()}
 
             {step === "revisar" && (
               <>
@@ -1613,7 +1622,15 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                 <span className="ck-foot-total">{totalLabel}<strong>{total}</strong></span>
                 {isLast ? (
                   <button type="button" className="glow-btn" onClick={handleCheckout} disabled={submitting || closedNow}>
-                    {submitting ? "Enviando..." : closedNow ? "Restaurante cerrado" : orderType === "DINE_IN" && !restaurant.payBeforeEating ? "Enviar a cocina" : "Confirmar pedido"}
+                    {submitting
+                      ? "Enviando..."
+                      : closedNow
+                        ? "Restaurante cerrado"
+                        : paymentMethod === "CARD" && orderType !== "DINE_IN"
+                          ? "Pagar con PayPhone"
+                          : orderType === "DINE_IN" && !restaurant.payBeforeEating
+                            ? "Enviar a cocina"
+                            : "Confirmar pedido"}
                   </button>
                 ) : (
                   <button type="button" className="glow-btn" onClick={goNext}>Continuar</button>

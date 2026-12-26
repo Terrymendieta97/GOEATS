@@ -4,6 +4,7 @@ import { partsOf, suppliesUsed } from "../../utils/recipes";
 import { hasRealEmail } from "../../utils/validation";
 import { invoicerFields, readInvoicer } from "../billing/invoicer";
 import { getSaleTotals, getSriPaymentMethod, type PaymentParts, splitPayment } from "./saleMoney";
+import { resolveEffectiveTaxRate } from "../../utils/taxRate";
 
 // Every sold order becomes one sale here, whatever way it was paid (spec 22 Dec 2026, section 5).
 // These functions run inside the caller's transaction, which must call lockRestaurant first.
@@ -107,13 +108,13 @@ export async function closeOrder(tx: Tx, input: CloseOrderInput) {
       sale: { select: { id: true } },
       items: itemsWithRecipe,
       customer: { select: { name: true, cedula: true, passport: true, billingRuc: true, email: true, phone: true, deliveryAddress: true } },
-      restaurant: { select: { taxRate: true, ...invoicerFields } },
+      restaurant: { select: { taxRate: true, tempTaxRate: true, tempTaxStartsAt: true, tempTaxEndsAt: true, ...invoicerFields } },
     },
   });
   if (order.sale) return null;
 
   const { restaurantId } = order;
-  const { taxRate } = order.restaurant;
+  const taxRate = resolveEffectiveTaxRate(order.restaurant).effectiveTaxRate;
   const { invoicer } = readInvoicer(order.restaurant);
   const discount = input.discount ?? 0;
   const totals = getSaleTotals({ orderTotal: order.total, shippingCost: order.shippingCost, discount, taxRate });

@@ -5,12 +5,14 @@ import { getWebBase } from "../auth/passwordReset";
 import { getPayGateway } from "./payphone";
 import { confirmPayment, PLUS, Purchase, startCardPayment } from "./payments.service";
 
-const publicIntent = (intent: { clientTransactionId: string; type: string; status: string; planName: string; amountCents: number }) => ({
+const publicIntent = (intent: { clientTransactionId: string; type: string; status: string; planName: string; amountCents: number; orderId?: number | null; cardFeeCents?: number | null }) => ({
   id: intent.clientTransactionId,
   type: intent.type,
   status: intent.status,
   planName: intent.planName,
   amount: intent.amountCents / 100,
+  orderId: intent.orderId ?? null,
+  cardFeeAmount: (intent.cardFeeCents ?? 0) / 100,
 });
 
 export function getPaymentOptions(_req: Request, res: Response) {

@@ -38,7 +38,16 @@ export interface LocalForm {
   waiterCallWaitMin: number;
   reservationsEnabled: boolean;
   taxRate: number;
+  tempTaxEnabled: boolean;
+  tempTaxRate: number;
+  tempTaxStartsAt: string;
+  tempTaxEndsAt: string;
+  applyTaxToBranches: boolean;
   payphoneToken: string;
+  payphoneEnabled: boolean;
+  payphoneStoreId: string;
+  payphoneCommissionPercent: number;
+  payphoneInvoiceFee: boolean;
 }
 
 export interface BankAccount {
@@ -64,6 +73,13 @@ const readList = <T,>(json: unknown): T[] => {
 };
 
 const ids = (list: { id: number }[] | undefined) => (list ?? []).map((item) => item.id).sort((a, b) => a - b);
+
+const toEcuadorYmd = (iso: unknown): string => {
+  if (!iso) return "";
+  const d = new Date(String(iso));
+  if (Number.isNaN(d.getTime())) return "";
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Guayaquil" }).format(d);
+};
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const toForm = (r: any): LocalForm => ({
@@ -94,7 +110,16 @@ const toForm = (r: any): LocalForm => ({
   waiterCallWaitMin: r.waiterCallWaitMin ?? 10,
   reservationsEnabled: r.reservationsEnabled !== false,
   taxRate: r.taxRate ?? 15,
+  tempTaxEnabled: typeof r.tempTaxRate === "number" && Boolean(r.tempTaxStartsAt) && Boolean(r.tempTaxEndsAt),
+  tempTaxRate: typeof r.tempTaxRate === "number" ? r.tempTaxRate : 8,
+  tempTaxStartsAt: toEcuadorYmd(r.tempTaxStartsAt),
+  tempTaxEndsAt: toEcuadorYmd(r.tempTaxEndsAt),
+  applyTaxToBranches: false,
   payphoneToken: "",
+  payphoneEnabled: r.payphoneEnabled === true,
+  payphoneStoreId: r.payphoneStoreId || "",
+  payphoneCommissionPercent: typeof r.payphoneCommissionPercent === "number" ? r.payphoneCommissionPercent : 5.75,
+  payphoneInvoiceFee: r.payphoneInvoiceFee !== false,
 });
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -113,6 +138,8 @@ export function useLocalSettings(restaurantId: number | null | undefined) {
   const [slug, setSlug] = useState("");
   const [central, setCentral] = useState<CentralLook | null>(null);
   const [hasPayphoneToken, setHasPayphoneToken] = useState(false);
+  const [effectiveTaxRate, setEffectiveTaxRate] = useState<number>(15);
+  const [isTempTaxActive, setIsTempTaxActive] = useState(false);
   const [bankAccounts, setBankAccounts] = useState<BankAccount[]>([]);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -132,6 +159,8 @@ export function useLocalSettings(restaurantId: number | null | undefined) {
         setSlug(restaurant.slug || "");
         setCentral(restaurant.parent ?? null);
         setHasPayphoneToken(Boolean(restaurant.hasPayphoneToken));
+        setEffectiveTaxRate(typeof restaurant.effectiveTaxRate === "number" ? restaurant.effectiveTaxRate : restaurant.taxRate ?? 15);
+        setIsTempTaxActive(Boolean(restaurant.isTempTaxActive));
         setBankAccounts(readList<BankAccount>(restaurant.bankAccountsJson));
         setError("");
       })
@@ -154,6 +183,8 @@ export function useLocalSettings(restaurantId: number | null | undefined) {
     setSaved(loaded);
     setForm({ ...loaded, ...mine });
     setHasPayphoneToken(Boolean(restaurant.hasPayphoneToken));
+    setEffectiveTaxRate(typeof restaurant.effectiveTaxRate === "number" ? restaurant.effectiveTaxRate : restaurant.taxRate ?? 15);
+    setIsTempTaxActive(Boolean(restaurant.isTempTaxActive));
     setBankAccounts(readList<BankAccount>(restaurant.bankAccountsJson));
   });
 
@@ -172,11 +203,22 @@ export function useLocalSettings(restaurantId: number | null | undefined) {
     if (!form || !saved) return;
     const faqs = form.faqs.filter((faq) => faq.question.trim() || faq.answer.trim());
     const body: Record<string, unknown> = {};
+    const tempTaxChanged =
+      changed.includes("tempTaxEnabled") ||
+      changed.includes("tempTaxRate") ||
+      changed.includes("tempTaxStartsAt") ||
+      changed.includes("tempTaxEndsAt");
     for (const key of changed) {
       if (key === "faqs") body.faqsJson = JSON.stringify(faqs);
       // Switched off before choosing what to give: there is nothing to keep
       else if (key === "birthdayGift") body.birthdayGift = form.birthdayGift.on || form.birthdayGift.portion ? form.birthdayGift : null;
+      else if (key === "tempTaxEnabled" || key === "tempTaxRate" || key === "tempTaxStartsAt" || key === "tempTaxEndsAt") continue;
       else body[key] = form[key];
+    }
+    if (tempTaxChanged) {
+      body.tempTaxRate = form.tempTaxEnabled ? form.tempTaxRate : null;
+      body.tempTaxStartsAt = form.tempTaxEnabled ? form.tempTaxStartsAt : null;
+      body.tempTaxEndsAt = form.tempTaxEnabled ? form.tempTaxEndsAt : null;
     }
     if ("mapLatitude" in body || "mapLongitude" in body) {
       body.mapLatitude = form.mapLatitude;
@@ -184,12 +226,16 @@ export function useLocalSettings(restaurantId: number | null | undefined) {
     }
     setSaving(true);
     try {
-      await put(body);
-      const next = { ...form, faqs, payphoneToken: "" };
+      const res = await put(body);
+      const next = { ...form, faqs, payphoneToken: "", applyTaxToBranches: false };
       setSaved(next);
       setForm(next);
       setConflict(false);
       if (form.payphoneToken.trim()) setHasPayphoneToken(true);
+      if (res?.restaurant) {
+        setEffectiveTaxRate(typeof res.restaurant.effectiveTaxRate === "number" ? res.restaurant.effectiveTaxRate : next.taxRate);
+        setIsTempTaxActive(Boolean(res.restaurant.isTempTaxActive));
+      }
     } finally {
       setSaving(false);
     }
@@ -202,7 +248,7 @@ export function useLocalSettings(restaurantId: number | null | undefined) {
   };
 
   return {
-    form, slug, central, hasPayphoneToken, bankAccounts, error, saving, dirty, conflict: conflict && dirty, save, saveBankAccounts,
+    form, slug, central, hasPayphoneToken, effectiveTaxRate, isTempTaxActive, bankAccounts, error, saving, dirty, conflict: conflict && dirty, save, saveBankAccounts,
     set: (patch: Partial<LocalForm>) => setForm((current) => current && { ...current, ...patch }),
     discard: () => {
       setForm(saved);

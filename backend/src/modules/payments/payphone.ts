@@ -1,3 +1,5 @@
+import { decryptSecret } from "../../utils/secrets";
+import { resolveEffectiveTaxRate } from "../../utils/taxRate";
 import { simulatedPaymentsAllowed } from "../../utils/validation";
 
 // PayPhone, "botón de pago por redirección" (docs.payphone.app/boton-de-pago-por-redireccion, read 24 Dec 2026).
@@ -32,11 +34,11 @@ export function splitTax(amountCents: number, taxRate: number) {
   return { amount: amountCents, amountWithoutTax: 0, amountWithTax, tax: amountCents - amountWithTax };
 }
 
-async function call(path: string, body: unknown) {
+async function callWithToken(path: string, body: unknown, token: string) {
   const base = (process.env.PAYPHONE_API_URL || API_URL).replace(/\/+$/, "");
   const res = await fetch(base + path, {
     method: "POST",
-    headers: { Authorization: `Bearer ${process.env.PAYPHONE_TOKEN}`, "Content-Type": "application/json" },
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
@@ -45,38 +47,48 @@ async function call(path: string, body: unknown) {
   return { ok: res.ok, json: (await res.json()) as Record<string, unknown> };
 }
 
-const payphone: PayGateway = {
-  demo: false,
-  async prepare({ clientTransactionId, amountCents, reference, returnUrl }) {
-    const rate = Number(process.env.PAYPHONE_TAX_RATE ?? 15);
-    const { ok, json } = await call("/api/button/Prepare", {
-      ...splitTax(amountCents, rate),
-      service: 0,
-      tip: 0,
-      currency: "USD",
-      clientTransactionId,
-      storeId: process.env.PAYPHONE_STORE_ID,
-      reference: reference.slice(0, 100),
-      responseUrl: returnUrl,
-      cancellationUrl: returnUrl,
-      lang: "es",
-    });
-    const url = json.payWithCard ?? json.payWithPayPhone;
-    if (!ok || typeof url !== "string" || !/^https?:\/\//.test(url)) {
-      throw new Error(`PayPhone did not prepare the payment: ${json.errorCode ?? ""} ${json.message ?? ""}`);
-    }
-    return url;
-  },
-  async confirm(payphoneId, clientTransactionId) {
-    const { ok, json } = await call("/api/button/V2/Confirm", { id: Number(payphoneId), clientTxId: clientTransactionId });
-    const answered = String(json.clientTransactionId ?? "");
-    if (ok && Number(json.statusCode) === APPROVED) {
-      return { result: "paid", clientTransactionId: answered, amountCents: Number(json.amount), currency: String(json.currency ?? "") };
-    }
-    if (ok && Number(json.statusCode) === CANCELED) return { result: "canceled", clientTransactionId: answered };
-    return { result: "unknown", message: String(json.message ?? json.transactionStatus ?? "Sin respuesta clara") };
-  },
-};
+export function createPayphoneGateway(config: { token: string; storeId: string; taxRate?: number }): PayGateway {
+  const rate = config.taxRate ?? Number(process.env.PAYPHONE_TAX_RATE ?? 15);
+  return {
+    demo: false,
+    async prepare({ clientTransactionId, amountCents, reference, returnUrl }) {
+      const { ok, json } = await callWithToken(
+        "/api/button/Prepare",
+        {
+          ...splitTax(amountCents, rate),
+          service: 0,
+          tip: 0,
+          currency: "USD",
+          clientTransactionId,
+          storeId: config.storeId,
+          reference: reference.slice(0, 100),
+          responseUrl: returnUrl,
+          cancellationUrl: returnUrl,
+          lang: "es",
+        },
+        config.token
+      );
+      const url = json.payWithCard ?? json.payWithPayPhone;
+      if (!ok || typeof url !== "string" || !/^https?:\/\//.test(url)) {
+        throw new Error(`PayPhone did not prepare the payment: ${json.errorCode ?? ""} ${json.message ?? ""}`);
+      }
+      return url;
+    },
+    async confirm(payphoneId, clientTransactionId) {
+      const { ok, json } = await callWithToken(
+        "/api/button/V2/Confirm",
+        { id: Number(payphoneId), clientTxId: clientTransactionId },
+        config.token
+      );
+      const answered = String(json.clientTransactionId ?? "");
+      if (ok && Number(json.statusCode) === APPROVED) {
+        return { result: "paid", clientTransactionId: answered, amountCents: Number(json.amount), currency: String(json.currency ?? "") };
+      }
+      if (ok && Number(json.statusCode) === CANCELED) return { result: "canceled", clientTransactionId: answered };
+      return { result: "unknown", message: String(json.message ?? json.transactionStatus ?? "Sin respuesta clara") };
+    },
+  };
+}
 
 // Without an account of PayPhone, on this machine: a page of ours that says it charges nothing.
 // Its numbers end in 1 (approved) or 2 (canceled)
@@ -92,8 +104,44 @@ const demo: PayGateway = {
   },
 };
 
-// null: cards are off
+// null: cards are off (GoEats platform account for Plus / Restaurant Plans)
 export function getPayGateway(): PayGateway | null {
-  if (process.env.PAYPHONE_TOKEN && process.env.PAYPHONE_STORE_ID) return payphone;
+  if (process.env.PAYPHONE_TOKEN && process.env.PAYPHONE_STORE_ID) {
+    return createPayphoneGateway({
+      token: process.env.PAYPHONE_TOKEN,
+      storeId: process.env.PAYPHONE_STORE_ID,
+      taxRate: Number(process.env.PAYPHONE_TAX_RATE ?? 15),
+    });
+  }
   return simulatedPaymentsAllowed() && process.env.NODE_ENV !== "production" ? demo : null;
+}
+
+// Per-restaurant PayPhone gateway so customer food payments go directly to the restaurant's PayPhone Business account
+export function getRestaurantPayGateway(restaurant: {
+  payphoneEnabled?: boolean | null;
+  payphoneToken?: string | null;
+  payphoneStoreId?: string | null;
+  taxRate?: number | null;
+  tempTaxRate?: number | null;
+  tempTaxStartsAt?: Date | string | null;
+  tempTaxEndsAt?: Date | string | null;
+}): PayGateway | null {
+  if (!restaurant.payphoneEnabled) return null;
+  const storeId = restaurant.payphoneStoreId?.trim() || "";
+  if (!storeId || !restaurant.payphoneToken) return null;
+  let token = "";
+  try {
+    token = decryptSecret(restaurant.payphoneToken).trim();
+  } catch {
+    return null;
+  }
+  if (!token) return null;
+  if (token.toUpperCase() === "DEMO" && simulatedPaymentsAllowed() && process.env.NODE_ENV !== "production") {
+    return demo;
+  }
+  return createPayphoneGateway({
+    token,
+    storeId,
+    taxRate: resolveEffectiveTaxRate(restaurant).effectiveTaxRate,
+  });
 }

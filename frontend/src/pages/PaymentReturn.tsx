@@ -26,6 +26,7 @@ export const PaymentReturn: React.FC = () => {
   const clientTransactionId = params.get("clientTransactionId") ?? params.get("clientTransactionID") ?? "";
   const [status, setStatus] = useState<Status>("checking");
   const [home, setHome] = useState("/customer/dashboard");
+  const [paymentType, setPaymentType] = useState<string>("");
 
   useEffect(() => {
     let timer = 0;
@@ -37,7 +38,11 @@ export const PaymentReturn: React.FC = () => {
         const payment = await fetchReturn(id, clientTransactionId);
         next = payment.status;
         again = next === "CONFIRMING";
-        if (payment.type === "RESTAURANT_PLAN" && !closed) setHome("/settings?tab=suscripcion");
+        if (!closed) {
+          setPaymentType(payment.type);
+          if (payment.type === "RESTAURANT_PLAN") setHome("/settings?tab=suscripcion");
+          else if (payment.type === "FOOD_ORDER") setHome("/customer/dashboard");
+        }
       } catch (error) {
         // Without signal it keeps trying: the money depends on this answer
         const code = (error as { status?: number }).status ?? 0;
@@ -57,7 +62,12 @@ export const PaymentReturn: React.FC = () => {
     };
   }, [id, clientTransactionId]);
 
-  const [title, text] = status === "checking" ? ["Confirmando tu pago...", "Espera un momento, no cierres esta ventana."] : TEXT[status];
+  const [rawTitle, rawText] = status === "checking" ? ["Confirmando tu pago...", "Espera un momento, no cierres esta ventana."] : TEXT[status];
+  const title = status === "PAID" && paymentType === "FOOD_ORDER" ? "¡Pedido pagado!" : rawTitle;
+  const text =
+    status === "PAID" && paymentType === "FOOD_ORDER"
+      ? "Tu pago con PayPhone fue aprobado y tu pedido ya entró a cocina. Puedes seguirlo en vivo en tu cuenta."
+      : rawText;
   const good = status === "PAID";
   const waiting = status === "checking" || status === "CONFIRMING" || status === "REVIEW";
   return (

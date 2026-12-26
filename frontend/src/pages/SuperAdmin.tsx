@@ -31,6 +31,9 @@ interface Restaurant {
   phone: string | null;
   isActive: boolean;
   qrOrderingEnabled?: boolean;
+  taxRate?: number;
+  effectiveTaxRate?: number;
+  isTempTaxActive?: boolean;
   status?: "PENDING" | "UNDER_REVIEW" | "APPROVED" | "ACTIVE" | "REJECTED" | "SUSPENDED";
   createdAt: string;
   users: Array<{
@@ -1088,6 +1091,11 @@ export const SuperAdmin: React.FC = () => {
                       <div className="adm-row-name">
                         {restaurant.name}
                         <span className={`adm-tag ${tone}`}>{tag}</span>
+                        {typeof (restaurant.effectiveTaxRate ?? restaurant.taxRate) === "number" && (
+                          <span className={`adm-tag${restaurant.isTempTaxActive ? " is-wait" : ""}`}>
+                            IVA {restaurant.effectiveTaxRate ?? restaurant.taxRate}%{restaurant.isTempTaxActive ? " (feriado)" : ""}
+                          </span>
+                        )}
                         {restaurant.parent && <span className="adm-tag">Sucursal de {restaurant.parent.name}</span>}
                         {isApproved(restaurant) && owner?.isActive === false && <span className="adm-tag is-bad">Cuenta del dueño inactiva</span>}
                       </div>
@@ -1123,6 +1131,21 @@ export const SuperAdmin: React.FC = () => {
                               onChange={(e) => saveRestaurantOption(restaurant, { qrOrderingEnabled: e.target.checked })}
                             />
                             El cliente pide desde la mesa sin mesero
+                          </label>
+                          <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13 }}>
+                            IVA:
+                            <select
+                              className="input-field"
+                              style={{ width: "auto", padding: "4px 8px", fontSize: 13 }}
+                              value={restaurant.taxRate ?? 15}
+                              onChange={(e) => saveRestaurantOption(restaurant, { taxRate: Number(e.target.value) })}
+                            >
+                              <option value={15}>15%</option>
+                              <option value={8}>8% (feriado)</option>
+                              <option value={12}>12%</option>
+                              <option value={5}>5%</option>
+                              <option value={0}>0%</option>
+                            </select>
                           </label>
                           <button type="button" className="adm-btn" onClick={() => handleToggleActive(restaurant)}>
                             {restaurant.isActive ? "Desactivar" : "Activar"}

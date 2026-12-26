@@ -19,8 +19,12 @@ interface Props {
   onMethod: (method: PaymentMethod) => void;
   cashText: string;
   cardEnabled: boolean;
-  cardTransactionId: string;
-  onPayCard: () => void;
+  cardTransactionId?: string;
+  onPayCard?: () => void;
+  cardSummary?: {
+    foodTotal: number;
+    shippingNote?: string;
+  } | null;
   // Only the restaurant's real accounts; without them, transfer is not offered
   accounts: BankAccount[];
   accountId: string;
@@ -35,7 +39,14 @@ export const PaymentPicker: React.FC<Props> = (p) => {
   const options = [
     { id: "CASH" as const, Icon: Banknote, text: p.cashText, off: false },
     ...(p.accounts.length ? [{ id: "TRANSFER" as const, Icon: Landmark, text: "A la cuenta del restaurante. Subes la foto del comprobante.", off: false }] : []),
-    { id: "CARD" as const, Icon: CreditCard, text: p.cardEnabled ? "Pagas ahora con tu tarjeta." : "Disponible pronto.", off: !p.cardEnabled },
+    {
+      id: "CARD" as const,
+      Icon: CreditCard,
+      text: p.cardEnabled
+        ? "Pagas ahora en línea con PayPhone, sin recargos."
+        : "Este local aún no activa PayPhone.",
+      off: !p.cardEnabled,
+    },
   ];
 
   return (
@@ -54,11 +65,20 @@ export const PaymentPicker: React.FC<Props> = (p) => {
         ))}
       </ul>
 
-      {p.method === "CARD" && (p.cardTransactionId ? (
-        <p className="ck-ok"><Check size={18} aria-hidden="true" /> Pago recibido. Transacción {p.cardTransactionId}</p>
-      ) : (
-        <button type="button" className="ck-dark-btn" onClick={p.onPayCard}>Pagar con tarjeta</button>
-      ))}
+      {p.method === "CARD" && p.cardSummary && (
+        <div className="ck-transfer" data-testid="payphone-breakdown">
+          <p>
+            <strong>Se abrirá PayPhone al confirmar tu pedido.</strong> No guardamos los datos de tu tarjeta.
+          </p>
+          <dl className="ck-account">
+            <div>
+              <dt><strong>Total a pagar en PayPhone</strong></dt>
+              <dd><strong>${p.cardSummary.foodTotal.toFixed(2)}</strong></dd>
+            </div>
+          </dl>
+          {p.cardSummary.shippingNote && <p style={{ marginTop: 8, fontSize: 13 }}>{p.cardSummary.shippingNote}</p>}
+        </div>
+      )}
 
       {p.method === "TRANSFER" && p.accounts.length > 0 && (
         <div className="ck-transfer">

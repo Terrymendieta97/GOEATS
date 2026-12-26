@@ -26,7 +26,12 @@ import { hasPlus } from "../../utils/plus";
 import { hideRestaurantSecrets } from "../../utils/safeRestaurant";
 import { canEditOrder, hideDeliveryPin, isOrderPaid } from "../../utils/orderRules";
 import { getGroupNumbers, lockOpenBills, resolveOrderTable, tableWithGroup } from "../../utils/tables";
-import { canEncryptSecrets, encryptSecret } from "../../utils/secrets";
+import { canEncryptSecrets, decryptSecret, encryptSecret } from "../../utils/secrets";
+import { getWebBase } from "../auth/passwordReset";
+import { clampCommissionPercent } from "../payments/cardFee";
+import { isValidTaxRate, parseEcuadorDateBoundary } from "../../utils/taxRate";
+import { createPayphoneGateway, getRestaurantPayGateway } from "../payments/payphone";
+import { startFoodOrderCardPayment } from "../payments/payments.service";
 import { buildMapIframe, getMapEmbedUrl, isGoogleMapsLink } from "../../utils/maps";
 import { getOpenStatus, normalizeOpeningHours, parseWeeklyHours } from "../../utils/openingHours";
 import { chooseDish, dishFields, expandMenu, isForAdults } from "../../utils/choiceLists";
@@ -214,6 +219,10 @@ export async function updateRestaurant(req: Request, res: Response, next: NextFu
       qrOrderingEnabled,
       isActive,
       payphoneToken,
+      payphoneEnabled,
+      payphoneStoreId,
+      payphoneCommissionPercent,
+      payphoneInvoiceFee,
       bankAccountsJson,
       coverImage,
       description,
@@ -229,6 +238,10 @@ export async function updateRestaurant(req: Request, res: Response, next: NextFu
       menuExtras,
       birthdayGift,
       taxRate,
+      tempTaxRate,
+      tempTaxStartsAt,
+      tempTaxEndsAt,
+      applyTaxToBranches,
       waiterCallEnabled,
       waiterCallWaitMin,
       payBeforeEating,
@@ -239,9 +252,21 @@ export async function updateRestaurant(req: Request, res: Response, next: NextFu
     } = req.body;
 
     // Restaurant options: only real booleans, and a waiter call wait from 0 to 30 minutes
-    for (const [label, value] of [["pedir desde la mesa", qrOrderingEnabled], ["llamado al mesero", waiterCallEnabled], ["pagar antes de comer", payBeforeEating], ["reservas", reservationsEnabled], ["aceptar pedidos en efectivo", autoAcceptCash], ["cajas y combos", menuExtras]] as const) {
+    for (const [label, value] of [["pedir desde la mesa", qrOrderingEnabled], ["llamado al mesero", waiterCallEnabled], ["pagar antes de comer", payBeforeEating], ["reservas", reservationsEnabled], ["aceptar pedidos en efectivo", autoAcceptCash], ["cajas y combos", menuExtras], ["cobros con PayPhone", payphoneEnabled], ["facturar comisión de PayPhone", payphoneInvoiceFee]] as const) {
       if (value !== undefined && typeof value !== "boolean") {
         return res.status(400).json({ success: false, message: `La opción de ${label} no es válida.` });
+      }
+    }
+    const cleanPayphoneStoreId =
+      payphoneStoreId === undefined
+        ? undefined
+        : typeof payphoneStoreId === "string"
+          ? payphoneStoreId.trim().slice(0, 80) || null
+          : null;
+    if (payphoneCommissionPercent !== undefined) {
+      const pct = Number(payphoneCommissionPercent);
+      if (!Number.isFinite(pct) || pct < 0 || pct > 15) {
+        return res.status(400).json({ success: false, message: "La comisión de PayPhone debe estar entre 0 % y 15 %." });
       }
     }
     if (waiterCallWaitMin !== undefined && !(Number.isInteger(waiterCallWaitMin) && waiterCallWaitMin >= 0 && waiterCallWaitMin <= 30)) {
@@ -277,8 +302,35 @@ export async function updateRestaurant(req: Request, res: Response, next: NextFu
       return res.status(400).json({ success: false, message: pictureError });
     }
 
-    if (taxRate !== undefined && !(typeof taxRate === "number" && (TAX_RATES as readonly number[]).includes(taxRate))) {
-      return res.status(400).json({ success: false, message: "La tasa de IVA debe ser 0, 5, 12 o 15 %." });
+    if (taxRate !== undefined && !isValidTaxRate(taxRate)) {
+      return res.status(400).json({ success: false, message: "La tasa de IVA debe ser 0, 5, 8, 12 o 15 %." });
+    }
+
+    let nextTempTaxRate: number | null | undefined = undefined;
+    let nextTempTaxStartsAt: Date | null | undefined = undefined;
+    let nextTempTaxEndsAt: Date | null | undefined = undefined;
+    if (tempTaxRate !== undefined) {
+      if (tempTaxRate === null || tempTaxRate === "") {
+        nextTempTaxRate = null;
+        nextTempTaxStartsAt = null;
+        nextTempTaxEndsAt = null;
+      } else {
+        const parsedTempRate = Number(tempTaxRate);
+        if (!isValidTaxRate(parsedTempRate)) {
+          return res.status(400).json({ success: false, message: "El IVA temporal debe ser 0, 5, 8, 12 o 15 %." });
+        }
+        const start = parseEcuadorDateBoundary(tempTaxStartsAt, "start");
+        const end = parseEcuadorDateBoundary(tempTaxEndsAt, "end");
+        if (!start || !end) {
+          return res.status(400).json({ success: false, message: "Indica la fecha de inicio y fin del IVA temporal." });
+        }
+        if (end.getTime() < start.getTime()) {
+          return res.status(400).json({ success: false, message: "La fecha de fin del IVA temporal no puede ser anterior al inicio." });
+        }
+        nextTempTaxRate = parsedTempRate;
+        nextTempTaxStartsAt = start;
+        nextTempTaxEndsAt = end;
+      }
     }
 
     const parsedLat = (mapLatitude !== undefined && mapLatitude !== null && mapLatitude !== "") ? parseFloat(mapLatitude) : null;
@@ -336,6 +388,10 @@ export async function updateRestaurant(req: Request, res: Response, next: NextFu
         wifiPassword,
         qrOrderingEnabled,
         payphoneToken: newPayphoneToken ? encryptSecret(newPayphoneToken) : undefined,
+        payphoneEnabled,
+        payphoneStoreId: cleanPayphoneStoreId,
+        payphoneCommissionPercent: payphoneCommissionPercent !== undefined ? clampCommissionPercent(payphoneCommissionPercent) : undefined,
+        payphoneInvoiceFee,
         bankAccountsJson,
         coverImage,
         description,
@@ -352,6 +408,9 @@ export async function updateRestaurant(req: Request, res: Response, next: NextFu
         birthdayGift: giftText,
         promoText: typeof promoText === "string" ? (promoText.trim() || null) : undefined,
         taxRate,
+        tempTaxRate: nextTempTaxRate,
+        tempTaxStartsAt: nextTempTaxStartsAt,
+        tempTaxEndsAt: nextTempTaxEndsAt,
         waiterCallEnabled,
         waiterCallWaitMin,
         payBeforeEating,
@@ -370,6 +429,18 @@ export async function updateRestaurant(req: Request, res: Response, next: NextFu
         },
       },
     });
+
+    if (applyTaxToBranches === true && restaurant.parentId === null) {
+      await prisma.restaurant.updateMany({
+        where: { parentId: restaurant.id },
+        data: {
+          taxRate: restaurant.taxRate,
+          tempTaxRate: restaurant.tempTaxRate,
+          tempTaxStartsAt: restaurant.tempTaxStartsAt,
+          tempTaxEndsAt: restaurant.tempTaxEndsAt,
+        },
+      });
+    }
 
     // Notificaciones por cambio de estado del restaurante (Sección 4 y 5 del Plan)
     if (req.user?.role === "SUPER_ADMIN" && (req.body.status === "APPROVED" || req.body.status === "ACTIVE")) {
@@ -441,6 +512,10 @@ export async function getPublicRestaurantCatalog(req: Request, res: Response, ne
         payBeforeEating: true,
         reservationsEnabled: true,
         bankAccountsJson: true,
+        payphoneEnabled: true,
+        payphoneToken: true,
+        payphoneStoreId: true,
+        payphoneCommissionPercent: true,
         coverImage: true,
         description: true,
         mapLatitude: true,
@@ -513,7 +588,7 @@ export async function getPublicRestaurantCatalog(req: Request, res: Response, ne
     return res.status(200).json({
       success: true,
       restaurant: {
-        ...restaurant,
+        ...hideRestaurantSecrets(restaurant),
         wifiPassword: isAtTable ? restaurant.wifiPassword : null,
         ratingAverage: rating?.average ?? null,
         ratingCount: rating?.count ?? 0,
@@ -800,12 +875,16 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
       return res.status(400).json({ success: false, message: "Invalid delivery coordinates" });
     }
 
+    let restaurantPayGateway: ReturnType<typeof getRestaurantPayGateway> = null;
+    let cardWebBase: string | null = null;
     if (typeEnum !== OrderType.DINE_IN && method === "CARD") {
-      if (!simulatedPaymentsAllowed()) {
-        return res.status(400).json({ success: false, message: "El pago con tarjeta aún no está disponible." });
+      restaurantPayGateway = getRestaurantPayGateway(restaurant);
+      if (!restaurantPayGateway) {
+        return res.status(409).json({ success: false, message: "Este restaurante no tiene activo el pago con PayPhone en este momento." });
       }
-      if (!payphoneTransactionId) {
-        return res.status(400).json({ success: false, message: "Card transaction ID is required" });
+      cardWebBase = getWebBase(process.env, req.headers.origin);
+      if (!cardWebBase) {
+        return res.status(500).json({ success: false, message: "Falta configurar la dirección web del servidor para abrir PayPhone." });
       }
     }
 
@@ -833,10 +912,10 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
       // A restaurant that charges first keeps the table order waiting for the register
       initialStatus = restaurant.payBeforeEating ? OrderStatus.PENDING : OrderStatus.PREPARING;
     } else {
-      // Already paid: straight to the kitchen. Cash and transfer wait for the register
+      // Card payments wait for PayPhone server confirmation before entering kitchen.
       if (method === "CARD") {
-        initialStatus = OrderStatus.PREPARING;
-        finalPaymentStatus = "APPROVED";
+        initialStatus = OrderStatus.PENDING;
+        finalPaymentStatus = "PENDING";
       } else if (method === "CASH" && restaurant.autoAcceptCash) {
         // El local eligio aceptar solo los pedidos en efectivo: van directo a cocina y se cobran al entregar.
         // La transferencia sigue esperando, porque alguien tiene que revisar el comprobante
@@ -1136,9 +1215,10 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
           comments: orderNote,
           shippingCost: costEnvio,
           // A page left open since before 22 Dec 2026 asked to transfer the shipping too: that order keeps the old terms
-          shippingPaidToDriver: typeEnum === OrderType.DELIVERY && (method === "CASH" || req.body?.shippingToDriver === true),
+          shippingPaidToDriver: typeEnum === OrderType.DELIVERY && (method === "CASH" || method === "CARD" || req.body?.shippingToDriver === true),
           isPlusOrder: typeEnum === OrderType.DELIVERY && isPlusClient,
           total: roundMoney(calculatedTotal + costEnvio),
+          cardFeeAmount: 0,
           deliveryAddress: deliveryText?.address ?? null,
           deliveryObservation: deliveryText?.observation ?? null,
           deliveryPhone: typeEnum === OrderType.DELIVERY ? String(deliveryPhone).trim() : typeEnum === OrderType.TAKEOUT ? phoneText : null,
@@ -1150,7 +1230,7 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
           // Solo una transferencia en linea guarda su comprobante (ya validado arriba)
           paymentReceipt: typeEnum !== OrderType.DINE_IN && method === "TRANSFER" ? paymentReceipt : null,
           paymentStatus: finalPaymentStatus,
-          payphoneTransactionId: typeEnum !== OrderType.DINE_IN && method === "CARD" ? String(payphoneTransactionId).slice(0, 100) : null,
+          payphoneTransactionId: null,
           items: {
             create: orderItemsData,
           },
@@ -1173,9 +1253,51 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
         },
       });
 
-      ticketed = await syncKitchenTicket(tx, newOrder.id, { isNew: true });
+      ticketed = method === "CARD" ? false : await syncKitchenTicket(tx, newOrder.id, { isNew: true });
       return newOrder;
     });
+
+    // For PayPhone card orders, prepare the payment URL on the restaurant's own PayPhone account (exact food subtotal, no card surcharge)
+    if (!("appended" in order) && typeEnum !== OrderType.DINE_IN && method === "CARD" && restaurantPayGateway && cardWebBase) {
+      const foodSubtotal = roundMoney(order.total - order.shippingCost);
+      const chargeCents = Math.max(0, Math.round(foodSubtotal * 100));
+      try {
+        const intent = await startFoodOrderCardPayment(
+          restaurantPayGateway,
+          customerId as number,
+          {
+            orderId: order.id,
+            restaurantId: restaurant.id,
+            restaurantName: restaurant.name,
+            chargeCents,
+            cardFeeCents: 0,
+          },
+          cardWebBase
+        );
+        return res.status(201).json({
+          success: true,
+          message: "Abre PayPhone para completar tu pago.",
+          order,
+          payUrl: intent.payUrl,
+          payment: {
+            id: intent.clientTransactionId,
+            status: intent.status,
+            amount: chargeCents / 100,
+            cardFeeAmount: 0,
+          },
+        });
+      } catch (payErr) {
+        console.error("[PayPhone] Could not prepare restaurant order payment:", payErr instanceof Error ? payErr.message : payErr);
+        await prisma.order.updateMany({
+          where: { id: order.id, paymentStatus: "PENDING" },
+          data: { status: OrderStatus.CANCELLED, paymentStatus: "CANCELLED" },
+        });
+        return res.status(502).json({
+          success: false,
+          message: "PayPhone no responde en este momento. No se realizó ningún cobro. Intenta de nuevo o elige otro método de pago.",
+        });
+      }
+    }
 
     // Send real-time Socket notification to kitchen and cashiers
     const io = req.app.get("io");
@@ -1717,5 +1839,68 @@ export async function reviewRestaurant(req: Request, res: Response, next: NextFu
     });
   } catch (error) {
     next(error);
+  }
+}
+
+// Validates a restaurant's PayPhone token + Store ID before enabling card payments
+export async function testRestaurantPayphone(req: Request, res: Response, next: NextFunction) {
+  try {
+    const id = parseInt(req.params.id, 10);
+    if (isNaN(id)) return res.status(400).json({ success: false, message: "ID de restaurante no válido." });
+    if (req.user && req.user.role !== "SUPER_ADMIN" && !(await workingRestaurant(req.user, id))) {
+      return res.status(403).json({ success: false, message: "No puedes probar la cuenta de otro local." });
+    }
+
+    const restaurant = await prisma.restaurant.findUnique({
+      where: { id },
+      select: { id: true, name: true, payphoneToken: true, payphoneStoreId: true, taxRate: true },
+    });
+    if (!restaurant) return res.status(404).json({ success: false, message: "Restaurante no encontrado." });
+
+    const draftToken = typeof req.body?.payphoneToken === "string" ? req.body.payphoneToken.trim() : "";
+    const draftStoreId = typeof req.body?.payphoneStoreId === "string" ? req.body.payphoneStoreId.trim() : "";
+
+    let token = draftToken;
+    if (!token && restaurant.payphoneToken) {
+      try {
+        token = decryptSecret(restaurant.payphoneToken).trim();
+      } catch {
+        return res.status(400).json({ success: false, message: "El token guardado no se pudo leer. Escríbelo nuevamente." });
+      }
+    }
+    const storeId = draftStoreId || restaurant.payphoneStoreId?.trim() || "";
+
+    if (!token || !storeId) {
+      return res.status(400).json({ success: false, message: "Ingresa tanto el Token como el Store ID de PayPhone." });
+    }
+
+    if (token.toUpperCase() === "DEMO" && simulatedPaymentsAllowed() && process.env.NODE_ENV !== "production") {
+      return res.status(200).json({
+        success: true,
+        demo: true,
+        message: "Modo demostración activo. Las credenciales de prueba funcionan correctamente.",
+      });
+    }
+
+    const gateway = createPayphoneGateway({ token, storeId, taxRate: restaurant.taxRate ?? 15 });
+    const testTxId = `TEST-${restaurant.id}-${Date.now()}`;
+    await gateway.prepare({
+      clientTransactionId: testTxId,
+      amountCents: 100,
+      reference: `Prueba conexión ${restaurant.name}`,
+      returnUrl: "https://goeats.ec/pago/payphone",
+    });
+
+    return res.status(200).json({
+      success: true,
+      demo: false,
+      message: "Conexión exitosa con PayPhone. Tu local está listo para recibir pagos con tarjeta.",
+    });
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : "No se pudo conectar con PayPhone.";
+    return res.status(400).json({
+      success: false,
+      message: `PayPhone rechazó las credenciales: ${msg}`,
+    });
   }
 }

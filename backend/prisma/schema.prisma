@@ -76,6 +76,10 @@ model Restaurant {
   qrOrderingEnabled            Boolean          @default(true)
   isActive                     Boolean          @default(true)
   payphoneToken                String?          @db.Text
+  payphoneEnabled              Boolean          @default(false)
+  payphoneStoreId              String?          @db.VarChar(80)
+  payphoneCommissionPercent    Float            @default(5.75)
+  payphoneInvoiceFee           Boolean          @default(true)
   bankAccountsJson             String?          @db.Text
   coverImage                   String?          @db.Text
   description                  String?          @db.Text
@@ -91,7 +95,10 @@ model Restaurant {
   menuNotice                   String?          @db.VarChar(300) // Aviso de la carta: alergias
   menuExtras                   Boolean          @default(false) // En Menú se ven las listas, las cajas para armar, los combos y los horarios; vale en sus sucursales
   deliveryCommissionPercentage Float            @default(10.0) // % de comisión pactado con el local
-  taxRate                      Float            @default(15.0) // IVA que cobra el local; los precios del menú ya lo incluyen
+  taxRate                      Float            @default(15.0) // IVA habitual que cobra el local; los precios del menú ya lo incluyen
+  tempTaxRate                  Float?           // IVA temporal por feriado (ej. 8 % turístico); al vencer vuelve solo a taxRate
+  tempTaxStartsAt              DateTime?
+  tempTaxEndsAt                DateTime?
   waiterCallEnabled            Boolean          @default(true) // La mesa puede llamar al mesero desde el QR
   waiterCallWaitMin            Int              @default(10) // Minutos entre dos llamados desde la misma mesa
   payBeforeEating              Boolean          @default(false) // true: el pedido de mesa se paga en caja antes de cocinarse
@@ -543,6 +550,7 @@ model Order {
   paymentReceipt        String?            @db.Text
   paymentStatus         String             @default("PENDING")
   payphoneTransactionId String?
+  cardFeeAmount         Float              @default(0.0) // Comisión PayPhone pagada por el cliente
   tipAmount             Float              @default(0) // Solo historial: GoEats no maneja propinas desde el 22 dic
   shippingPaidToDriver  Boolean            @default(false) // El cliente paga el envio al motorizado; false en pedidos anteriores al 22 dic
   isPlusOrder           Boolean? // Si el cliente era Plus al pedir; vacio en pedidos anteriores al 22 dic
@@ -954,6 +962,8 @@ model PaymentIntent {
   attempts            Int       @default(0) // Veces que se pidió la confirmación
   checkedAt           DateTime? // Última vez que se pidió la confirmación
   saasOrderId         Int? // La compra que creó
+  orderId             Int? // Pedido de comida que creó (type = FOOD_ORDER)
+  cardFeeCents        Int       @default(0) // Comisión PayPhone incluida en amountCents
   createdAt           DateTime  @default(now())
   updatedAt           DateTime  @updatedAt
 
