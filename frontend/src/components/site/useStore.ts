@@ -21,11 +21,29 @@ export interface PromoDish {
   restaurant: { id: number; name: string; slug: string; openingHours: string | null };
 }
 
+export interface PublicPlanTier {
+  id: number;
+  code: string;
+  name: string;
+  description: string | null;
+  sortOrder: number;
+  isFree: boolean;
+  isActive: boolean;
+  monthlyPrice: number;
+  annualPrice: number;
+  branchMonthlyPrice: number;
+  branchAnnualPrice: number;
+  maxOrdersPerMonth: number | null;
+  maxInvoicesPerMonth: number | null;
+}
+
 export interface SiteTerms {
   plans: PlusPlan[];
   courier: CourierTerms;
   minPromoDishes: number;
   restaurantPlan: PlanOffer;
+  restaurantTiers?: PublicPlanTier[];
+  launchPromo?: { enabled: boolean; joinUntil: string | null; freeMonths: number; open: boolean };
 }
 
 const statusOf = (hours: string | null | undefined, now: number) => {
@@ -47,7 +65,8 @@ export type Listed = ReturnType<typeof withStatus>[number];
 const MAX_ASKED = 200; // Restaurants in one question, the limit of the server
 
 // Restaurants and promotions of the main page, only the ones that reach the person. They stay up to date by themselves
-export function useStore() {
+export function useStore(options: { enabled?: boolean } = {}) {
+  const enabled = options.enabled ?? true;
   const place = usePlace();
   const [everywhere, setEverywhere] = useState<{ list: PublicRestaurant[]; maxKm: number } | null>(null); // null while they load
   const [dishes, setDishes] = useState<PromoDish[] | null>(null); // null while they load
@@ -60,8 +79,9 @@ export function useStore() {
       .catch(() => setEverywhere((shown) => shown ?? { list: [], maxKm: 0 }));
   };
   useEffect(() => {
+    if (!enabled) return;
     load();
-  }, []);
+  }, [enabled]);
 
   const now = useNow(); // Opens and closes by itself at its hour
   const restaurants = useMemo(() => (everywhere ? onePerBrand(everywhere.list, place, everywhere.maxKm, now) : null), [everywhere, place, now]);
@@ -69,7 +89,7 @@ export function useStore() {
   const asked = !place ? "" : restaurants && restaurants.slice(0, MAX_ASKED).map((r) => r.id).join(",");
   const noneNear = !!place && asked === "";
   useEffect(() => {
-    if (asked === null) return;
+    if (!enabled || asked === null) return;
     let old = false;
     (noneNear ? Promise.resolve({ dishes: [] }) : apiRequest(`/site/promos${asked ? `?locales=${asked}` : ""}`))
       .then((res) => { if (!old) setDishes((res.dishes || []).map((dish: PromoDish) => ({ ...dish, image: dish.image && pictureUrl(dish.image) }))); })
@@ -77,8 +97,8 @@ export function useStore() {
     return () => {
       old = true;
     };
-  }, [asked, noneNear, round]);
-  useLive({ topics: ["restaurants-list"], watch: { name: "watch-list" }, waitMs: 1500 }, async () => {
+  }, [enabled, asked, noneNear, round]);
+  useLive({ topics: ["restaurants-list"], watch: { name: "watch-list" }, waitMs: 1500, enabled }, async () => {
     await load();
     setRound((n) => n + 1); // Same restaurants, maybe other dishes
   });

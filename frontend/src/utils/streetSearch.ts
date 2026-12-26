@@ -6,6 +6,7 @@ export interface Street {
   lng: number;
   label: string;
   isStreet?: boolean;
+  isPlace?: boolean;
 }
 interface Point {
   lat: number;
@@ -48,6 +49,7 @@ const photon = async (text: string, near: Point): Promise<Street[]> => {
       lat: geometry.coordinates[1],
       lng: geometry.coordinates[0],
       isStreet: p.osm_key === "highway",
+      isPlace: p.osm_key === "place" || p.osm_key === "boundary",
       label: join([p.name, p.street, p.district, p.city ?? p.county]),
     }));
 };
@@ -82,9 +84,18 @@ export async function searchStreets(query: string, near: Point): Promise<Street[
   if (!answered) throw new Error("No street service answered");
 
   const distance = (item: Street) => Math.hypot(item.lat - near.lat, item.lng - near.lng);
+  const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  const qNorm = norm(text);
+  const placeRank = (item: Street) => {
+    if (!item.isPlace) return 0;
+    const firstPart = norm(item.label.split(",")[0] ?? "");
+    if (firstPart === qNorm) return 2;
+    if (firstPart.startsWith(qNorm)) return 1;
+    return 0;
+  };
   const seen = new Set<string>();
   return found
-    .sort((a, b) => (crossing ? Number(!!b.isStreet) - Number(!!a.isStreet) : 0) || distance(a) - distance(b))
+    .sort((a, b) => (crossing ? Number(!!b.isStreet) - Number(!!a.isStreet) : placeRank(b) - placeRank(a)) || distance(a) - distance(b))
     .filter((item) => {
       // A long street comes in several pieces with the same name
       if (!item.label || seen.has(item.label)) return false;

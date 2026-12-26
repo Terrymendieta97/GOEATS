@@ -101,6 +101,7 @@ const PointOnMap: React.FC<{ start: Place | null; action: string; onDone: (chang
           lng={point?.lng ?? null}
           label="Aquí te entregamos"
           height="clamp(200px, 38dvh, 340px)"
+          brandCursor
           onSelect={(lat, lng, address = "") => setPoint({ lat, lng, address })}
         />
       </div>

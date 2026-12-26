@@ -18,6 +18,10 @@ interface Props {
   // Draws the way from the restaurant and how long it takes
   restaurant?: { name: string; lat: number | null; lng: number | null };
   height?: string;
+  /** Fills the parent container height (for large modal maps) */
+  fullHeight?: boolean;
+  /** Shows a floating GoEats logo pin following the mouse cursor over the map */
+  brandCursor?: boolean;
 }
 
 // Without any point the map opens on the whole country, never on one city
@@ -27,8 +31,9 @@ const EXACT_ZOOM = 14; // Farther than this a touch would mark a point blocks aw
 const ROUGH_METERS = 500; // A computer without GPS guesses from its internet connection, sometimes another city
 const COORDS_EPSILON = 0.000001;
 
-export const MapPicker: React.FC<Props> = ({ lat, lng, label, kind = "home", onSelect, restaurant, height = "320px" }) => {
+export const MapPicker: React.FC<Props> = ({ lat, lng, label, kind = "home", onSelect, restaurant, height = "320px", fullHeight = false, brandCursor = false }) => {
   const boxRef = useRef<HTMLDivElement>(null);
+  const cursorRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const markerRef = useRef<L.Marker | null>(null);
   const moveRef = useRef(0);
@@ -37,6 +42,8 @@ export const MapPicker: React.FC<Props> = ({ lat, lng, label, kind = "home", onS
   const [status, setStatus] = useState<{ text: string; bad?: boolean } | null>(null);
   const [locating, setLocating] = useState(false);
   const [trip, setTrip] = useState<{ km: number; minutes: number } | null>(null);
+  const [cursorOn, setCursorOn] = useState(false);
+  const [draggingMap, setDraggingMap] = useState(false);
 
   const chosen = lat !== null && lng !== null;
   const from = restaurant?.lat != null && restaurant.lng != null ? { lat: restaurant.lat, lng: restaurant.lng, name: restaurant.name } : null;
@@ -171,7 +178,7 @@ export const MapPicker: React.FC<Props> = ({ lat, lng, label, kind = "home", onS
   }, [lat, lng, fromLat, fromLng]);
 
   return (
-    <div className="mp">
+    <div className={`mp${fullHeight ? " is-full" : ""}`}>
       <div className="mp-search">
         <div className="mp-field">
           <Search size={18} aria-hidden="true" />
@@ -216,7 +223,41 @@ export const MapPicker: React.FC<Props> = ({ lat, lng, label, kind = "home", onS
           </ul>
         )}
       </div>
-      <div ref={boxRef} className="mp-view" style={{ height }} />
+      <div
+        className={`mp-stage${brandCursor && cursorOn && !draggingMap ? " has-brand-cursor" : ""}`}
+        onPointerMove={(e) => {
+          if (!brandCursor || e.pointerType !== "mouse") return;
+          const overControl = !!(e.target as HTMLElement | null)?.closest(".leaflet-control, .leaflet-marker-icon");
+          if (overControl) {
+            if (cursorOn) setCursorOn(false);
+            return;
+          }
+          const rect = e.currentTarget.getBoundingClientRect();
+          if (cursorRef.current) {
+            cursorRef.current.style.transform = `translate3d(${e.clientX - rect.left}px, ${e.clientY - rect.top}px, 0)`;
+          }
+          if (!cursorOn) setCursorOn(true);
+        }}
+        onPointerLeave={() => {
+          if (cursorOn) setCursorOn(false);
+          if (draggingMap) setDraggingMap(false);
+        }}
+        onPointerDown={(e) => {
+          if (brandCursor && e.pointerType === "mouse") setDraggingMap(true);
+        }}
+        onPointerUp={() => {
+          if (draggingMap) setDraggingMap(false);
+        }}
+      >
+        <div ref={boxRef} className="mp-view" style={fullHeight ? undefined : { height }} />
+        {brandCursor && (
+          <div ref={cursorRef} className={`mp-brand-cursor${cursorOn && !draggingMap ? " is-on" : ""}`} aria-hidden="true">
+            <span className="mp-brand-drop">
+              <img src="/brand/boca-crema.png" alt="" />
+            </span>
+          </div>
+        )}
+      </div>
       <p className={`mp-foot${status?.bad ? " is-bad" : ""}`} role="status">
         <span>{status?.text ?? (chosen ? "Para corregir, arrastra el punto o toca el mapa." : "Toca el mapa en la puerta de entrada.")}</span>
         {trip && chosen && <b>A {trip.km.toFixed(1)} km, unos {trip.minutes} min</b>}

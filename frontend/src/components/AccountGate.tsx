@@ -11,15 +11,12 @@ import { AdminModal } from "./admin/AdminModal";
 import { IdentityFields } from "./auth/IdentityFields";
 import "../styles/admin.css";
 
-const LATER_KEY = "goeats_identity_later";
 const QUIET = /^\/(login|recuperar|nueva-contrasena|r\/|qr\/|pago\/|privacidad|eliminar-cuenta|support)/;
-const longDate = (value: string) => new Date(value).toLocaleDateString("es-EC", { day: "numeric", month: "long" });
 
 export const AccountGate: React.FC = () => {
   const { user, updateUser, logout } = useAuth();
   const { pathname } = useLocation();
   const { status, reload } = useAccountStatus(user && SHOPPERS.includes(user.role) ? user.id : undefined);
-  const [later, setLater] = useState(() => sessionStorage.getItem(LATER_KEY));
   const [draft, setDraft] = useState(EMPTY_IDENTITY);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -53,13 +50,9 @@ export const AccountGate: React.FC = () => {
     );
   }
 
-  const { needed, blocked, dueAt, inReview } = status.identity;
-  if (!needed || inReview || QUIET.test(pathname) || (!blocked && later === String(user.id))) return null;
+  const { needed, blocked, inReview } = status.identity;
+  if (!needed || inReview || QUIET.test(pathname)) return null;
 
-  const postpone = () => {
-    sessionStorage.setItem(LATER_KEY, String(user.id));
-    setLater(String(user.id));
-  };
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     const problem = getIdentityError(draft);
@@ -83,15 +76,14 @@ export const AccountGate: React.FC = () => {
   return (
     <AdminModal
       title="Completa tu cuenta"
-      subtitle={blocked ? "Para seguir usando GoEats escribe tu cédula o pasaporte." : `Cada persona tiene una sola cuenta. Escribe tu cédula o pasaporte${dueAt ? ` hasta el ${longDate(dueAt)}` : ""}.`}
-      onClose={blocked ? undefined : postpone}
+      subtitle="Cada persona tiene una sola cuenta. Para seguir usando GoEats escribe tu cédula o pasaporte."
     >
       <form className="au-scope" onSubmit={save} noValidate data-testid="identity-form">
         {error && <p className="au-error" role="alert">{error}</p>}
         <IdentityFields value={draft} onChange={(value) => { setDraft(value); setError(""); }} />
         <p className="au-hint">Revísala bien: después solo GoEats la puede corregir.</p>
         <div className="adm-modal-foot">
-          <button type="button" className="adm-btn" disabled={saving} onClick={blocked ? logout : postpone}>{blocked ? "Cerrar sesión" : "Más tarde"}</button>
+          <button type="button" className="adm-btn" disabled={saving} onClick={logout}>Cerrar sesión</button>
           <button type="submit" className="adm-btn is-main" disabled={saving}>{saving ? "Guardando..." : "Guardar"}</button>
         </div>
       </form>

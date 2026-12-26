@@ -12,7 +12,17 @@
 .mp-results button { width: 100%; min-height: 44px; padding: 8px 10px; border: none; border-radius: var(--r-tag); background: none; color: inherit; font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
 .mp-results button:hover { background: var(--po-soft); }
 .mp-results p { margin: 0; padding: 12px 10px; font-size: 14px; color: var(--text-secondary); }
+.mp.is-full { display: flex; flex-direction: column; height: 100%; border: none; border-radius: 0; }
+.mp-stage { position: relative; z-index: 1; width: 100%; }
+.mp.is-full .mp-stage { flex: 1 1 auto; display: flex; min-height: 280px; }
 .mp-view { position: relative; z-index: 1; width: 100%; font-family: inherit; }
+.mp.is-full .mp-view { flex: 1 1 auto; height: 100%; }
+.mp-stage.has-brand-cursor .leaflet-container { cursor: none; }
+.mp-stage.has-brand-cursor .leaflet-control { cursor: pointer; }
+.mp-brand-cursor { position: absolute; top: 0; left: 0; z-index: 500; pointer-events: none; opacity: 0; transition: opacity 0.12s ease; will-change: transform; }
+.mp-brand-cursor.is-on { opacity: 1; }
+.mp-brand-drop { position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 42px; height: 42px; border: 2.5px solid #ffffff; border-radius: 50% 50% 50% 0; background: var(--brand-red); box-shadow: 0 8px 20px rgba(20, 18, 16, 0.34); transform: translate(-50%, -100%) rotate(-45deg); }
+.mp-brand-drop img { width: 26px; height: 26px; object-fit: contain; transform: rotate(45deg); }
 .mp-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; margin: 0; padding: 12px; font-size: 14px; line-height: 1.45; color: var(--text-secondary); }
 .mp-foot span { min-width: 0; overflow-wrap: anywhere; }
 .mp-foot b { color: var(--text-primary); }

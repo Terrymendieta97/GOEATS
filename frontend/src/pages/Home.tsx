@@ -7,10 +7,13 @@ import { Photo } from "../components/Photo";
 import { StorePhoto } from "../components/site/StorePhoto";
 import { SearchBox, SiteFooter, SiteHeader } from "../components/site/SiteChrome";
 import { NoneNearby, PlaceBar } from "../components/site/PlaceBar";
+import { LocationGate } from "../components/site/LocationGate";
 import { TrackDemo } from "../components/site/TrackDemo";
 import { foodNames, getFoods, matchesSearch, money, planMonths, safeImage, servedText } from "../components/site/storeRules";
 import { useStore, useTerms, type Listed, type PromoDish } from "../components/site/useStore";
 import { useAuth } from "../context/AuthContext";
+import { usePlace } from "../hooks/usePlace";
+import { needsLocationGate } from "../utils/locationGate";
 import { canShop } from "../utils/shopper";
 
 type Only = "all" | "open" | "promo";
@@ -85,7 +88,9 @@ const DishCard: React.FC<{ dish: PromoDish }> = ({ dish }) => {
 
 export const Home: React.FC = () => {
   const { user } = useAuth();
-  const { loading, dishesLoading, noneNear, listed, dishes, openNow } = useStore();
+  const place = usePlace();
+  const gated = needsLocationGate({ place, role: user?.role });
+  const { loading, dishesLoading, noneNear, listed, dishes, openNow } = useStore({ enabled: !gated });
   const terms = useTerms();
   const [params, setParams] = useSearchParams();
   const [only, setOnly] = useState<Only>("all");
@@ -116,6 +121,8 @@ export const Home: React.FC = () => {
   }, [dishes, listed]);
   const cheapest = terms?.plans.length ? Math.min(...terms.plans.map((p) => p.amount / planMonths(p.period))) : null;
   const isPlus = !!user?.isPlus;
+
+  if (gated) return <LocationGate />;
 
   return (
     <div className="st">

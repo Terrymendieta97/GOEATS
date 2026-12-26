@@ -12,6 +12,8 @@ import { servedText } from "../components/site/storeRules";
 import { useNow } from "../hooks/useNow";
 import { onePerBrand } from "../utils/nearby";
 import { NoneNearby, PlaceBar, PlaceButton } from "../components/site/PlaceBar";
+import { LocationGate } from "../components/site/LocationGate";
+import { needsLocationGate } from "../utils/locationGate";
 import {
   Heart,
   Search,
@@ -171,6 +173,7 @@ export const Aggregator: React.FC = () => {
   const navigate = useNavigate();
   const { isAuthenticated, user, logout } = useAuth();
   const place = usePlace();
+  const gated = needsLocationGate({ place, role: user?.role });
   const [everywhere, setEverywhere] = useState<{ list: AugmentedRestaurant[]; maxKm: number }>({ list: [], maxKm: 0 });
   // Only the ones that deliver at the place the person chose
   const now = useNow();
@@ -366,11 +369,12 @@ export const Aggregator: React.FC = () => {
       }
   };
   useEffect(() => {
+    if (gated) return;
     const timer = setTimeout(() => loadRestaurants(), 0);
     return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the page opens
-  }, []);
-  useLive({ topics: ["restaurants-list", "categories"], watch: { name: "watch-list" }, waitMs: 1500 }, () => loadRestaurants(true));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the page opens or leaves location gate
+  }, [gated]);
+  useLive({ topics: ["restaurants-list", "categories"], watch: { name: "watch-list" }, waitMs: 1500, enabled: !gated }, () => loadRestaurants(true));
 
   // Sync Food Preferences from user profile, localStorage, or setup query parameter
   useEffect(() => {
@@ -579,6 +583,8 @@ export const Aggregator: React.FC = () => {
   // Las secciones aparecen al bajar, como en la landing; se vuelven a buscar al cambiar la lista
   const bodyRef = useRef<HTMLDivElement>(null);
   useReveal(bodyRef, `${loading}-${filteredRestaurants.length}-${activeCategory}-${searchQuery}-${userPreferences.length}`);
+
+  if (gated) return <LocationGate />;
 
   return (
     <div className="rx-page" style={{ minHeight: "100vh" }}>
