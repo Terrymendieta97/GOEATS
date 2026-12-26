@@ -462,8 +462,10 @@ export const POS: React.FC = () => {
             setCart(formattedCart);
             setLoadedCartSig(cartSignature(formattedCart));
             loadedItemIdsRef.current = (order.items || []).map((i: any) => i.id);
-            if (order.tableId && diningAreas.length > 0) {
-              for (const area of diningAreas) {
+            if (order.tableId) {
+              // The register loses the link before the tables arrive: without them the bill stayed without its table
+              const areas: DiningArea[] = diningAreas.length > 0 ? diningAreas : (await apiRequest("/tables/dining-areas")).diningAreas || [];
+              for (const area of areas) {
                 const tbl = area.tables?.find((t: any) => t.id === order.tableId);
                 if (tbl) {
                   setSelectedTable(tbl);
@@ -472,7 +474,9 @@ export const POS: React.FC = () => {
               }
             }
             // Trigger checkout modal if parameter is passed
-            if (searchParams.get("checkout") === "true") {
+            // (not while the kitchen works on the table: the server refuses the charge at the last step)
+            const cooking = !usesTickets && order.type === "DINE_IN" && order.status === "PREPARING";
+            if (searchParams.get("checkout") === "true" && !cooking) {
               setShowCheckout(true);
             }
           }
