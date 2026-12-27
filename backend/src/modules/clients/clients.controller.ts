@@ -16,7 +16,7 @@ export async function getClients(req: Request, res: Response, next: NextFunction
         restaurantId,
         OR: search
           ? [
-              { name: { contains: search as string } },
+              { name: { contains: search as string, mode: "insensitive" } },
               { identification: { contains: search as string } },
             ]
           : undefined,

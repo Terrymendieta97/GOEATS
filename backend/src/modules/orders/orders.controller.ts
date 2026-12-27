@@ -250,7 +250,7 @@ export async function getOrders(req: Request, res: Response, next: NextFunction)
             ? (status as OrderStatus)
             : undefined,
       type: type ? (type as OrderType) : undefined,
-      ...(search ? { OR: [{ customerName: { contains: search } }, ...(orderNumber ? [{ id: orderNumber }, { splitFromId: orderNumber }] : [])] } : {}),
+      ...(search ? { OR: [{ customerName: { contains: search, mode: "insensitive" } }, ...(orderNumber ? [{ id: orderNumber }, { splitFromId: orderNumber }] : [])] } : {}),
     };
     const query = {
       // The receipt is a heavy picture: the screen asks for it when it opens the order

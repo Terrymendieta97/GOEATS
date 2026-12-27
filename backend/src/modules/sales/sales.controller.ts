@@ -454,7 +454,7 @@ export async function getSalesHistory(req: Request, res: Response, next: NextFun
         ...(isNaN(before) ? {} : { id: { lt: before } }),
         ...(req.query.unfinished === "1" ? { invoice: { is: { estado: { not: "AUTORIZADA" } } } } : {}),
         ...(search
-          ? { OR: [{ client: { name: { contains: search } } }, { client: { identification: { startsWith: search } } }, ...(orderNumber ? [{ orderId: orderNumber }, { order: { splitFromId: orderNumber } }] : [])] }
+          ? { OR: [{ client: { name: { contains: search, mode: "insensitive" } } }, { client: { identification: { startsWith: search } } }, ...(orderNumber ? [{ orderId: orderNumber }, { order: { splitFromId: orderNumber } }] : [])] }
           : {}),
       },
       select: {

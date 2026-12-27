@@ -105,6 +105,10 @@ export async function updateItemStatus(req: Request, res: Response, next: NextFu
     }
 
     const updatedItem = await prisma.$transaction(async (tx) => {
+      // Two dishes of the same order finished at the same instant take turns: without this neither saw the other one ready
+      // and the order stayed in the kitchen
+      await tx.$queryRaw`SELECT "id" FROM "Order" WHERE "id" = ${orderItem.orderId} FOR UPDATE`;
+
       // 1. Update item status
       // The first person who starts or finishes the dish is who prepared it
       const takesDish = status === OrderItemStatus.PREPARING || status === OrderItemStatus.READY;

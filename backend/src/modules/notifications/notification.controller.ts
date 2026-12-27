@@ -24,8 +24,8 @@ export async function getEmailLogs(req: Request, res: Response, next: NextFuncti
     }
     if (search) {
       where.OR = [
-        { recipientEmail: { contains: String(search) } },
-        { subject: { contains: String(search) } },
+        { recipientEmail: { contains: String(search), mode: "insensitive" } },
+        { subject: { contains: String(search), mode: "insensitive" } },
         { eventId: { contains: String(search) } },
       ];
     }
