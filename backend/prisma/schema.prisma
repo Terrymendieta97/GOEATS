@@ -157,8 +157,11 @@ model Restaurant {
   printers        Printer[]
   categories      SaaSCategory[]    @relation("RestaurantToSaaSCategory")
   subcategories   SaaSSubcategory[] @relation("RestaurantToSaaSSubcategory")
-  ratings         OrderRating[]
-  reservations    Reservation[]
+  ratings              OrderRating[]
+  reservations         Reservation[]
+  coupons              Coupon[]
+  couponParticipations CouponParticipation[]
+  couponRedemptions    CouponRedemption[]
 
   issuerId Int?    @unique
   issuer   Issuer? @relation(fields: [issuerId], references: [id])
@@ -568,6 +571,11 @@ model Order {
   providerPayAmount         Float? // Monto que el repartidor paga al restaurante (subtotal platos - comisión)
   driverEarnings            Float? // Ganancia neta total para el motorizado (flete + incentivo)
   appCommissionFromProvider Float? // Comisión retenida por GoEats al restaurante
+
+  // Cupón aplicado (solo sobre platos sin promoción; nunca descuenta el envío del motorizado)
+  couponId       Int?
+  couponCode     String? @db.VarChar(40)
+  couponDiscount Float   @default(0)
 
   restaurantId       Int
   restaurant         Restaurant          @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
@@ -1204,4 +1212,78 @@ model OrderPushState {
   updatedAt DateTime @updatedAt
 
   @@index([updatedAt])
+}
+
+// Cupones y Campañas (Restaurantes y SuperAdmin)
+// Aplica únicamente a productos que NO estén en promoción; canjeable en Online y POS.
+model Coupon {
+  id               Int      @id @default(autoincrement())
+  code             String   @unique @db.VarChar(40)
+  title            String   @db.VarChar(100)
+  description      String?  @db.VarChar(240)
+  ownerType        String   @default("RESTAURANT") @db.VarChar(20) // RESTAURANT | PLATFORM
+  restaurantId     Int?
+  restaurant       Restaurant? @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  applyAllBranches Boolean  @default(false)
+  discountType     String   @default("PERCENT") @db.VarChar(12) // PERCENT | FIXED
+  discountValue    Float
+  maxDiscount      Float?
+  minOrderAmount   Float    @default(0)
+  isPublic         Boolean  @default(true) // true = visible en vitrina y 1 toque; false = secreto/enlace
+  firstOrderOnly   Boolean  @default(false)
+  city             String?  @db.VarChar(60)
+  startsAt         DateTime?
+  endsAt           DateTime?
+  validDays        String?  @db.VarChar(20) // Ej. "1,2,3,4" (0=Dom..6=Sab)
+  validFromHour    Int?     // 0-23 hora Ecuador
+  validToHour      Int?     // 0-23 hora Ecuador
+  maxUses          Int?
+  maxUsesPerUser   Int      @default(1)
+  usedCount        Int      @default(0)
+  isActive         Boolean  @default(true)
+  templateKey      String?  @db.VarChar(32)
+  createdById      Int?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  participations CouponParticipation[]
+  redemptions    CouponRedemption[]
+
+  @@index([ownerType, isActive])
+  @@index([restaurantId, isActive])
+}
+
+// Adhesión voluntaria de un restaurante a una campaña de SuperAdmin (sube visibilidad en Recomendados)
+model CouponParticipation {
+  id           Int        @id @default(autoincrement())
+  couponId     Int
+  coupon       Coupon     @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  restaurantId Int
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  acceptedById Int?
+  acceptedAt   DateTime   @default(now())
+
+  @@unique([couponId, restaurantId])
+  @@index([restaurantId])
+}
+
+// Registro de canjes para límites por cliente y métricas reales de ROI por cupón
+model CouponRedemption {
+  id             Int        @id @default(autoincrement())
+  couponId       Int
+  coupon         Coupon     @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  restaurantId   Int
+  restaurant     Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  orderId        Int?
+  saleId         Int?
+  userId         Int?
+  customerKey    String?    @db.VarChar(80)
+  discountAmount Float
+  orderSubtotal  Float
+  channel        String     @default("ONLINE") @db.VarChar(12) // ONLINE | POS
+  createdAt      DateTime   @default(now())
+
+  @@index([couponId, userId])
+  @@index([couponId, customerKey])
+  @@index([restaurantId, createdAt])
 }

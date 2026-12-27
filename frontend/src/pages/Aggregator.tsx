@@ -66,6 +66,9 @@ interface PublicRestaurant {
   samePriceAsLocal: boolean;
   promoText: string | null;
   ordersThisWeek: number;
+  campaignCount?: number;
+  visibilityBoost?: number;
+  publicCoupons?: Array<{ code: string; title: string; badge: string; ownerType: string }>;
   mapLatitude?: number | null;
   mapLongitude?: number | null;
   openingHours?: string | null;
@@ -494,11 +497,15 @@ export const Aggregator: React.FC = () => {
   const offerRestaurants = filteredRestaurants.filter(r => r.promoText !== null);
   const samePriceRestaurants = filteredRestaurants.filter((restaurant) => restaurant.samePriceAsLocal);
 
-  // Smart Recommendations based on culinary preferences
-  const recommendedRestaurants = restaurants.filter(rest => {
-    if (userPreferences.length === 0) return false;
-    return userPreferences.some(prefId => matchesCategory(rest, prefId));
-  });
+  // Smart Recommendations: restaurants participating in GoEats campaigns rise to Recomendados,
+  // prioritized alongside the customer's culinary preferences.
+  const recommendedRestaurants = [...restaurants]
+    .filter((rest) => {
+      const matchesPref = userPreferences.length > 0 && userPreferences.some((prefId) => matchesCategory(rest, prefId));
+      const boosted = (rest.visibilityBoost ?? 0) > 0;
+      return matchesPref || boosted;
+    })
+    .sort((a, b) => (b.visibilityBoost ?? 0) - (a.visibilityBoost ?? 0) || b.ordersThisWeek - a.ordersThisWeek);
 
   const FALLBACK_COVER = "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=800&auto=format&fit=crop&q=80";
 
@@ -524,7 +531,8 @@ export const Aggregator: React.FC = () => {
     // The brand is the favorite, whichever place serves today
     const favId = rest.brandId ?? rest.id;
     const isFav = favorites.includes(favId);
-    const badge = opts.badge ?? rest.promoText;
+    const couponBadge = rest.publicCoupons && rest.publicCoupons.length > 0 ? `Cupón ${rest.publicCoupons[0].badge}` : null;
+    const badge = opts.badge ?? couponBadge ?? rest.promoText;
     return (
       <Link to={`/r/${rest.slug}`} key={`${opts.keyPrefix}-${rest.id}`} className="gx-card">
         <div className="gx-media">

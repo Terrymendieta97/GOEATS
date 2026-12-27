@@ -57,6 +57,14 @@ const SHARED_SETTINGS_STEPS: TourStep[] = [
     tip: "Si eres local central con sucursales, marca «Aplicar esta configuración de IVA también a todas mis sucursales» y guarda.",
   },
   {
+    id: "rs-coupons",
+    title: "8. Cupones y campañas de GoEats",
+    body: "Crea cupones propios (Públicos para aplicar en 1 toque o Secretos con enlace mágico para WhatsApp) o acepta campañas de GoEats para subir posiciones en Recomendados. Solo aplican a platos que no estén en promoción.",
+    route: "/settings?tab=cupones",
+    target: "settings-cupones",
+    tip: "Mientras más campañas activas de GoEats aceptes, más arriba aparece tu local en Recomendados.",
+  },
+  {
     id: "rs-tables",
     title: "8. Mesas y códigos QR",
     body: "Crea tus salones (ej. Salón principal, Terraza), agrega el número de cada mesa y descarga o imprime el código QR para pegarlo en cada mesa.",

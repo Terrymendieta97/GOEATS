@@ -2,7 +2,7 @@
 
 > **Documento Vivo** — Este archivo se actualiza con cada mejora del sistema para mantener el contexto completo.
 > 
-> **Última actualización:** 2026-12-25
+> **Última actualización:** 2026-12-27
 > **Para revisar el sistema:** [REVISION_DEL_EQUIPO.md](REVISION_DEL_EQUIPO.md). **Para publicarlo:** [PASO_A_PRODUCCION.md](PASO_A_PRODUCCION.md)
 >
 > Las secciones del sistema PHP describen el sistema anterior, solo como referencia. Lo más nuevo está al final, por tema y con su fecha.
@@ -2637,3 +2637,34 @@ Para soportar operación a escala nacional con mayor estabilidad y concurrencia,
 ### 7. Servicio de Correos unificado, PayPhone de plataforma y plantillas GoEats en SuperAdmin
 - Migración `20261226193803_add_platform_email_payphone_config` (campos cifrados de correo y PayPhone en `PlatformSetting`).
 - **SuperAdmin → Correos** (`EmailNotificationsTab.tsx`): configuración cifrada de **SMTP estándar / Gmail App Password / Resend API Key** (unificada para correos transaccionales y Facturas Electrónicas SRI PDF/XML), configuración y prueba de **PayPhone de la plataforma GoEats** (Plus y Planes), y **galería con vista previa HTML en vivo** de las **21 plantillas oficiales GoEats** (fondo blanco limpio, cabecera **GoEats**, CTA rojo `#d92d20`) para Clientes, Restaurantes y Motorizados con envío de prueba por plantilla. Pruebas en `backend/tests/unit/emailTemplates.test.ts`.
+
+---
+
+## Actualizaciones de reparto, rendimiento y Cupones/Campañas (27/12/2026)
+
+### 8. Pedidos en mi ruta para Motorizados (100% opcional y seguro para moto)
+- Migración `20261227130557_add_driver_route_orders` (`User.acceptRouteOrders`, por defecto `false`).
+- **Motor de coincidencia (`backend/src/modules/delivery/routeMatch.ts`):** evalúa pedidos disponibles frente a las entregas activas del motorizado y sugiere (máximo 2) únicamente pedidos compatibles: mismo local + destino ≤ 1.5 km, local cercano ≤ 1.0 km + destino ≤ 1.5 km, mismo local sin retirar + destino ≤ 2.5 km, o destino muy cercano ≤ 0.8 km + local ≤ 1.5 km. Respeta automáticamente el límite máximo de 4 pedidos simultáneos.
+- **API:** `PUT /api/delivery/route-preference` y `routeSuggestions` dentro de `GET /api/delivery/available`.
+- **Interfaz para moto (`DeliveryDashboard.tsx`, `RouteSuggestionCard.tsx`):** interruptor grande de 1 toque **Pedidos en mi ruta (ON/OFF)** y tarjeta de lectura en 3 segundos directamente dentro de la pestaña **En curso** con ganancia destacada `+$X.XX` y botones grandes de 48 px (**Ahora no** / **Sumar pedido**). Incluido en el tutorial guiado del motorizado. Pruebas en `backend/tests/unit/routeMatch.test.ts`.
+
+### 9. Pulido de rendimiento Frontend (Code-splitting + ErrorBoundary)
+- **Code-splitting por ruta (`App.tsx`):** las 29 páginas se cargan bajo demanda con `React.lazy` + `Suspense`, reduciendo el paquete JS inicial en un **78%** (de 1.85 MB a ~412 kB, 131 kB gzip) y eliminando warnings de Vite.
+- **Rescate global (`ErrorBoundary.tsx`):** captura errores inesperados de renderizado mostrando una pantalla limpia con la línea gráfica GoEats y botones **Recargar página** / **Ir al inicio**.
+
+### 10. Sistema de Cupones y Campañas (Restaurantes + SuperAdmin con Boost en Recomendados)
+- Migración `20261227134556_add_coupons_and_campaigns` (modelos `Coupon`, `CouponParticipation`, `CouponRedemption` + `Order.couponId`, `Order.couponCode`, `Order.couponDiscount`).
+- **Reglas estrictas (`backend/src/modules/coupons/couponCalc.ts`):**
+  - Aplica **únicamente a productos que NO estén en promoción** (`!isPromoComplete` ni regalos); en carritos mixtos descuenta solo sobre los platos normales y nunca reduce el costo de envío del motorizado.
+  - Respeta vigencia, días y horas valle en zona horaria Ecuador (`America/Guayaquil`), tope máximo (`maxDiscount`), pedido mínimo elegible, primera compra, límite global atómico (`maxUses`) y límite por cliente (`maxUsesPerUser`).
+  - **Facturación SRI y PayPhone al centavo:** `closeOrder.ts` reconcilia `Order.couponDiscount` con `Sale.discount` para que el XML de la factura SRI y el cobro PayPhone coincidan exactamente con lo pagado.
+- **Campañas de SuperAdmin con adhesión voluntaria y Boost de visibilidad:**
+  - SuperAdmin crea campañas globales, por ciudad o primer pedido desde **Administración → Cupones** (`AdminCouponsTab.tsx`).
+  - Cada restaurante decide si acepta participar desde **Ajustes → Cupones** (`CouponsTab.tsx`). Cada campaña activa aceptada suma `+25 pts` de `visibilityBoost` (más puntos por cupones públicos propios), elevando al local en el listado principal y en la sección **Recomendados** (`Aggregator.tsx`).
+- **Marketing directo para restaurantes (`CouponsTab.tsx`):**
+  - **4 plantillas en 1 clic** (*Primera compra*, *Horas flojas*, *Ticket alto*, *Redes / Influencer*), visibilidad **Pública** (etiqueta en vitrina + botón de 1 toque en el carrito) o **Secreta** (código o enlace mágico `/r/<slug>?cupon=CODIGO` que auto-aplica el cupón), botón **Compartir en WhatsApp** y métricas reales en vivo (usos, ventas generadas y descuento otorgado).
+- **Canje en todos los canales:**
+  - **Online (`PublicCatalog.tsx`):** lectura automática de `?cupon=CODIGO`, píldoras de 1 toque para cupones públicos y campo para códigos secretos.
+  - **POS (`CheckoutDialog.tsx`, `sales.controller.ts`):** botón **Aplicar cupón** en caja validado contra el backend antes de cobrar y facturar.
+- **API:** `/api/coupons/public/:restaurantId`, `/api/coupons/validate`, `/api/coupons/mine`, `/api/coupons`, `/api/coupons/campaigns`, `/api/coupons/campaigns/:id/participate`, `/api/coupons/admin`.
+- **Pruebas:** `backend/tests/unit/couponCalc.test.ts` (6 pruebas unitarias).

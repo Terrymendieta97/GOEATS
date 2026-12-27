@@ -2,6 +2,7 @@ import { RestaurantPlansPanel } from "../components/admin/RestaurantPlansPanel";
 import { PaymentsQueuePanel } from "../components/admin/PaymentsQueuePanel";
 import type { PaymentTypeFilter } from "../utils/paymentsQueue";
 import { PromotionsPanel } from "../components/admin/PromotionsPanel";
+import { AdminCouponsTab } from "../components/admin/AdminCouponsTab";
 import { PushPanel } from "../components/admin/PushPanel";
 import { appAlert, appConfirm, appPrompt } from "../components/AppDialogs";
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -54,7 +55,7 @@ interface Restaurant {
 
 type AdminTab =
   | "home" | "deliveries" | "restaurants" | "approvals" | "wallet" | "saas_orders" | "saas_customers"
-  | "delivery" | "saas_plans" | "saas_categories" | "promotions" | "restaurant_plans" | "emails" | "push";
+  | "delivery" | "saas_plans" | "saas_categories" | "promotions" | "coupons" | "restaurant_plans" | "emails" | "push";
 
 // Title and one line of help for each section
 const SECTIONS: Record<AdminTab, [string, string]> = {
@@ -69,6 +70,7 @@ const SECTIONS: Record<AdminTab, [string, string]> = {
   saas_plans: ["Planes y recargas", "Lo que pueden comprar los clientes y los motorizados."],
   restaurant_plans: ["Suscripciones", "Cuánto pagan los restaurantes, la etapa gratis y quién está al día."],
   promotions: ["Promociones", "Cada local ofrece platos en promoción para todos, con mejor precio para clientes Plus."],
+  coupons: ["Cupones y campañas", "Crea campañas globales o por ciudad. Los locales que acepten participar suben en Recomendados."],
   saas_categories: ["Categorías", "Los tipos de comida con los que se buscan los restaurantes."],
   emails: ["Correos", "Los correos que envía GoEats y cómo está la conexión."],
   push: ["Avisos", "Si los avisos al teléfono están saliendo y cuántos aparatos los reciben."],
@@ -1372,6 +1374,7 @@ export const SuperAdmin: React.FC = () => {
       )}
 
       {activeTab === "promotions" && <PromotionsPanel />}
+      {activeTab === "coupons" && <AdminCouponsTab />}
       {activeTab === "restaurant_plans" && (
         <RestaurantPlansPanel onOpenRestaurantPayment={(id) => openPayments("RESTAURANT_PLAN", id)} />
       )}

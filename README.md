@@ -6,9 +6,10 @@ GoEats es una plataforma web completa de gestión para restaurantes y pedidos de
 
 ## 🛠️ Tecnologías Utilizadas
 
-- **Frontend:** React 19, TypeScript, Vite 8, React Router 7, Lucide Icons, Leaflet (mapas con el estilo de GoEats), Recharts (Reportes gráficos).
+- **Frontend:** React 19, TypeScript, Vite 8 (con code-splitting por ruta `React.lazy` y `ErrorBoundary` global), React Router 7, Lucide Icons, Leaflet (mapas con el estilo de GoEats), Recharts (Reportes gráficos).
 - **Backend:** Node.js, Express, TypeScript, Prisma ORM, Socket.io (WebSockets en tiempo real).
 - **Base de Datos:** PostgreSQL 16/18 (con Prisma ORM, transacciones seguras y bloqueo por fila `FOR UPDATE`).
+- **Módulos destacados:** Facturación electrónica SRI (con modo *Solo pedidos* e IVA temporal 8% por feriados), PayPhone propio por restaurante sin recargo, planes por volumen con campaña 1 año gratis, **Pedidos en mi ruta** (opcional para motorizados), **Cupones y Campañas** (Restaurantes + SuperAdmin con boost de visibilidad en Recomendados y canje en Online y POS), y tutoriales guiados interactivos para los 7 roles.
 - **Servicios Cloud Integrados:** Correo unificado configurable en SuperAdmin (SMTP estándar, Gmail App Password o Resend API Key, para notificaciones y facturas SRI), PayPhone Business (plataforma GoEats y cuenta propia por restaurante sin recargos), mapas de código abierto: OpenFreeMap, OpenStreetMap, Photon y OSRM.
 
 ---
