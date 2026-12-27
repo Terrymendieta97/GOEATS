@@ -183,7 +183,7 @@ async function finish(io: Server | undefined, intent: PaymentIntent, status: "PA
         return tx.order.findUnique({
           where: { id: intent.orderId as number },
           include: {
-            items: { include: { variant: { include: { menuItem: true } } } },
+            items: { orderBy: { id: "asc" }, include: { variant: { include: { menuItem: true } } } },
             customer: { select: { id: true, name: true, role: true, isPlus: true } },
           },
         });

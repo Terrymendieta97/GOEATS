@@ -118,6 +118,7 @@ export async function getAvailableOrders(req: Request, res: Response, next: Next
         },
         customer: { select: { isPlus: true } },
         items: {
+          orderBy: { id: "asc" },
           include: {
             variant: {
               include: {
@@ -598,6 +599,7 @@ export async function getDriverActiveOrders(req: Request, res: Response, next: N
         },
         customer: { select: { isPlus: true } },
         items: {
+          orderBy: { id: "asc" },
           include: {
             variant: {
               include: {

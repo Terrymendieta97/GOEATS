@@ -388,6 +388,7 @@ export async function getSaleById(req: Request, res: Response, next: NextFunctio
         order: {
           include: {
             items: {
+              orderBy: { id: "asc" },
               include: {
                 variant: {
                   include: { menuItem: true },

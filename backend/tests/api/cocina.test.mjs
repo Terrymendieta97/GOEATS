@@ -49,3 +49,16 @@ test("un plato listo y otro que vuelve a cocina a la vez: el pedido no queda lis
   assert.equal(after.status, "PREPARING");
   await cancel(order.id);
 });
+
+test("los platos conservan su lugar aunque la cocina los termine en otro orden", opts, async () => {
+  const order = await place(4);
+  const ids = order.items.map((i) => i.id).sort((a, b) => a - b);
+  const same = (items, where) => assert.deepEqual(items.map((i) => i.id), ids, where);
+  for (const position of [0, 2, 1]) {
+    ok(await mark({ id: ids[position] }, "READY"));
+    same((await read(order.id)).items, "pedido");
+    same(ok(await mine("GET", "/orders")).orders.find((o) => o.id === order.id).items, "lista de pedidos");
+    same(ok(await mine("GET", "/kitchen/pending")).items.filter((i) => i.orderId === order.id), "pantalla de cocina");
+  }
+  await cancel(order.id);
+});

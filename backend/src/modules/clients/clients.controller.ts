@@ -151,6 +151,7 @@ export async function getPlatformCustomers(req: Request, res: Response, next: Ne
             status: true,
             createdAt: true,
             items: {
+              orderBy: { id: "asc" },
               select: {
                 id: true,
                 quantity: true,
@@ -193,6 +194,7 @@ export async function getPlatformCustomers(req: Request, res: Response, next: Ne
                 status: true,
                 createdAt: true,
                 items: {
+                  orderBy: { id: "asc" },
                   select: {
                     id: true,
                     quantity: true,

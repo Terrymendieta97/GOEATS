@@ -185,6 +185,7 @@ export async function createOrder(req: Request, res: Response, next: NextFunctio
         },
         include: {
           items: {
+            orderBy: { id: "asc" },
             include: {
               variant: {
                 include: { menuItem: true },
@@ -257,6 +258,7 @@ export async function getOrders(req: Request, res: Response, next: NextFunction)
       omit: { paymentReceipt: true },
       include: {
         items: {
+          orderBy: { id: "asc" },
           include: {
             variant: {
               include: { menuItem: true },
@@ -351,6 +353,7 @@ export async function getOrderById(req: Request, res: Response, next: NextFuncti
       where: { id, restaurantId },
       include: {
         items: {
+          orderBy: { id: "asc" },
           include: {
             variant: {
               include: { menuItem: true },
@@ -481,6 +484,7 @@ export async function updateOrderStatus(req: Request, res: Response, next: NextF
         where: { id },
         include: {
           items: {
+            orderBy: { id: "asc" },
             include: {
               variant: {
                 include: { menuItem: true },
@@ -570,7 +574,7 @@ export async function changeTable(req: Request, res: Response, next: NextFunctio
 
     const updatedOrder = await prisma.order.findUnique({
       where: { id },
-      include: { table: tableWithGroup, items: true },
+      include: { table: tableWithGroup, items: { orderBy: { id: "asc" } } },
     });
 
     const io = req.app.get("io");
@@ -691,7 +695,7 @@ export async function attendOrder(req: Request, res: Response, next: NextFunctio
     const order = await prisma.order.findUnique({
       where: { id },
       include: {
-        items: { include: { variant: { include: { menuItem: true } }, preparedBy: { select: { id: true, name: true } } } },
+        items: { orderBy: { id: "asc" }, include: { variant: { include: { menuItem: true } }, preparedBy: { select: { id: true, name: true } } } },
         table: tableWithGroup,
         mozo: { select: { id: true, name: true, role: true } },
       },
@@ -915,6 +919,7 @@ export async function updateOrder(req: Request, res: Response, next: NextFunctio
         },
         include: {
           items: {
+            orderBy: { id: "asc" },
             include: {
               variant: {
                 include: { menuItem: true },

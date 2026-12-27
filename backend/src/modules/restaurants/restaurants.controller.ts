@@ -1017,7 +1017,7 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
             items: { create: newItems },
           },
           include: {
-            items: { include: { variant: { include: { menuItem: true } } } },
+            items: { orderBy: { id: "asc" }, include: { variant: { include: { menuItem: true } } } },
             table: tableWithGroup,
             customer: { select: { id: true, name: true, role: true, isPlus: true } },
           },
@@ -1182,7 +1182,7 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
                 items: { create: orderItemsData },
               },
               include: {
-                items: { include: { variant: { include: { menuItem: true } } } },
+                items: { orderBy: { id: "asc" }, include: { variant: { include: { menuItem: true } } } },
                 table: tableWithGroup,
                 mozo: { select: { id: true, name: true, role: true } },
                 customer: { select: { id: true, name: true, role: true, isPlus: true } },
@@ -1237,6 +1237,7 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
         },
         include: {
           items: {
+            orderBy: { id: "asc" },
             include: {
               variant: {
                 include: { menuItem: true },

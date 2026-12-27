@@ -66,7 +66,8 @@ export async function getPendingKitchenItems(req: Request, res: Response, next: 
           },
         },
       },
-      orderBy: { createdAt: "asc" },
+      // The dishes of an order share the same time: the id keeps them in place
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     });
 
     return res.status(200).json({ success: true, items: orderItems, staleOrders, kitchenWindowHours: KITCHEN_WINDOW_H });
@@ -162,6 +163,7 @@ export async function updateItemStatus(req: Request, res: Response, next: NextFu
       where: { id: orderItem.orderId },
       include: {
         items: {
+          orderBy: { id: "asc" },
           include: {
             variant: {
               include: { menuItem: true },
@@ -283,7 +285,7 @@ export async function markOrderServed(req: Request, res: Response, next: NextFun
     const freshOrder = await prisma.order.findUnique({
       where: { id: orderId },
       include: {
-        items: { include: { variant: { include: { menuItem: true } } } },
+        items: { orderBy: { id: "asc" }, include: { variant: { include: { menuItem: true } } } },
         table: tableWithGroup,
       },
     });
@@ -313,6 +315,7 @@ export async function callWaiter(req: Request, res: Response, next: NextFunction
       include: {
         table: tableWithGroup,
         items: {
+          orderBy: { id: "asc" },
           include: {
             variant: { include: { menuItem: true } },
           },

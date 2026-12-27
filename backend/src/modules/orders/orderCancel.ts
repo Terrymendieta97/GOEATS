@@ -99,7 +99,7 @@ export async function cancelOrderAndNotify(
       omit: { paymentReceipt: true },
       include: {
         table: tableWithGroup,
-        items: { include: { variant: { include: { menuItem: true } } } },
+        items: { orderBy: { id: "asc" }, include: { variant: { include: { menuItem: true } } } },
         customer: { select: { id: true, name: true, email: true } },
       },
     });
