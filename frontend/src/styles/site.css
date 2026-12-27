@@ -319,6 +319,7 @@
   .st-features { columns: 1; }
   .st-table { font-size: 16px; }
   .st-table :is(th, td) { padding: 14px 8px; }
+  .st-table :is(thead th, td) { white-space: normal; }
   .st-table strong { font-size: 18px; }
   .st-footer-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .st-footer-brand { grid-column: 1 / -1; }
