@@ -5,13 +5,13 @@ import { PAYMENT_LABEL, type PaymentMethod } from "../../utils/checkoutSteps";
 
 interface BankAccount {
   id: number | string;
-  bank: string;
+  bankName: string;
   accountType: string;
   accountNumber: string;
   ownerName: string;
-  ownerDoc: string;
+  ownerId: string;
   ownerEmail?: string;
-  qrImage?: string;
+  qrCodeImage?: string;
 }
 
 interface Props {
@@ -88,19 +88,19 @@ export const PaymentPicker: React.FC<Props> = (p) => {
               <label htmlFor="ck-account">Cuenta del restaurante</label>
               <select id="ck-account" className="input-field" value={p.accountId} onChange={(e) => p.onAccount(e.target.value)}>
                 {p.accounts.map((a) => (
-                  <option key={a.id} value={a.id}>{a.bank}, {a.accountType === "ahorros" ? "ahorros" : "corriente"}</option>
+                  <option key={a.id} value={a.id}>{a.bankName}, {a.accountType === "Ahorros" ? "ahorros" : "corriente"}</option>
                 ))}
               </select>
             </div>
           )}
           {account && (
             <dl className="ck-account">
-              <div><dt>Banco</dt><dd>{account.bank}</dd></div>
-              <div><dt>Cuenta de {account.accountType === "ahorros" ? "ahorros" : "corriente"}</dt><dd>{account.accountNumber}</dd></div>
+              <div><dt>Banco</dt><dd>{account.bankName}</dd></div>
+              <div><dt>Cuenta {account.accountType === "Ahorros" ? "de ahorros" : "corriente"}</dt><dd>{account.accountNumber}</dd></div>
               <div><dt>Titular</dt><dd>{account.ownerName}</dd></div>
-              <div><dt>RUC o cédula</dt><dd>{account.ownerDoc}</dd></div>
+              <div><dt>RUC o cédula</dt><dd>{account.ownerId}</dd></div>
               {account.ownerEmail && <div><dt>Correo</dt><dd>{account.ownerEmail}</dd></div>}
-              {account.qrImage && <img src={account.qrImage} alt="Código QR para pagar" />}
+              {account.qrCodeImage && <img src={account.qrCodeImage} alt="Código QR para pagar" />}
             </dl>
           )}
           <div className="input-group">
