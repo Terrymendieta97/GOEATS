@@ -241,7 +241,7 @@ const Catalog: React.FC<{ home: string }> = ({ home }) => {
   // Secret key of the scanned QR; without the right one the page is only a menu
   const [tableKey] = useState(() => (activeTableId ? searchParams.get("k") || readTableKey(activeTableId) : ""));
   const [atTable, setAtTable] = useState(false);
-  const { isAuthenticated, user, logout } = useAuth();
+  const { isAuthenticated, user, logout, updateUser } = useAuth();
   const navigate = useNavigate();
 
   const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
@@ -758,6 +758,7 @@ const Catalog: React.FC<{ home: string }> = ({ home }) => {
         setActiveOrder((prev: any) => ({
           ...prev,
           status: data.status ?? prev?.status,
+          pickedUpAt: data.pickedUp ? new Date().toISOString() : prev?.pickedUpAt, // the driver has the food: "en camino"
           paymentStatus: data.paymentStatus ?? prev?.paymentStatus,
           total: data.total ?? prev?.total,
           deliveryDriverName: data.driverName || prev?.deliveryDriverName,
@@ -1036,6 +1037,8 @@ const Catalog: React.FC<{ home: string }> = ({ home }) => {
         addToOrderId: appending ? appendToOrderId : undefined,
         // El cliente vio que el envío se paga al motorizado
         shippingToDriver: true,
+        // The total on screen: if a price changed meanwhile, the server asks to confirm the new one
+        expectedTotal: getCartTotal() + currentShippingCost,
       };
 
       // Call public endpoint
@@ -1106,6 +1109,12 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
         return;
       }
       if (err.code === "ADULTS_ONLY") setAdultsAsked(true); // the menu changed while it was open
+      if (err.data?.priceChanged) {
+        // The screen shows the new total before it can be confirmed again. The Plus may have just ended too
+        const profile = isAuthenticated ? await apiRequest("/auth/profile").catch(() => null) : null;
+        if (profile?.user && profile.user.isPlus !== user?.isPlus) updateUser({ isPlus: profile.user.isPlus });
+        await loadCatalog(true);
+      }
       if (err.code === "QR_ORDERING_OFF") {
         // The owner changed it while this menu was open
         setRestaurant((current) => current && { ...current, qrOrderingEnabled: false });
