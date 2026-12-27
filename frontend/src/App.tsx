@@ -9,44 +9,54 @@ import { apiRequest } from "./utils/api";
 import { PrintingProvider } from "./context/PrintingContext";
 import { usePrinting } from "./context/usePrinting";
 import { AccountGate } from "./components/AccountGate";
-import { WorkWithUs } from "./pages/WorkWithUs";
 import { PlanGate } from "./components/PlanGate";
 import { PrintBar } from "./components/PrintBar";
 import { QuotaAlertBanner } from "./components/QuotaAlertBanner";
 import { AppDialogHost, installAppAlert } from "./components/AppDialogs";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 
 installAppAlert();
-import { Aggregator } from "./pages/Aggregator";
-import { PublicCatalog } from "./pages/PublicCatalog";
-import { Auth } from "./pages/Auth";
-import { ForgotPassword } from "./pages/ForgotPassword";
-import { ResetPassword } from "./pages/ResetPassword";
-import { POS } from "./pages/POS";
-import { Kitchen } from "./pages/Kitchen";
-import { Cash } from "./pages/Cash";
-import { Menu } from "./pages/Menu";
-import { Reports } from "./pages/Reports";
-import { SuperAdmin } from "./pages/SuperAdmin";
-import { DeliveryDashboard } from "./pages/DeliveryDashboard";
-import { Settings as SettingsPage } from "./pages/Settings";
-import { CustomerDashboard } from "./pages/CustomerDashboard";
-import { PlusPromo } from "./pages/PlusPromo";
-import { PaymentDemo, PaymentReturn } from "./pages/PaymentReturn";
+
+const lazyPage = <T extends Record<string, React.ComponentType<any>>, K extends keyof T>(
+  loader: () => Promise<T>,
+  name: K
+) => React.lazy(() => loader().then((m) => ({ default: m[name] })));
+
+const WorkWithUs = lazyPage(() => import("./pages/WorkWithUs"), "WorkWithUs");
+const Aggregator = lazyPage(() => import("./pages/Aggregator"), "Aggregator");
+const PublicCatalog = lazyPage(() => import("./pages/PublicCatalog"), "PublicCatalog");
+const Auth = lazyPage(() => import("./pages/Auth"), "Auth");
+const ForgotPassword = lazyPage(() => import("./pages/ForgotPassword"), "ForgotPassword");
+const ResetPassword = lazyPage(() => import("./pages/ResetPassword"), "ResetPassword");
+const POS = lazyPage(() => import("./pages/POS"), "POS");
+const Kitchen = lazyPage(() => import("./pages/Kitchen"), "Kitchen");
+const Cash = lazyPage(() => import("./pages/Cash"), "Cash");
+const Menu = lazyPage(() => import("./pages/Menu"), "Menu");
+const Reports = lazyPage(() => import("./pages/Reports"), "Reports");
+const SuperAdmin = lazyPage(() => import("./pages/SuperAdmin"), "SuperAdmin");
+const DeliveryDashboard = lazyPage(() => import("./pages/DeliveryDashboard"), "DeliveryDashboard");
+const SettingsPage = lazyPage(() => import("./pages/Settings"), "Settings");
+const CustomerDashboard = lazyPage(() => import("./pages/CustomerDashboard"), "CustomerDashboard");
+const PlusPromo = lazyPage(() => import("./pages/PlusPromo"), "PlusPromo");
+const PaymentDemo = lazyPage(() => import("./pages/PaymentReturn"), "PaymentDemo");
+const PaymentReturn = lazyPage(() => import("./pages/PaymentReturn"), "PaymentReturn");
+const Devices = lazyPage(() => import("./pages/Devices"), "Devices");
+const Orders = lazyPage(() => import("./pages/Orders"), "Orders");
+const TablesPage = lazyPage(() => import("./pages/TablesPage"), "TablesPage");
+const Sales = lazyPage(() => import("./pages/Sales"), "Sales");
+const Reservations = lazyPage(() => import("./pages/Reservations"), "Reservations");
+const SupportPage = lazyPage(() => import("./pages/SupportPage"), "SupportPage");
+const Privacy = lazyPage(() => import("./pages/Privacy"), "Privacy");
+const CustomerLocationSetup = lazyPage(() => import("./pages/CustomerLocationSetup"), "CustomerLocationSetup");
+const Home = lazyPage(() => import("./pages/Home"), "Home");
+const ForRestaurants = lazyPage(() => import("./pages/ForRestaurants"), "ForRestaurants");
+const ForDrivers = lazyPage(() => import("./pages/ForDrivers"), "ForDrivers");
+const DeleteAccount = lazyPage(() => import("./pages/DeleteAccount"), "DeleteAccount");
+
 import { PlusSync } from "./components/PlusSync";
 import { PushSync } from "./components/PushSync";
 import { PushPrompt } from "./components/PushSettings";
-import { Devices } from "./pages/Devices";
-import { Orders } from "./pages/Orders";
-import { TablesPage } from "./pages/TablesPage";
-import { Sales } from "./pages/Sales";
-import { Reservations } from "./pages/Reservations";
 import { KitchenNotificationManager } from "./components/KitchenNotificationManager";
-import { SupportPage } from "./pages/SupportPage";
-import { Privacy } from "./pages/Privacy";
-import { CustomerLocationSetup } from "./pages/CustomerLocationSetup";
-import { Home } from "./pages/Home";
-import { ForRestaurants } from "./pages/ForRestaurants";
-import { ForDrivers } from "./pages/ForDrivers";
 import { MobileTableLabels } from "./components/MobileTableLabels";
 import { PlaceButton } from "./components/site/PlaceBar";
 import { CustomerTabBar } from "./components/CustomerTabBar";
@@ -62,8 +72,25 @@ import { BranchSwitcher } from "./components/BranchSwitcher";
 import { useBranches } from "./hooks/useBranches";
 import { useThemeSync } from "./utils/theme";
 import { APP, IS_APP } from "./platform/app";
-import { DeleteAccount } from "./pages/DeleteAccount";
 import { metaForPath, setPageMeta } from "./utils/seo";
+
+const RouteFallback: React.FC = () => (
+  <div
+    role="status"
+    aria-live="polite"
+    style={{
+      minHeight: "55dvh",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      color: "#6b7280",
+      fontSize: "14px",
+      fontWeight: 500,
+    }}
+  >
+    Cargando…
+  </div>
+);
 
 const SociosBridge = IS_APP && APP === "socios" ? React.lazy(() => import("./platform/SociosBridge").then((m) => ({ default: m.SociosBridge }))) : null;
 const AppBridge = IS_APP ? React.lazy(() => import("./platform/AppBridge").then((m) => ({ default: m.AppBridge }))) : null;
@@ -618,6 +645,7 @@ const ThemeSync: React.FC = () => {
 
 function App() {
   return (
+    <ErrorBoundary>
     <Router>
       <AuthProvider>
         <SocketProvider>
@@ -636,6 +664,7 @@ function App() {
           <PushSync />
           {AppBridge && <React.Suspense><AppBridge /></React.Suspense>}
           {SociosBridge && <React.Suspense><SociosBridge /></React.Suspense>}
+          <React.Suspense fallback={<RouteFallback />}>
           <Routes>
             {/* Public Routes */}
             <Route path="/" element={IS_APP ? <AppHome /> : <Home />} />
@@ -779,11 +808,13 @@ function App() {
             {/* Fallback */}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          </React.Suspense>
         </GuideProvider>
         </PrintingProvider>
         </SocketProvider>
       </AuthProvider>
     </Router>
+    </ErrorBoundary>
   );
 }
 

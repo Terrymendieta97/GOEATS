@@ -25,6 +25,16 @@ export interface DriverOrder {
     nearby: boolean;
     openToAll: boolean;
   };
+  routeMatch?: {
+    matched: boolean;
+    score: number;
+    badge: string;
+    detail: string;
+    sameRestaurant: boolean;
+    pickupGapKm: number | null;
+    dropoffGapKm: number | null;
+    matchedActiveOrderId: number | null;
+  } | null;
   restaurant: {
     id: number;
     name: string;

@@ -10,7 +10,8 @@ export const driverGuide: RoleGuidePack = {
     { id: "d-balance", title: "1. Revisa tu saldo en Billetera", detail: "Necesitas saldo para pedidos normales; los pedidos Plus no te descuentan cargo y te dan bono.", route: "/delivery?tab=wallet", tourId: "driver-flow" },
     { id: "d-recharge", title: "2. Sabe cómo recargar saldo", detail: "Sube tu comprobante en Recargar y el administrador lo acredita en segundos.", route: "/delivery?tab=saas_plans", tourId: "driver-flow" },
     { id: "d-take", title: "3. Acepta pedidos listos cerca de ti", detail: "Verifica la distancia, el restaurante y tu ganancia antes de aceptar.", route: "/delivery?tab=available", tourId: "driver-flow" },
-    { id: "d-pin", title: "4. Entrega pidiendo el PIN de 4 dígitos", detail: "Confirma la entrega con el PIN del cliente para cerrar el viaje.", route: "/delivery?tab=active", tourId: "driver-flow" },
+    { id: "d-route", title: "4. Activa Pedidos en mi ruta (opcional)", detail: "Recibe sugerencias de pedidos del mismo local o sector cercano mientras entregas.", route: "/delivery?tab=available", tourId: "driver-flow" },
+    { id: "d-pin", title: "5. Entrega pidiendo el PIN de 4 dígitos", detail: "Confirma la entrega con el PIN del cliente para cerrar el viaje.", route: "/delivery?tab=active", tourId: "driver-flow" },
   ],
   tours: [
     {
@@ -27,21 +28,29 @@ export const driverGuide: RoleGuidePack = {
           tip: "Mantén activada tu ubicación para recibir primero los pedidos más cercanos.",
         },
         {
+          id: "df-route",
+          title: "2. Pedidos en mi ruta (100% opcional)",
+          body: "Enciende este interruptor en 1 toque si deseas que GoEats te sugiera otro pedido del mismo local o hacia un sector muy cercano mientras ya llevas una entrega. Puedes aceptarlo con «Sumar pedido» o ignorarlo con «Ahora no».",
+          route: "/delivery?tab=available",
+          target: '[data-tour="drv-route-toggle"]',
+          tip: "Es totalmente opcional: si prefieres llevar un solo pedido a la vez, déjalo en OFF.",
+        },
+        {
           id: "df-2",
-          title: "2. Entregas en curso y PIN de 4 dígitos",
+          title: "3. Entregas en curso y PIN de 4 dígitos",
           body: "Cuando aceptas un pedido pasa a esta pestaña con el mapa de ruta. Al retirar en el local, marca recogido; al llegar donde el cliente, pídele su PIN de 4 dígitos para completar la entrega.",
           route: "/delivery?tab=active",
           tip: "Si el pedido es GoEats Plus no cobras nada al cliente: GoEats acredita tu envío + bono directo a tu billetera.",
         },
         {
           id: "df-3",
-          title: "3. Mi Billetera e historial",
+          title: "4. Mi Billetera e historial",
           body: "Consulta tu saldo disponible, saldo reservado, movimientos de comisiones/bonos y el historial de todas tus entregas completadas.",
           route: "/delivery?tab=wallet",
         },
         {
           id: "df-4",
-          title: "4. Recargar saldo",
+          title: "5. Recargar saldo",
           body: "Elige una tarjeta de recarga, transfiere a la cuenta de GoEats y sube la foto del comprobante. Apenas SuperAdmin lo aprueba, tu saldo se acredita al instante.",
           route: "/delivery?tab=saas_plans",
         },
@@ -54,6 +63,12 @@ export const driverGuide: RoleGuidePack = {
       question: "¿Cuánto demora en acreditarse una recarga de saldo?",
       answer: "Apenas subes el comprobante, llega en tiempo real a la bandeja rápida del administrador. En cuanto lo aprueba, tu saldo se actualiza al instante.",
       route: "/delivery?tab=saas_plans",
+    },
+    {
+      id: "faq-d-route",
+      question: "¿Cómo funciona Pedidos en mi ruta?",
+      answer: "Si enciendes el interruptor «Pedidos en mi ruta», cuando ya lleves un pedido y salga otro del mismo local o hacia un sector muy cercano, verás una tarjeta rápida en «En curso» con tu ganancia extra. Es 100% opcional y puedes apagarlo cuando quieras.",
+      route: "/delivery?tab=available",
     },
     {
       id: "faq-d-incident",

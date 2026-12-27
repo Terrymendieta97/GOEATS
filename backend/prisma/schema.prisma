@@ -225,6 +225,7 @@ model User {
   lastLat                 Float? // Última ubicación del motorizado, para ofrecerle los pedidos cercanos
   lastLng                 Float?
   lastLocationAt          DateTime?
+  acceptRouteOrders       Boolean             @default(false) // Motorizado: true = recibir sugerencias de pedidos en su ruta actual
   ratingsGiven            OrderRating[]       @relation("RatingCustomer")
   ratingsAsDriver         OrderRating[]       @relation("RatingDriver")
   reservations            Reservation[]

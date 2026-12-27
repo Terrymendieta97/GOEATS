@@ -62,7 +62,7 @@ export const KitchenNotificationManager: React.FC<{ onlyNotices?: boolean }> = (
       navigator.serviceWorker
         .register("/sw.js")
         .then((reg) => {
-          console.log("[ServiceWorker] Registered with scope:", reg.scope);
+          void reg;
         })
         .catch((err) => {
           console.warn("[ServiceWorker] Registration error:", err);

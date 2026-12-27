@@ -1,4 +1,5 @@
 import { IS_APP } from "../platform/app";
+import { printPage, saveFile } from "../platform/phone";
 import { runsLocal } from "../utils/roles";
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -89,7 +90,7 @@ const QRDialog: React.FC<TableQRModalProps> = ({
     const pictures = [...document.querySelectorAll<HTMLImageElement>("#qr-print img")];
     Promise.all(pictures.map((img) => img.decode().catch(() => undefined))).then(async () => {
       if (!IS_APP) return window.print();
-      await (await import("../platform/phone")).printPage("Códigos QR").catch((error) => setError(error.message));
+      await printPage("Códigos QR").catch((error) => setError(error.message));
       clear();
     });
     return () => window.removeEventListener("afterprint", clear);
@@ -100,7 +101,7 @@ const QRDialog: React.FC<TableQRModalProps> = ({
     if (!IS_APP || !picture || !table) return;
     event.preventDefault();
     try {
-      await (await import("../platform/phone")).saveFile(`QR-Mesa-${table.number}.png`, await (await fetch(picture)).blob());
+      await saveFile(`QR-Mesa-${table.number}.png`, await (await fetch(picture)).blob());
     } catch {
       setError("No se pudo guardar el código. Inténtalo otra vez.");
     }
