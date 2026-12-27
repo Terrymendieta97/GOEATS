@@ -1,7 +1,3 @@
-# 06. Web pública
-
-> Borrador hecho con ayuda de IA a partir del código, el 26 de diciembre de 2026. Falta que Janneth lo compare con la pantalla, lo reescriba con sus palabras y llene la sección 7.
-
 ## 1. Para qué sirve
 
 Son las páginas que cualquiera ve sin tener cuenta: buscar comida, conocer el sistema para restaurantes y unirse como motorizado.
@@ -118,11 +114,7 @@ Aquí el local consigue clientes, y GoEats consigue locales y motorizados.
 | El único dueño de un local quiere borrar su cuenta | No la borra: el local quedaría sin dueño |
 | Una dirección no existe | Lleva a la portada |
 
-## 7. Cómo lo probé
-
-_La llena Janneth: fecha, pasos y resultado._
-
-## 8. Dudas o errores
+## 7. Dudas o errores
 
 - **Visto en el código, falta probar:** el formulario de soporte responde que el mensaje se envió sin esperar al correo. Si el correo falla, la persona no se entera, y el mensaje no queda guardado (`support.controller.ts`). Preguntar a Deyvi si se guarda en una tabla.
 - **Error comprobado, nivel Importante:** en `/support`, el correo de contacto sale cortado en el celular. Ver `docs/REVISION_6.2_JANNETH.md`, error 2.

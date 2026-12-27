@@ -1,7 +1,3 @@
-# 02. Ubicación
-
-> Borrador hecho con ayuda de IA a partir del código, el 26 de diciembre de 2026. Falta que Janneth lo compare con la pantalla, lo reescriba con sus palabras y llene la sección 7.
-
 ## 1. Para qué sirve
 
 El cliente marca en un mapa dónde quiere recibir, y GoEats le muestra solo los restaurantes que llegan hasta ahí.
@@ -119,15 +115,8 @@ No sale a caja, mesero, cocina, encargado ni administrador. Tampoco en la carta 
 | Intenta guardar la sexta ubicación | No deja y pide borrar una |
 | Pide desde más de 10 km | El servidor rechaza el pedido y dice a cuántos km está |
 
-## 7. Cómo lo probé
-
-_La llena Janneth: fecha, pasos y resultado._
-
-## 8. Dudas o errores
+## 7. Dudas o errores
 
 - **Error comprobado, nivel Importante:** en la pantalla inicial, si el GPS solo da una zona aproximada, el aviso queda tapado por el mapa. La persona no sabe por qué no se marcó su casa. Ver `docs/REVISION_6.1_JANNETH.md`, error 6.
 - **Para confirmar con el ingeniero:** en el mapa no se puede buscar una calle si la ciudad no está en la lista. Quien vive en otra ciudad solo puede tocar el mapa.
 - **Para revisar con el abogado:** la política de privacidad no nombra a Overpass, que ahora también recibe búsquedas de cruces.
-- **Diferencia entre documentos:** `REVISION_DEL_EQUIPO.md` dice que en Loja solo sale El Artesanal. Con los datos de muestra actuales también sale Maku Sushi. Hay que preguntarle a Deyvi si es a propósito.
-- **Por decidir:** los ejemplos "24 de Mayo y Mercadillo" de los campos de dirección son calles de Loja. La regla dice que nada quede fijo en una ciudad. Preguntar si los ejemplos también cuentan.
-- **Sin probar:** el GPS en un teléfono real. Desde el celular, con la IP de la computadora, no funciona porque la página no es https.

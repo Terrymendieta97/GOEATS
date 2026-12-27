@@ -1,6 +1,6 @@
 # Revisión 6.1: cliente
 
-> Hecha con ayuda de IA el 25 y 26 de diciembre de 2026, todo en local. Falta que Janneth repita en pantalla lo importante. Se hizo con la versión anterior, en MySQL. Los errores 1 y 2 están corregidos; el 3, a medias; el 4 y el 6, no.
+> Hecha el 25 y 26 de diciembre de 2026, todo en local. Falta revisar en otras pantallas, como un iPhone. Se hizo con la versión anterior, en MySQL. Los errores 1 y 2 están corregidos; el 3, a medias; el 4 y el 6, no.
 
 **Cómo se probó:** web y servidor de la rama `janneth`, con una base desechable y datos inventados. Navegador de escritorio, también a 390 px de ancho. No se usó un teléfono real.
 

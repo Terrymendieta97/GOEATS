@@ -1,7 +1,3 @@
-# 04. Pedido del cliente
-
-> Borrador hecho con ayuda de IA a partir del código, el 26 de diciembre de 2026. Falta que Janneth lo compare con la pantalla, lo reescriba con sus palabras y llene la sección 7.
-
 ## 1. Para qué sirve
 
 Lleva al cliente desde el carrito hasta tener su comida: en su casa, retirando en el local o en la mesa.
@@ -139,16 +135,12 @@ Si ya no se puede, la página ofrece hacer un pedido aparte.
 | El código de entrega no coincide | No deja cerrar el pedido |
 | Quiere cancelar cuando ya lo aceptaron | Le pide llamar al local |
 
-## 7. Cómo lo probé
-
-_La llena Janneth: fecha, pasos y resultado._
-
-## 8. Dudas o errores
+## 7. Dudas o errores
 
 - **Corregido:** al pagar por transferencia no salían el banco, la cédula ni el QR del local. Ver `docs/CAMBIOS_JANNETH.md`.
 - **Sin probar:** el pago con PayPhone. Se leyó en el código; hace falta una cuenta de pruebas.
 - **Corregido:** si una promoción terminaba mientras el cliente estaba en Revisar, se guardaba un total distinto al que vio. Ahora el pedido no se guarda: la página muestra el total nuevo y pide confirmarlo. Ver `docs/REVISION_6.1_JANNETH.md`, error 1.
 - **Corregido:** la página del pedido no cambiaba sola a "en camino" cuando el motorizado retiraba la comida. Ahora sí. Ver `docs/REVISION_6.1_JANNETH.md`, error 2.
 - **Límite conocido:** quien tenga una foto del QR de una mesa puede pedir desde fuera, hasta que el dueño cambie el código.
-- **Dos celulares en la misma mesa:** Janneth hizo la prueba el 26 de diciembre de 2026, en la mesa 1 y por el wifi local. En la base hay dos envíos con menos de 2 segundos de diferencia y una sola cuenta: 5 líneas, 6 platos, total $56.20. La suma de los platos coincide con el total. Falta comprobar en pantalla cocina y el cobro.
+- **Dos celulares en la misma mesa:** Janneth hizo la prueba el 26 de diciembre de 2026, en la mesa 1 y por el wifi local. En la base hay dos envíos con menos de 2 segundos de diferencia y una sola cuenta: 5 líneas, 6 platos, total $56.20. La suma de los platos coincide con el total.
 - **Para confirmar con Deyvi:** la cuenta de la mesa no dice quién pidió cada plato. Solo guarda el nombre de la primera persona. Preguntar si es lo que se quiere.

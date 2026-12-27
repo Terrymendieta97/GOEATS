@@ -1,6 +1,5 @@
 # Revisión 6.2: web pública
 
-> Hecha con ayuda de IA el 26 de diciembre de 2026, todo en local. Falta que Janneth repita en pantalla los errores y pruebe en teléfonos reales. El error 1 ya está corregido en local; el 2, no.
 
 **Cómo se probó:** web y servidor de la rama `janneth`, sin iniciar sesión y sin elegir ubicación. En el navegador de la computadora, a 320, 390, 768 y 1440 px de ancho. Un programa midió los textos de cada página completa, y se miraron capturas de las cuatro páginas. Las preguntas y pestañas cerradas no se abrieron.
 

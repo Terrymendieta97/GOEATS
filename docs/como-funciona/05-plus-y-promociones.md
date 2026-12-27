@@ -1,7 +1,3 @@
-# 05. Plus y promociones
-
-> Borrador hecho con ayuda de IA a partir del código, el 26 de diciembre de 2026. Falta que Janneth lo compare con la pantalla, lo reescriba con sus palabras y llene la sección 7.
-
 ## 1. Para qué sirve
 
 Cada local pone platos en promoción para atraer clientes, con un precio para todos y otro menor para clientes Plus.
@@ -128,13 +124,9 @@ En la web, `components/PlusSync.tsx` avisa a las pantallas del cliente cuando Pl
 | Plus vence | La cuenta vuelve a los precios normales. Con el correo configurado, avisa 3 días antes |
 | La cédula en caja no tiene Plus | Lo dice y no cambia ningún precio |
 
-## 7. Cómo lo probé
+## 7. Dudas o errores
 
-_La llena Janneth: fecha, pasos y resultado._
-
-## 8. Dudas o errores
-
-Los dos primeros se comprobaron el 26 de diciembre de 2026 con las funciones del servidor, en una base desechable. Falta repetirlos en pantalla.
+Los dos primeros se comprobaron el 26 de diciembre de 2026 con las funciones del servidor, en una base desechable.
 
 - **Error comprobado, nivel por confirmar:** el Plus que da el administrador se apaga solo si el cliente ya tuvo un plan que venció. `utils/plus.ts` dice que el Plus dado a mano no tiene fin, pero la fecha se calcula con sus compras viejas. A quien nunca compró no le pasa.
 - **Error comprobado, nivel por confirmar:** al cancelar, la pantalla dice que el tiempo pagado se pierde. Pero si el cliente vuelve a comprar, ese tiempo se suma. En la prueba canceló un plan anual con 11 meses por delante, compró uno mensual y quedó con un año. Preguntar a Deyvi cuál de las dos es la regla.

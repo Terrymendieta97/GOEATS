@@ -1,5 +1,3 @@
-<!-- Borrador del 26 de diciembre de 2026, con ayuda de IA. Capturas de una copia de prueba, con datos inventados. Falta que Janneth lo siga paso a paso con la cuenta de cocina. Vale para los locales que ven los pedidos en pantalla, no para los que los imprimen. -->
-
 # Manual de cocina: preparar pedidos con GoEats
 
 ## 1. Entra

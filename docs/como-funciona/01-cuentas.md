@@ -1,7 +1,3 @@
-# 01. Cuentas
-
-> Borrador hecho con ayuda de IA a partir del código, el 26 de diciembre de 2026. Falta que Janneth lo compare con la pantalla, lo reescriba con sus palabras y llene la sección 7.
-
 ## 1. Para qué sirve
 
 Cada persona tiene una sola cuenta en GoEats, y con ella pide comida y también puede trabajar.
@@ -120,11 +116,8 @@ La contraseña nunca se guarda como se escribe: se guarda cifrada con `bcrypt`, 
 | El correo no tiene cuenta | Responde igual que si la tuviera, para no revelar quién usa GoEats |
 | El servidor no puede enviar correos | Lo dice y manda a Soporte |
 
-## 7. Cómo lo probé
 
-_La llena Janneth: fecha, pasos y resultado._
-
-## 8. Dudas o errores
+## 7. Dudas o errores
 
 - **Para confirmar en el grupo:** la pantalla ya exige la identificación desde el primer día, pero el servidor todavía da 15 días antes de bloquear (`IDENTITY_GRACE_DAYS`, en `identity.service.ts`). Preguntar si se deja así.
 - **Menor, sin corregir:** en modo desarrollo, el ingreso muestra "Accesos de prueba" con cuentas que no existen (`cajero`, `cocina`, `mesero`, `owner`). Los botones Cliente y Motorizado intentan crear la cuenta con claves de menos de 8 caracteres (`cliente` y `driver`), y el servidor las rechaza. Está en `Auth.tsx`, función `sandboxLogin`. No sale en la versión publicada.

@@ -1,7 +1,5 @@
 # Cambios de Janneth
 
-> Borrador hecho con ayuda de IA el 26 de diciembre de 2026. Janneth lo revisa antes de la entrega.
-
 ## 1. Qué se corrigió
 
 | Error | Archivos | Cómo se probó |

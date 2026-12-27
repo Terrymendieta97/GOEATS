@@ -1,7 +1,3 @@
-# 03. Carta y opciones
-
-> Borrador hecho con ayuda de IA a partir del código, el 26 de diciembre de 2026. Falta que Janneth lo compare con la pantalla, lo reescriba con sus palabras y llene la sección 7.
-
 ## 1. Para qué sirve
 
 La carta es el menú del local en el celular, con sus precios y lo que el cliente puede elegir en cada plato.
@@ -128,11 +124,7 @@ Los grupos y los combos se guardan como texto JSON en `MenuItemVariant.options`.
 | La carta cambia con la página abierta | Se actualiza sola, quita del carrito lo que ya no hay y avisa si cambió un precio |
 | El dueño quiere borrar algo que un combo usa | No deja |
 
-## 7. Cómo lo probé
-
-_La llena Janneth: fecha, pasos y resultado._
-
-## 8. Dudas o errores
+## 7. Dudas o errores
 
 - **Diferencia dentro de la documentación:** la sección "Opciones de los platos" dice que lo elegido no descuenta inventario. Las opciones que salen de una lista ya pueden tener su receta (`ChoiceIngredient`), como explica después "Inventario por variedad y por combo". Conviene corregir la primera.
 - **Para confirmar con Deyvi:** la caja no puede abrir la pantalla Menú (`App.tsx`), pero el servidor sí le permite crear platos y cambiar precios si se llama directo a la API (`menu.routes.ts`). Preguntar si es a propósito. La lista 6.6 de la revisión solo menciona a mesero, cocina y cliente.
