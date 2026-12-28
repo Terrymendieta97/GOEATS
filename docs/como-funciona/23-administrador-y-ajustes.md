@@ -26,12 +26,13 @@
 | Clientes | Buscar una cuenta, cambiar Plus y corregir la cédula |
 | Tarifas de envío | Cuánto paga el cliente y cuánto se descuenta al motorizado |
 | Planes y recargas | Lo que compran clientes y motorizados |
+| Cupones | Las campañas de GoEats, para todo el país o para una ciudad |
 | Promociones y Categorías | La regla de promociones y los tipos de comida |
 | Correos | La cuenta que envía los correos, PayPhone de GoEats, las plantillas y qué correos salieron |
 | Avisos | Si los avisos al teléfono están saliendo |
 
 ## Las secciones de Ajustes
-Mi local, Ubicación y horario, Atención, Cocina, Cobros, Mesas y QR, Personal, Cajas, Facturación, Clientes e Inventario. Solo el dueño ve además Sucursales y Suscripción.
+Mi local, Ubicación y horario, Atención, Cocina, Cobros, Cupones, Mesas y QR, Personal, Cajas, Facturación, Clientes e Inventario. Solo el dueño ve además Sucursales y Suscripción.
 
 ## Cómo funciona, paso a paso
 ### Aprobar un pago
@@ -70,6 +71,18 @@ Con el teclado: flechas para moverse y **la tecla A aprueba al instante, sin pre
 2. La caja deja de ver "Factura": todo se cobra con **ticket interno** y no se envía nada al SRI.
 3. Se puede volver a encender cuando quiera. Las ventas de antes no cambian.
 
+### Cupones y campañas
+1. En Ajustes, Cupones, el dueño crea un cupón con una plantilla o desde cero: porcentaje o valor fijo, tope, pedido mínimo, usos, días y horas.
+2. Un cupón **público** sale en la carta para aplicarlo con un toque. Uno **secreto** solo sirve a quien tiene el código o el "Enlace mágico".
+3. El administrador crea **campañas** en Cupones. Cada local decide si participa, y mientras más campañas acepta, más arriba sale en Recomendados.
+4. El cliente lo usa al pedir en línea. En caja se escribe en "Aplicar cupón", al cobrar.
+5. En Pedidos y al cobrar sale cuánto descontó el cupón.
+
+### Pedidos en mi ruta (motorizado)
+1. El motorizado enciende "Pedidos en mi ruta" en su pantalla.
+2. Si lleva un pedido y sale otro del mismo local o de uno cercano, con entrega por la misma zona, le aparece una tarjeta con lo que gana.
+3. "Sumar pedido" lo toma y descuenta su costo, como cualquier otro. "Ahora no" lo quita de la pantalla.
+
 ### Los tutoriales
 El botón **Guía**, arriba a la derecha, abre recorridos que van pantalla por pantalla, según el puesto: dueño, encargado, caja, mesero, cocina, motorizado y administrador. También salen la primera vez que alguien entra.
 
@@ -93,6 +106,8 @@ El botón **Guía**, arriba a la derecha, abre recorridos que van pantalla por p
 - **Rechazar o suspender un local lleva un motivo,** y el dueño lo recibe por correo. Al rechazar un pago, el motivo es opcional.
 - **Desactivar un local** lo esconde y deja fuera al dueño y a su equipo. Se abre con "Activar".
 - **No se pausa a un motorizado que lleva un pedido:** primero se libera o se le pasa a otro.
+- **Un cupón descuenta solo los platos que no están en promoción,** nunca el envío del motorizado. Es uno por pedido y va en la cuenta completa, no en cuentas separadas.
+- **Si el pedido se cancela, el cliente recupera su cupón.** Si no aparece a recibirlo, no.
 - **El dinero del envío es del motorizado y el de la comida es del restaurante.** GoEats cobra la suscripción al local y un costo por pedido al motorizado.
 - **"Vaciar el sistema" no se usa nunca.** Solo aparece en desarrollo.
 
@@ -102,6 +117,8 @@ El botón **Guía**, arriba a la derecha, abre recorridos que van pantalla por p
 | Pantallas | `pages/SuperAdmin.tsx` y `components/admin/`; `pages/Settings.tsx` y `components/settings/`; `pages/Menu.tsx` y `components/menu/` |
 | Servidor | `modules/saas` (pagos y planes), `restaurant-plan` (suscripción), `delivery` (motorizados y tarifas), `restaurants`, `promotions`, `menu` y `auth` (personal) |
 | Quién puede entrar | Cada dirección del servidor revisa el puesto. Esconder el botón no es la seguridad |
+| Cupones y campañas | `modules/coupons`; pantallas `settings/CouponsTab.tsx` y `admin/AdminCouponsTab.tsx` |
+| Pedidos en mi ruta | `delivery/routeMatch.ts` y `components/RouteSuggestionCard.tsx` |
 | Planes, topes, PayPhone del local e IVA | `restaurant-plan/usage.service.ts`, `payments/payphone.ts` y `utils/taxRate.ts` |
 | Pruebas | `tests/api`: `suscripcion`, `pago`, `promo`, `domicilio`, `seguridad` e `identidad` |
 
@@ -139,6 +156,16 @@ Las doce últimas las probé con la versión del ingeniero unida a la mía, en P
 **Falta:** pagos con tarjeta de verdad, correos reales y facturas del SRI. Necesitan las cuentas de la empresa.
 
 ## Dudas o errores que encontré
+En los cupones que el ingeniero subió el 27/12. Todos tienen arreglo probado; se pone al unir las partes:
+- **Grave:** la caja no podía cobrar un pedido que llegaba con cupón: mostraba $27.80 y el servidor pedía $22.24.
+- **Grave, para Joseph:** en una cuenta dividida, el cupón se descontaba en cada parte. Una cuenta de $55.60 con 20 % se pagó con $27.80.
+- **Grave, para Joseph:** un pedido podía juntar dos cupones, y la cuenta llegó a $0.
+- **Importante, para Joseph:** al cambiar los platos en caja, el cliente perdía su descuento. Y si el local cancelaba el pedido, perdía el cupón.
+- **Importante, para Joseph:** con varios pedidos a la vez, un cupón de un solo uso se usaba dos veces.
+- **Medio, para Joseph:** se podían probar códigos sin límite.
+- **Medio, para Janneth:** con el "Enlace mágico", si el primer plato no llegaba al mínimo, el cupón se perdía.
+- **Para el ingeniero:** en caja, un cupón de "primera compra" lo puede usar cualquiera si no se identifica al cliente.
+
 En lo nuevo del ingeniero. Los seis primeros ya tienen arreglo probado; se pone al unir las partes:
 - **Grave, para Joseph:** varios pedidos a la vez dejaban el servidor sin responder 5 segundos y todos fallaban. En un servidor pequeño bastaban 4.
 - **Importante, para Joseph:** con el correo guardado en esta pantalla, solo salía el de prueba y los de los pedidos. No se podía recuperar la contraseña, reintentar un correo ni recibir los de Soporte.
