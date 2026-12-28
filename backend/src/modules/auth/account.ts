@@ -5,6 +5,15 @@ import { isValidCedula, normalizeIdentification } from "../../utils/validation";
 
 const MAX_ACCOUNTS = 10;
 
+// The same text, in capitals or not. PostgreSQL compares it with ILIKE, where "%" and "_" stand for any text:
+// they are escaped, or typing "%" would find the accounts of everyone
+export const sameText = (text: string) => ({ equals: text.replace(/[\\%_]/g, "\\$&"), mode: "insensitive" as const });
+
+// "caja1" and "Caja1" would be the same person when entering
+export async function isUsernameTaken(username: string) {
+  return !!(await prisma.user.findFirst({ where: { username: sameText(username) }, select: { id: true } }));
+}
+
 // What a person types to enter: their user name, their e-mail, their cédula or their passport.
 // Two accounts can answer to the same text (staff who share an e-mail): the password says which one.
 // The user name goes first, and a closed account last
@@ -16,8 +25,8 @@ export async function findAccounts(typed: string) {
   const users = await prisma.user.findMany({
     where: {
       OR: [
-        { username: { equals: text, mode: "insensitive" } },
-        { email: { equals: text, mode: "insensitive" } },
+        { username: sameText(text) },
+        { email: sameText(text) },
         ...(isValidCedula(digits) ? [{ cedula: digits }] : []),
         // The country is not asked when entering
         ...(isPassportNumber(passport) ? [{ passport: { in: COUNTRIES.map((country) => `${country}:${passport}`) } }] : []),
@@ -34,7 +43,7 @@ export async function findAccounts(typed: string) {
 // The customer does not invent a user name: it is their e-mail, or their ID if someone already took it
 export async function customerUsername(email: string, identity: Identity) {
   for (const name of [email, identityKey(identity)]) {
-    if (name && !(await prisma.user.findUnique({ where: { username: name }, select: { id: true } }))) return name;
+    if (name && !(await isUsernameTaken(name))) return name;
   }
   return `cliente_${randomUUID()}`;
 }

@@ -1,7 +1,7 @@
 // Access control: sessions, roles and isolation between restaurants
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
-import { api, login, configError, newCustomer, ownerSession, catalogVariant, SLUG } from "./helpers.mjs";
+import { api, login, configError, newCustomer, ownerSession, catalogVariant, SLUG, TEST_PASSWORD } from "./helpers.mjs";
 
 let customer;
 let owner;
@@ -34,6 +34,24 @@ test("el ingreso fallido tarda lo mismo exista o no la cuenta", { skip: configEr
   }
   const [exists, missing] = times.map((list) => list.sort((a, b) => a - b)[5]);
   assert.ok(missing > exists * 0.6 && missing < exists * 1.6, `con cuenta ${Math.round(exists)} ms, sin cuenta ${Math.round(missing)} ms`);
+});
+
+test("dos usuarios no se diferencian solo por una mayúscula", { skip: configError }, async () => {
+  const stamp = Date.now();
+  const create = (username) => api("POST", "/api/auth/register-staff", { token: owner.token, body: { username, password: TEST_PASSWORD, name: "Caja Prueba", role: "CAJERO" } });
+  assert.equal((await create(`caja_${stamp}`)).status, 201);
+  assert.equal((await create(`Caja_${stamp}`)).status, 400);
+  // "_" is a letter like any other: it does not stand for another one
+  assert.equal((await create(`cajax${stamp}`)).status, 201);
+  assert.equal((await login(`CAJA_${stamp}`, TEST_PASSWORD)).user.username, `caja_${stamp}`);
+});
+
+test("un comodín no sirve para entrar", { skip: configError }, async () => {
+  const { username } = customer.user;
+  for (const typed of [`${username.slice(0, -1)}%`, `${username.slice(0, -1)}_`, `%${username}`]) {
+    const res = await api("POST", "/api/auth/login", { body: { username: typed, password: TEST_PASSWORD }, from: "10.8.9.1" });
+    assert.equal(res.status, 401, typed);
+  }
 });
 
 test("sin sesión no se ven los pedidos del local", { skip: configError }, async () => {
