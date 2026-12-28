@@ -86,6 +86,16 @@ Rutas principales: `POST /api/delivery/take/:id`, `/start/:id`, `/complete/:id`,
 
 _Lo llena Joseph: fecha, cuenta usada, pasos y resultado._
 
+**Comprobado en vivo (28/12/2026).** Hice un pedido a domicilio completo de prueba (Pedido #GE-00002), entrando como cliente, como dueño y como motorizado:
+
+- Un plato de $3,90 y envío de $1,61 por 1,2 km.
+- El cliente pagó **$5,51** en efectivo al motorizado.
+- El motorizado le pagó **$3,90** al local y se quedó con **$1,61**.
+- GoEats le descontó **$0,50** de su saldo por tomar el pedido.
+- El pedido quedó **ENTREGADO** con el código de 4 números, y se generaron los cinco correos: recibido, aceptado, repartidor asignado, en camino y entregado.
+
+Falta repetirlo con mis palabras y probar también transferencia y Plus.
+
 - [ ] Domicilio en efectivo
 - [ ] Domicilio por transferencia
 - [ ] Domicilio con Plus
@@ -93,9 +103,11 @@ _Lo llena Joseph: fecha, cuenta usada, pasos y resultado._
 
 ## 8. Dudas o errores que encontré
 
-Salen de leer el código. Falta comprobarlas en pantalla.
+Las primeras salen de leer el código; las dos últimas, de probar en pantalla.
 
 1. **El bono Plus no es igual en todos lados.** Los datos de prueba ponen $0,10, y si no hay ninguna tarifa el servidor crea una con $0,50. ¿Cuál es el valor real?
 2. **Efectivo y cliente que no sale:** el motorizado ya pagó la comida y el sistema no se la devuelve. En la revisión solo queda una nota. ¿Quién le paga y dónde se registra?
 3. **El administrador cancela después del retiro:** se devuelve el cargo de $0,50, pero no lo que el motorizado pagó en el local. Es la misma pregunta.
 4. **Un documento no coincide con el código:** `repartidores/02_flujo_operativo.md` dice que el pedido pasa a "en camino" (`DELIVERING`) al empezar el traslado. En el código pasa al tomarlo; "Empezar traslado" solo guarda la hora de retiro (`pickedUpAt`).
+5. **Avisa tarde que la dirección está fuera de alcance.** Si el cliente queda a más de 10 km, la pantalla primero muestra el precio del envío, que puede ser enorme (vi $214,86 a 427 km), y recién al tocar "Continuar" dice "fuera de alcance". Mejor avisar antes de mostrar ese precio. Comprobado en pantalla.
+6. **La dirección del local que ve el motorizado queda vieja.** El mapa y los botones "Cómo llegar" lo mandan al punto correcto, pero el texto de la dirección del local sigue mostrando el anterior. Es solo cosmético. Comprobado en pantalla.
