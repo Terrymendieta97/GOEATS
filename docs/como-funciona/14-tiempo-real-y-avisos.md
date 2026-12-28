@@ -113,6 +113,13 @@ Cada ingreso crea un **aparato**. En "Avisos y aparatos" la persona ve dónde es
 
 _Lo llena Joseph: fecha, cuenta usada, pasos y resultado._
 
+**Comprobado en vivo (28/12/2026).** En el pedido a domicilio de prueba:
+
+- Marqué "Todo listo" en la cocina y el pedido cambió de estado en el momento, sin recargar la página.
+- Se generaron los cinco correos del pedido (recibido, aceptado, repartidor asignado, en camino y entregado). Quedan guardados en el registro del sistema; en el servidor real se le envían al cliente.
+
+Falta probar: quitar y volver el internet (que salga "Reconectando" y se ponga al día) y cerrar un aparato desde otro.
+
 - [ ] Hacer un pedido con la caja abierta en otra ventana: aparece solo
 - [ ] Marcar un plato listo en cocina: el mesero lo ve
 - [ ] Quitar internet y volver: sale "Reconectando" y se pone al día

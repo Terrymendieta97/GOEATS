@@ -96,7 +96,7 @@ _Lo llena Joseph: fecha, cuenta usada, pasos y resultado._
 
 Falta repetirlo con mis palabras y probar también transferencia y Plus.
 
-- [ ] Domicilio en efectivo
+- [x] Domicilio en efectivo
 - [ ] Domicilio por transferencia
 - [ ] Domicilio con Plus
 - [ ] La billetera es igual a la suma de sus movimientos

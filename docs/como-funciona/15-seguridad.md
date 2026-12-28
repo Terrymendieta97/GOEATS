@@ -75,6 +75,8 @@ Después, cada consulta busca el dato **con el número del local incluido** (`wh
 
 _Lo llena Joseph: fecha, cuenta usada, pasos y resultado._
 
+**Comprobado en vivo (28/12/2026).** Entrando con distintas cuentas vi que cada puesto solo ve lo suyo: el mesero no tiene Ventas ni Reportes en su menú, el cajero no entra a la cocina y el dueño no cobra ni toma pedidos de mesa. Los demás casos (abrir el pedido de otro local con otra cuenta, cambiar un precio en el navegador antes de pedir y equivocar la contraseña muchas veces) están cubiertos por las pruebas automáticas de la sección 8.
+
 - [ ] Entrar como mesero e intentar abrir Ventas o Reportes
 - [ ] Copiar el enlace de un pedido de un local y abrirlo con la cuenta de otro
 - [ ] Cambiar un precio en el navegador antes de pedir

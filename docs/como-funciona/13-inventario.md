@@ -85,6 +85,10 @@ Rutas principales: `/api/inventory/supplies`, `/api/inventory/movements`, `/api/
 
 _Lo llena Joseph: fecha, cuenta usada, pasos y resultado._
 
+**Comprobado en vivo (28/12/2026).** Entré como dueño y revisé que el inventario tiene sus seis secciones: insumos, recetas, compras, movimientos, proveedores y cuentas por pagar. No alcancé a registrar una compra ni una venta que mueva el stock.
+
+Falta probar: compra que sube el inventario, venta que baja según la receta, cancelar antes y después de cocinar, y un combo o plato con variedades.
+
 - [ ] Compra: sube el inventario
 - [ ] Venta: baja lo que dice la receta
 - [ ] Cancelar antes y después de cocinar

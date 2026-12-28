@@ -98,6 +98,10 @@ Rutas principales: `POST /api/sales/:id/invoice`, `GET /api/sales/invoices/:id/p
 
 _Lo llena Joseph: fecha, cuenta usada, pasos y resultado._
 
+**Comprobado en vivo (28/12/2026).** Al cobrar una venta, la pantalla ofrece la factura, pero pide configurar el RUC y la firma del local antes de emitir; sin esos datos no deja facturar. El caso de la firma caída (la factura queda esperando y, al volver, sale con el mismo número y se envía una sola vez) y la numeración seguida están cubiertos por las pruebas automáticas de `factura.test.mjs`, que pasan las 11.
+
+Falta, con un local ya configurado con RUC y firma: factura de una venta normal, con descuento y venta de más de $50 sin cliente.
+
 - [ ] Factura de una venta normal
 - [ ] Factura con descuento
 - [ ] Venta de más de $50 sin cliente

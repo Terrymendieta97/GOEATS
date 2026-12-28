@@ -95,6 +95,15 @@ Rutas principales: `POST /api/sales`, `POST /api/cash/sessions/open`, `/sessions
 
 _Lo llena Joseph: fecha, cuenta usada, pasos y resultado._
 
+**Comprobado en vivo (28/12/2026).** Entré como dueño, mesero y cajero e hice una venta de mesa completa:
+
+- Abrí la caja con $50 de fondo.
+- El mesero tomó un pedido en la Mesa 1 (Arroz Relleno $3,90 + Chaulafán $8,50 = $12,40).
+- La cocina lo marcó listo y el cajero lo cobró en efectivo: con $20 el sistema dio **$7,60 de vuelto**, correcto.
+- La venta quedó registrada y sumó en "Ventas del Día".
+
+También vi que cada puesto solo ve lo suyo: el mesero no tiene Caja ni Ventas, y el cajero no entra a la cocina. Falta probar con mis palabras: descuento, pago dividido, cuentas separadas, cierre de caja y doble toque en cobrar.
+
 - [ ] Venta con descuento
 - [ ] Pago dividido en efectivo y tarjeta
 - [ ] Cuentas separadas

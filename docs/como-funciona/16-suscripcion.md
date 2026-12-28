@@ -86,7 +86,11 @@ Por defecto una sucursal **comparte** el plan, el tiempo y el cupo de su central
 
 _Lo llena Joseph: fecha, cuenta usada, pasos y resultado._
 
-- [ ] Ver en Ajustes hasta cuándo está al día el local de prueba
+**Comprobado en vivo (28/12/2026).** Entré como dueño a Ajustes → Suscripción y vi la etapa del local, hasta cuándo está al día y el cupo del mes ("Pedidos completados este mes: 1", que contó la venta que hice). Las cifras coinciden con lo que dice este documento.
+
+Falta probar como administrador: regalar unos días y ver que cambia la fecha, y cambiar la etapa gratis a una fecha para ver el aviso de 7 días.
+
+- [x] Ver en Ajustes hasta cuándo está al día el local de prueba
 - [ ] Como administrador, regalar unos días y ver que cambia la fecha
 - [ ] Como administrador, cambiar la etapa gratis a una fecha y ver el aviso de 7 días
 - [ ] Ver el aviso de cupo cuando quedan pocos pedidos
