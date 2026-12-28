@@ -520,6 +520,16 @@ export class NotificationService {
     });
   }
 
+  public static async notifyRestaurantSuspended(restaurant: { id: number; name: string }, owner: { id: number; name: string; email: string }, reason: string) {
+    return this.dispatch({
+      recipient: { email: owner.email, name: owner.name, userId: owner.id },
+      event: NotificationEvent.RESTAURANT_SUSPENDED,
+      // It can be suspended more than once, and each one is told
+      eventId: `restaurant_${restaurant.id}_suspended_${Date.now()}`,
+      data: { restaurantName: restaurant.name, reason },
+    });
+  }
+
   public static async notifyRestaurantNewOrder(restaurant: { id: number; name: string }, owner: { id: number; name: string; email?: string | null }, order: { id: number; total: number; shippingToDriver?: number; type: string; customerName: string }) {
     if (!owner.email) return;
     return this.dispatch({

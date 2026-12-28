@@ -675,6 +675,27 @@ export function renderEmailTemplate(
       return { subject, templatePath: "restaurant/rejected", html };
     }
 
+    case NotificationEvent.RESTAURANT_SUSPENDED: {
+      const subject = `Tu local está suspendido: ${data.restaurantName} — Go Eats`;
+      const html = renderBaseLayout({
+        title: `Tu local está suspendido`,
+        recipientName,
+        badge: "SUSPENDIDO",
+        badgeColor: "#ef4444",
+        contentHtml: `
+          <p><strong>${data.restaurantName}</strong> ya no aparece en Go Eats y no recibe pedidos. Tus datos siguen guardados.</p>
+          ${data.reason ? `<div class="card-box" style="background-color: #fef2f2; border-color: #fecaca; color: #991b1b;"><p style="margin: 0; font-size: 13px;"><strong>Motivo:</strong> ${data.reason}</p></div>` : ""}
+          <p>Escríbenos a soporte para resolverlo.</p>
+        `,
+        actionButton: {
+          text: "Contactar a Soporte",
+          url: "http://localhost:5173",
+          bgColor: "#64748b",
+        },
+      });
+      return { subject, templatePath: "restaurant/suspended", html };
+    }
+
     case NotificationEvent.RESTAURANT_NEW_ORDER: {
       const subject = ` ¡Nuevo pedido #${data.orderNumber || data.orderId} recibido! — Go Eats`;
       const html = renderBaseLayout({

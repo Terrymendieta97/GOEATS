@@ -33,7 +33,7 @@ import { isValidTaxRate, parseEcuadorDateBoundary } from "../../utils/taxRate";
 import { createPayphoneGateway, getRestaurantPayGateway } from "../payments/payphone";
 import { startFoodOrderCardPayment } from "../payments/payments.service";
 import { buildMapIframe, getMapEmbedUrl, isGoogleMapsLink } from "../../utils/maps";
-import { getOpenStatus, normalizeOpeningHours, parseWeeklyHours } from "../../utils/openingHours";
+import { getClosedMessage, getOpenStatus, normalizeOpeningHours, parseWeeklyHours } from "../../utils/openingHours";
 import { chooseDish, dishFields, expandMenu, isForAdults } from "../../utils/choiceLists";
 import { stringifyChoices } from "../../utils/dishOptions";
 import { saleState } from "../../utils/saleRules";
@@ -829,7 +829,7 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
     // Pedidos en linea solo dentro del horario configurado (en la mesa el personal ya esta atendiendo)
     const week = parseWeeklyHours(restaurant.openingHours);
     if (week && type !== "DINE_IN" && !getOpenStatus(week).isOpen) {
-      return res.status(409).json({ success: false, message: `El restaurante está cerrado. ${getOpenStatus(week).label}.` });
+      return res.status(409).json({ success: false, message: getClosedMessage(week) });
     }
 
     const typeEnum = type === "DINE_IN" ? OrderType.DINE_IN : (type === "TAKEOUT" ? OrderType.TAKEOUT : OrderType.DELIVERY);
@@ -1738,10 +1738,12 @@ export async function rejectRestaurant(req: Request, res: Response, next: NextFu
       return res.status(404).json({ success: false, message: "Restaurante no encontrado" });
     }
 
+    // One that already worked is suspended; only a request can be rejected
+    const suspended = ["APPROVED", "ACTIVE", "SUSPENDED"].includes(restaurant.status);
     const updated = await prisma.restaurant.update({
       where: { id },
       data: {
-        status: "REJECTED",
+        status: suspended ? "SUSPENDED" : "REJECTED",
         isActive: false,
         reviewNote: restaurant.parentId ? reason.slice(0, 300) : undefined,
       },
@@ -1764,14 +1766,16 @@ export async function rejectRestaurant(req: Request, res: Response, next: NextFu
       await prisma.user.update({ where: { id: restaurant.applicant.id }, data: { requestNote: reason.slice(0, 300) } });
       notifyAccount(req.app.get("io"), restaurant.applicant.id);
     }
-    tellCentral(req, restaurant, "Revisa tu sucursal", `${restaurant.name}: ${reason}`.slice(0, 200));
+    tellCentral(req, restaurant, suspended ? "Tu sucursal fue suspendida" : "Revisa tu sucursal", `${restaurant.name}: ${reason}`.slice(0, 200));
     await syncPlanOf(req.app.get("io"), id);
     await disconnectPlaces(req, id);
 
-    // Enviar correo de rechazo con el motivo
+    // Enviar correo de rechazo o suspension con el motivo
     const owner = restaurant.users[0] ?? restaurant.applicant ?? (await findContact(id));
     if (owner && owner.email) {
-      NotificationService.notifyRestaurantRejected(
+      const notify = suspended ? NotificationService.notifyRestaurantSuspended : NotificationService.notifyRestaurantRejected;
+      notify.call(
+        NotificationService,
         { id: restaurant.id, name: restaurant.name },
         { id: owner.id, name: owner.name, email: owner.email },
         reason
@@ -1780,7 +1784,7 @@ export async function rejectRestaurant(req: Request, res: Response, next: NextFu
 
     return res.status(200).json({
       success: true,
-      message: `Restaurante "${restaurant.name}" ha sido rechazado.`,
+      message: `Restaurante "${restaurant.name}" ha sido ${suspended ? "suspendido" : "rechazado"}.`,
       restaurant: hideRestaurantSecrets(updated),
     });
   } catch (error) {
