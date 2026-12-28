@@ -69,6 +69,13 @@ Guardados en `arreglos-deyvi-2.patch`. Va después del de Joseph (`arreglos-jose
 | La plantilla "Horas flojas" vale de lunes a jueves, pero el formulario no mostraba los días | `components/settings/CouponsTab.tsx` | En pantalla, en computadora y celular |
 | Al borrar un cupón o una campaña salía la ventana gris del navegador | `CouponsTab.tsx`, `admin/AdminCouponsTab.tsx` | En pantalla |
 
+### De la unión con Joseph (28 de diciembre)
+| Error | Archivos | Cómo lo probé |
+|---|---|---|
+| En Restaurantes, un local suspendido decía "Rechazado" | `pages/SuperAdmin.tsx` | En pantalla: suspender y volver a aprobar |
+
+Desde este día todos mis arreglos para después de unir van en un solo archivo: `arreglos-deyvi-final.patch`.
+
 ## Revisión del 27 de diciembre
 Sobre lo que el ingeniero subió a las 9:03 a. m. (cupones, campañas y pedidos en ruta), unido a mi parte y a los parches.
 
