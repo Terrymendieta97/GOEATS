@@ -15,6 +15,8 @@ const ok = (res, status = 200) => {
 const mine = (method, path, body) => api(method, `/api${path}`, { token: owner.token, body });
 const place = async (dishes) =>
   ok(await mine("POST", "/orders", { type: "TAKEOUT", customerName: `Cocina ${Date.now()}`, items: variants.slice(0, dishes).map(({ id }) => ({ variantId: id, quantity: 1 })) }), 201).order;
+const placeNamed = async (name) =>
+  ok(await mine("POST", "/orders", { type: "TAKEOUT", customerName: `${name} ${Date.now()}`, items: variants.slice(0, 2).map(({ id }) => ({ variantId: id, quantity: 1 })) }), 201).order;
 const mark = (item, status) => mine("PUT", `/kitchen/items/${item.id}/status`, { status });
 const read = async (id) => ok(await mine("GET", `/orders/${id}`)).order;
 const cancel = (id) => mine("POST", `/orders/${id}/cancel`, { cancelReason: "Prueba de cocina" });
@@ -61,4 +63,19 @@ test("los platos conservan su lugar aunque la cocina los termine en otro orden",
     same(ok(await mine("GET", "/kitchen/pending")).items.filter((i) => i.orderId === order.id), "pantalla de cocina");
   }
   await cancel(order.id);
+});
+
+test("Todo listo funciona mientras entran otros pedidos", opts, async () => {
+  let open = await Promise.all(Array.from({ length: 10 }, (_, i) => placeNamed(`Listo ${i}`)));
+  const all = [...open];
+  for (let round = 0; round < 3; round++) {
+    const [ready, entered] = await Promise.all([
+      Promise.all(open.map((o) => mine("PUT", `/orders/${o.id}/status`, { status: "READY" }))),
+      Promise.all(open.map((_, i) => placeNamed(`Entra ${round}-${i}`))),
+    ]);
+    ready.forEach((res) => ok(res));
+    open = entered;
+    all.push(...entered);
+  }
+  for (const o of all) await cancel(o.id);
 });
