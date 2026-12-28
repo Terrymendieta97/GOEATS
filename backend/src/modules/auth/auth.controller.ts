@@ -40,6 +40,8 @@ import { disconnectUser } from "../../config/realtime";
 
 
 export const SALT_ROUNDS = 10;
+// Nobody knows its password. It is compared when there is no account, so the answer takes as long as when there is one
+const NO_ACCOUNT_PASSWORD = bcrypt.hashSync(crypto.randomUUID(), SALT_ROUNDS);
 const BIRTH_DATE_MESSAGE = "Revisa tu fecha de nacimiento.";
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 // Failed attempts count for the account, whatever name was typed
@@ -86,6 +88,7 @@ export async function login(req: Request, res: Response, next: NextFunction) {
         break;
       }
     }
+    if (accounts.length === 0) await bcrypt.compare(password, NO_ACCOUNT_PASSWORD);
     if (!user) {
       return res.status(401).json({ success: false, message: "Los datos o la contraseña no son correctos." });
     }

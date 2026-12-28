@@ -18,6 +18,24 @@ test("una contraseña equivocada no inicia sesión", { skip: configError }, asyn
   assert.equal(res.json?.token, undefined);
 });
 
+// The time of the answer must not tell who has an account
+test("el ingreso fallido tarda lo mismo exista o no la cuenta", { skip: configError }, async () => {
+  const names = [customer.user.username, `nadie${Date.now()}`];
+  const times = [[], []];
+  // Taking turns: whatever else the server is doing slows both alike
+  for (let i = 0; i < 11; i++) {
+    for (const [n, username] of names.entries()) {
+      const start = performance.now();
+      const res = await api("POST", "/api/auth/login", { body: { username, password: "no-es-la-clave" }, from: `10.8.${n + 1}.${i + 1}` });
+      times[n].push(performance.now() - start);
+      assert.equal(res.status, 401, res.text.slice(0, 200));
+      assert.equal(res.json.message, "Los datos o la contraseña no son correctos.");
+    }
+  }
+  const [exists, missing] = times.map((list) => list.sort((a, b) => a - b)[5]);
+  assert.ok(missing > exists * 0.6 && missing < exists * 1.6, `con cuenta ${Math.round(exists)} ms, sin cuenta ${Math.round(missing)} ms`);
+});
+
 test("sin sesión no se ven los pedidos del local", { skip: configError }, async () => {
   const res = await api("GET", "/api/orders");
   assert.equal(res.status, 401);
