@@ -54,6 +54,22 @@ test("un comodín no sirve para entrar", { skip: configError }, async () => {
   }
 });
 
+test("muchos intentos se bloquean, aunque se cambie entre usuario, correo y cédula", { skip: configError }, async () => {
+  const person = await newCustomer("bloqueo");
+  const ip = "10.8.50.1";
+  // El usuario del cliente es su propio correo; rotamos entre correo y cédula para identificar la misma cuenta
+  const forms = [person.user.username, person.user.cedula].filter(Boolean);
+  let blocked = false;
+  // El límite es por cuenta, no por lo que se escriba para llegar a ella
+  for (let i = 0; i < 10 && !blocked; i++) {
+    const res = await api("POST", "/api/auth/login", { body: { username: forms[i % forms.length], password: "no-es-la-clave" }, from: ip });
+    blocked = res.status === 429;
+  }
+  assert.ok(blocked, "nunca se bloqueó");
+  // Bloqueado incluso con la contraseña correcta
+  assert.equal((await api("POST", "/api/auth/login", { body: { username: person.user.username, password: TEST_PASSWORD }, from: ip })).status, 429);
+});
+
 test("sin sesión no se ven los pedidos del local", { skip: configError }, async () => {
   const res = await api("GET", "/api/orders");
   assert.equal(res.status, 401);
