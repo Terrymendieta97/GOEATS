@@ -91,6 +91,19 @@ test("si dos piden a la vez el último, solo uno lo consigue", opts, async () =>
   assert.deepEqual(results.map((r) => r.status).sort(), [201, 400, 400]);
 });
 
+// More orders than connections to the database: none may wait for a second one while it holds the first
+test("cuarenta pedidos a la vez se guardan todos, y con límite solo los que alcanzan", opts, async () => {
+  for (const [limit, sold] of [[null, 40], [5, 5]]) {
+    const id = await dish(limit);
+    const results = await Promise.all(Array.from({ length: 40 }, () => order(id, 1)));
+    const saved = results.filter((r) => r.status === 201);
+    const others = results.filter((r) => r.status !== 201).map((r) => r.json?.message);
+    assert.equal(saved.length, sold, others[0]);
+    assert.ok(others.every((message) => /se agotó por hoy/.test(message)), others.find((message) => !/se agotó/.test(message)));
+    for (const { json } of saved) assert.equal((await mine("POST", `/orders/${json.order.id}/cancel`, { cancelReason: "Fin de la prueba" })).status, 200);
+  }
+});
+
 test("el límite debe ser un número entero válido", opts, async () => {
   assert.equal((await mine("POST", "/menu/variants", { name: "Mala", price: 2, menuItemId: itemId, stockLimit: -4 })).status, 400);
 });
