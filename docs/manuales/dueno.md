@@ -58,8 +58,12 @@ Solo cuentan los pedidos terminados. Cuando te queden pocos, sale un aviso arrib
 - **IVA de un feriado:** en **Ajustes, Cobros** marca **Programar IVA temporal**, elige el porcentaje y las fechas, y guarda. Al terminar vuelve solo al de siempre. Tus precios no cambian. Confírmalo antes con tu contador.
 - **Cobrar con tarjeta:** necesitas tu propia cuenta de **PayPhone Business**. En **Ajustes, Cobros** pega el Store ID y el token, toca **Probar conexión**, activa los pagos y guarda. El dinero llega a tu cuenta y PayPhone te descuenta cerca del 5,75 %. El cliente paga lo mismo que en tu carta. **No le pases tu token a nadie.**
 - **Si no facturas con GoEats:** en **Ajustes, Facturación** apaga la facturación. Tu caja cobrará con ticket interno y no se envía nada al SRI. Pregunta antes a tu contador si te corresponde.
+- **Cupones:** en **Ajustes, Cupones** toca una plantilla, revisa el descuento, los días y las horas, y guarda. Compártelo con **Enlace mágico** o **WhatsApp**. En caja se usa al cobrar, con **Aplicar cupón**. No descuenta los platos que ya están en promoción.
+- **Campañas de GoEats:** están en la misma pantalla. Participar es opcional y te sube en Recomendados. **El descuento lo pones tú.**
 - **Otro local:** en **Ajustes, Sucursales** toca **Crear sucursal**. Empieza con tu mismo menú y los clientes la ven cuando GoEats la aprueba. Para pasar de un local a otro, elígelo arriba del menú de la izquierda.
 - **El plan con sucursales:** cada sucursal comparte tu plan y tus topes, y sube el precio. Si abres una con el plan ya pagado, tu fecha de fin se acerca; la nueva te llega en un aviso. Si quieres que pague aparte, entra a esa sucursal y en **Suscripción** elige **Plan independiente**.
+
+<img src="img/dueno-cupones.png" width="480" alt="Las plantillas y los cupones del local">
 
 ## Si pasa esto, haz esto
 
@@ -69,6 +73,7 @@ Solo cuentan los pedidos terminados. Cuando te queden pocos, sale un aviso arrib
 | Me llegan pedidos cuando está cerrado | Pon tu horario. Sin horario se reciben pedidos a toda hora |
 | Hoy no abro | En Ubicación y horario quita el visto de ese día y guarda. Mañana vuelve a ponerlo |
 | Se acabó un plato | En Menú toca el ojo: deja de verse sin borrarse. Tócalo otra vez para mostrarlo |
+| Un cupón no funciona | Mira en Ajustes, Cupones sus días, sus horas y el pedido mínimo. No vale en cuentas separadas ni junto a otro cupón |
 | No me sale el botón para cobrar | Es normal: se cobra con la cuenta del cajero |
 | Un empleado olvidó su contraseña | En Personal toca **Editar** y escribe una nueva |
 | Alguien ya no trabaja conmigo | En Personal toca **Editar** y apaga **Puede entrar al sistema** |

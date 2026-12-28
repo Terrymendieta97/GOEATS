@@ -51,6 +51,7 @@ El motorizado cobra el envío al cliente. GoEats le descuenta de su saldo un val
 | Tarifas de envío | Lo que paga el cliente por el envío y lo que se le descuenta al motorizado |
 | Suscripciones | Los 4 planes de los locales: precio y topes de pedidos y facturas. También la etapa gratis, la campaña de 1 año gratis y los días de espera si no paga |
 | Planes y recargas | Los planes Plus de los clientes y las recargas de los motorizados |
+| Cupones | Las campañas de GoEats, para todo el país o una ciudad. Cada local decide si participa, y **el descuento lo pone el local** |
 | Promociones | Cuántos platos en promoción debe tener cada local, como mínimo |
 
 **Cuidado con la etapa gratis:** mientras diga **Sin fecha de fin**, ningún local paga. Si pones una fecha, al llegar ese día los locales deben pagar o se suspenden.
