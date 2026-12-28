@@ -58,7 +58,8 @@ before(async () => {
   if (missing) return;
   admin = await adminSession();
   const { restaurants } = (await api("GET", "/api/restaurants", { token: admin.token })).json;
-  local = restaurants.find((r) => r.isActive && ["ACTIVE", "APPROVED"].includes(r.status) && ![SLUG, process.env.TEST_OTHER_SLUG].includes(r.slug));
+  // The list comes newest first: the oldest is a seeded one, not one that another test has just created
+  local = restaurants.findLast((r) => r.isActive && ["ACTIVE", "APPROVED"].includes(r.status) && ![SLUG, process.env.TEST_OTHER_SLUG].includes(r.slug));
   assert.ok(local, "Hace falta un tercer local activo en la base de prueba.");
   await setMode("SCREEN");
   await option({ payBeforeEating: false, autoAcceptCash: false, qrOrderingEnabled: true });

@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { prisma } from "../../config/database";
+import { lockRestaurant } from "../sales/closeOrder";
 
 // Stock, stock minimo y costo: vacio cuenta como 0; nada de texto ni negativos
 const MAX_SUPPLY_NUMBER = 100000;
@@ -176,7 +177,16 @@ export async function deleteSupply(req: Request, res: Response, next: NextFuncti
       return res.status(404).json({ success: false, message: "Supply not found" });
     }
 
-    await prisma.supply.delete({ where: { id } });
+    // Its purchases still point to it. With the lock, none is saved in between
+    const deleted = await prisma.$transaction(async (tx) => {
+      await lockRestaurant(tx, restaurantId);
+      if (await tx.purchaseItem.count({ where: { supplyId: id } })) return false;
+      await tx.supply.delete({ where: { id } });
+      return true;
+    });
+    if (!deleted) {
+      return res.status(409).json({ success: false, message: "Este insumo ya tiene compras anotadas y no se puede eliminar." });
+    }
 
     return res.status(200).json({ success: true, message: "Supply deleted successfully" });
   } catch (error) {
@@ -235,12 +245,12 @@ export async function logManualMovement(req: Request, res: Response, next: NextF
 
     const parsedSupplyId = parseInt(supplyId, 10);
     const parsedQuantity = parseFloat(quantity);
-    const parsedCostUnit = costUnit ? parseFloat(costUnit) : 0.0;
+    const sentCost = readSupplyNumber(costUnit);
     if (!Number.isFinite(parsedQuantity) || parsedQuantity <= 0 || parsedQuantity > 100000) {
       return res.status(400).json({ success: false, message: "La cantidad debe ser mayor a 0." });
     }
-    if (!Number.isFinite(parsedCostUnit) || parsedCostUnit < 0) {
-      return res.status(400).json({ success: false, message: "El costo no puede ser negativo." });
+    if (sentCost === null) {
+      return res.status(400).json({ success: false, message: "El costo debe ser un número de 0 en adelante." });
     }
 
     // Verify supply belongs to restaurant
@@ -260,7 +270,7 @@ export async function logManualMovement(req: Request, res: Response, next: NextF
           type,
           quantity: parsedQuantity,
           reason,
-          costUnit: parsedCostUnit,
+          costUnit: sentCost ?? supply.cost,
         },
       });
 
@@ -271,7 +281,7 @@ export async function logManualMovement(req: Request, res: Response, next: NextF
           stock: {
             [type === "IN" ? "increment" : "decrement"]: parsedQuantity,
           },
-          cost: type === "IN" ? parsedCostUnit : undefined, // update cost on input
+          cost: type === "IN" ? sentCost : undefined, // without a cost, as when counting, it keeps its own
         },
       });
 
