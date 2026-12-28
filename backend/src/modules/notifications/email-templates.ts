@@ -325,11 +325,11 @@ export function renderEmailTemplate(
         contentHtml: `
           <p>El restaurante <strong>${data.restaurantName || "Restaurante"}</strong> ha aceptado tu pedido <strong>#${data.orderNumber || data.orderId}</strong> y pronto iniciará su preparación.</p>
           
-          <div class="card-box" style="background-color: #ecfdf5; border-color: #a7f3d0;">
+          ${data.estimatedTime ? `<div class="card-box" style="background-color: #ecfdf5; border-color: #a7f3d0;">
             <p style="margin: 0; font-size: 14px; color: #065f46; font-weight: 600;">
-               Tiempo estimado de entrega: ${data.estimatedTime || "30 - 45 minutos"}
+               Tiempo estimado de entrega: ${data.estimatedTime}
             </p>
-          </div>
+          </div>` : ""}
         `,
         actionButton: {
           text: "Rastrear Pedido en Vivo",

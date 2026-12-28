@@ -515,10 +515,11 @@ export async function updateOrderStatus(req: Request, res: Response, next: NextF
     // Disparar correos al cliente según cambio de estado (Sección 2 del Plan)
     if (updatedOrder.customer?.email) {
       if (status === OrderStatus.PREPARING) {
-        NotificationService.notifyOrderPreparing(
-          { id: updatedOrder.id, restaurant: { name: updatedOrder.restaurant.name } },
-          { id: updatedOrder.customer.id, name: updatedOrder.customer.name, email: updatedOrder.customer.email }
-        ).catch((e) => console.warn("[Email] Error order preparing notification:", e));
+        // Accepting it also sends it to the kitchen: one e-mail for that moment, not two
+        const about = { id: updatedOrder.id, restaurant: { name: updatedOrder.restaurant.name } };
+        const customer = { id: updatedOrder.customer.id, name: updatedOrder.customer.name, email: updatedOrder.customer.email };
+        (waitsForAcceptance(order) ? NotificationService.notifyOrderAccepted(about, customer) : NotificationService.notifyOrderPreparing(about, customer))
+          .catch((e) => console.warn("[Email] Error order accepted notification:", e));
       }
     }
 
