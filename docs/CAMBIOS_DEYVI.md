@@ -57,6 +57,27 @@ Son en pantallas que el ingeniero acaba de crear y que mi copia todavía no tien
 | "Este grupo ya tiene una cuenta" también saldrá en una mesa sola: ahora dice "Esta mesa" | `pages/POS.tsx` | En pantalla, con dos meseros |
 | Palabras separadas de más en Correos | `components/admin/EmailNotificationsTab.tsx` | En pantalla |
 
+### De los cupones (27 de diciembre)
+Guardados en `arreglos-deyvi-2.patch`. Va después del de Joseph (`arreglos-joseph-3.patch`).
+
+| Error | Archivos | Cómo lo probé |
+|---|---|---|
+| Grave: la caja no podía cobrar un pedido que llegaba con cupón | `pages/POS.tsx` | En pantalla: $27.80 menos $5.56, venta de $22.24 |
+| "Aplicar cupón" salía también al cobrar una parte de la cuenta, o con otro cupón ya puesto | `components/CheckoutDialog.tsx` | En pantalla, con la cuenta entera y dividida |
+| Pedidos no decía que el total ya tenía un cupón | `pages/Orders.tsx` | En pantalla |
+| Las plantillas proponían el mismo código a todos los locales, y solo servía al primero | `components/settings/CouponsTab.tsx` | En pantalla: ahora lleva el nombre del local |
+| La plantilla "Horas flojas" vale de lunes a jueves, pero el formulario no mostraba los días | `components/settings/CouponsTab.tsx` | En pantalla, en computadora y celular |
+| Al borrar un cupón o una campaña salía la ventana gris del navegador | `CouponsTab.tsx`, `admin/AdminCouponsTab.tsx` | En pantalla |
+
+## Revisión del 27 de diciembre
+Sobre lo que el ingeniero subió a las 9:03 a. m. (cupones, campañas y pedidos en ruta), unido a mi parte y a los parches.
+
+- **Pruebas automáticas:** 268 de la API, 166 del servidor y 64 de la web. Pasan todas, y la web compila.
+- **En pantalla:** cupón en caja, pedidos, cuentas separadas, Ajustes del dueño, campañas del administrador y pedidos en ruta del motorizado.
+- **El dinero cuadra:** con cupón a domicilio, el motorizado paga $22.24 en el local, cobra $23.55 y gana su envío completo.
+- **Para Joseph** (`arreglos-joseph-3.patch`): cupón repetido en cuentas divididas, dos cupones en un pedido, descuento que se perdía, cupón de un uso usado dos veces y códigos sin límite de intentos. Con siete pruebas nuevas: sin el arreglo fallan todas.
+- **Para Janneth** (`arreglo-janneth-2.patch`): el "Enlace mágico" perdía el cupón si el primer plato no llegaba al mínimo.
+
 ## Auditoría del 26 de diciembre
 Sobre la versión del ingeniero de las 2:47 p. m. unida a la mía, con PostgreSQL y bases de prueba.
 
