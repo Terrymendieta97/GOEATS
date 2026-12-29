@@ -287,9 +287,20 @@
   .floating-kitchen-bell-container > button:not([style*="--success"]) {
     border-color: transparent !important;
   }
+  /* Con campanita, la guía va solo con su icono y le deja sitio */
+  body:has(.floating-kitchen-bell-container) .app-guide-btn {
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0 !important;
+    margin-right: 44px;
+  }
+  body:has(.floating-kitchen-bell-container) .app-guide-btn > span {
+    display: none;
+  }
   /* Con campanita, el nombre del local va a la izquierda como en las apps */
   body:has(.floating-kitchen-bell-container) .app-mobile-header > div:nth-child(2) {
-    max-width: calc(100vw - 190px) !important;
+    max-width: calc(100vw - 230px) !important;
     margin-right: auto;
     margin-left: 4px;
   }

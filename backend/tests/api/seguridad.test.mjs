@@ -1,7 +1,7 @@
 // Access control: sessions, roles and isolation between restaurants
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
-import { api, login, configError, newCustomer, ownerSession, catalogVariant, SLUG } from "./helpers.mjs";
+import { api, login, configError, newCustomer, ownerSession, catalogVariant, SLUG, TEST_PASSWORD } from "./helpers.mjs";
 
 let customer;
 let owner;
@@ -16,6 +16,58 @@ test("una contraseña equivocada no inicia sesión", { skip: configError }, asyn
   const res = await api("POST", "/api/auth/login", { body: { username: "admin", password: "no-es-la-clave" } });
   assert.equal(res.status, 401);
   assert.equal(res.json?.token, undefined);
+});
+
+// The time of the answer must not tell who has an account
+test("el ingreso fallido tarda lo mismo exista o no la cuenta", { skip: configError }, async () => {
+  const names = [customer.user.username, `nadie${Date.now()}`];
+  const times = [[], []];
+  // Taking turns: whatever else the server is doing slows both alike
+  for (let i = 0; i < 11; i++) {
+    for (const [n, username] of names.entries()) {
+      const start = performance.now();
+      const res = await api("POST", "/api/auth/login", { body: { username, password: "no-es-la-clave" }, from: `10.8.${n + 1}.${i + 1}` });
+      times[n].push(performance.now() - start);
+      assert.equal(res.status, 401, res.text.slice(0, 200));
+      assert.equal(res.json.message, "Los datos o la contraseña no son correctos.");
+    }
+  }
+  const [exists, missing] = times.map((list) => list.sort((a, b) => a - b)[5]);
+  assert.ok(missing > exists * 0.6 && missing < exists * 1.6, `con cuenta ${Math.round(exists)} ms, sin cuenta ${Math.round(missing)} ms`);
+});
+
+test("dos usuarios no se diferencian solo por una mayúscula", { skip: configError }, async () => {
+  const stamp = Date.now();
+  const create = (username) => api("POST", "/api/auth/register-staff", { token: owner.token, body: { username, password: TEST_PASSWORD, name: "Caja Prueba", role: "CAJERO" } });
+  assert.equal((await create(`caja_${stamp}`)).status, 201);
+  assert.equal((await create(`Caja_${stamp}`)).status, 400);
+  // "_" is a letter like any other: it does not stand for another one
+  assert.equal((await create(`cajax${stamp}`)).status, 201);
+  assert.equal((await login(`CAJA_${stamp}`, TEST_PASSWORD)).user.username, `caja_${stamp}`);
+});
+
+test("un comodín no sirve para entrar", { skip: configError }, async () => {
+  const { username } = customer.user;
+  for (const typed of [`${username.slice(0, -1)}%`, `${username.slice(0, -1)}_`, `%${username}`]) {
+    const res = await api("POST", "/api/auth/login", { body: { username: typed, password: TEST_PASSWORD }, from: "10.8.9.1" });
+    assert.equal(res.status, 401, typed);
+  }
+});
+
+test("muchos intentos se bloquean, aunque se cambie entre usuario, correo y cédula", { skip: configError }, async () => {
+  const person = await newCustomer("bloqueo");
+  const ip = "10.8.50.1";
+  // El usuario del cliente es su propio correo; rotamos entre correo y cédula para identificar la misma cuenta
+  const forms = [person.user.username, person.user.cedula].filter(Boolean);
+  let blocked = false;
+  // El límite es por cuenta, no por lo que se escriba para llegar a ella
+  for (let i = 0; i < 10 && !blocked; i++) {
+    const res = await api("POST", "/api/auth/login", { body: { username: forms[i % forms.length], password: "no-es-la-clave" }, from: ip });
+    blocked = res.status === 429;
+  }
+  assert.ok(blocked, "nunca se bloqueó");
+  // Bloqueado incluso con la contraseña correcta
+  assert.equal((await api("POST", "/api/auth/login", { body: { username: person.user.username, password: TEST_PASSWORD }, from: ip })).status, 429);
 });
 
 test("sin sesión no se ven los pedidos del local", { skip: configError }, async () => {

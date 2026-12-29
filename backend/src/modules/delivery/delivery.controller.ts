@@ -10,6 +10,7 @@ import { getDeliveryPayout, getFinancialBreakdown, getSettlement, getTakeCost, i
 import { readReason } from "./deliveryIncidents.controller";
 import { getDriverAverages } from "../ratings/ratings.controller";
 import { freshReadyWhere, getDispatchView } from "./dispatch";
+import { evaluateRouteMatch } from "./routeMatch";
 import { disconnectUser, notifyAccount, notifyDeliveryBoard, notifyWallet } from "../../config/realtime";
 import { closeOrder, lockDriver, lockRestaurant } from "../sales/closeOrder";
 import { emitUsageUpdate } from "../restaurant-plan/usage.service";
@@ -66,14 +67,15 @@ export const DRIVER_FREE_LIMIT = 2;
 export const DRIVER_MAX_ORDERS = 4;
 
 // Get active config or default fallback values
-export async function getActiveDeliveryRate() {
-  let rate = await prisma.deliveryRate.findFirst({
+// Inside a transaction, pass it: a second connection from there can leave the server stuck
+export async function getActiveDeliveryRate(db: Db = prisma) {
+  let rate = await db.deliveryRate.findFirst({
     where: { isActive: true },
   });
 
   if (!rate) {
     // Seed one dynamically if none exists
-    rate = await prisma.deliveryRate.create({
+    rate = await db.deliveryRate.create({
       data: {
         name: "Tarifa Estándar GoEats",
         basePrice: 1.0,
@@ -90,10 +92,27 @@ export async function getActiveDeliveryRate() {
 // 1. List ready orders available for any delivery driver
 export async function getAvailableOrders(req: Request, res: Response, next: NextFunction) {
   try {
-    const driver = await prisma.user.findUnique({
-      where: { id: req.user?.userId },
-      select: { lastLat: true, lastLng: true, lastLocationAt: true },
-    });
+    const driverId = req.user?.userId;
+    const [driver, activeOrders] = await Promise.all([
+      prisma.user.findUnique({
+        where: { id: driverId },
+        select: { lastLat: true, lastLng: true, lastLocationAt: true, acceptRouteOrders: true },
+      }),
+      driverId
+        ? prisma.order.findMany({
+            where: { deliveryDriverId: driverId, status: OrderStatus.DELIVERING },
+            select: {
+              id: true,
+              restaurantId: true,
+              pickedUpAt: true,
+              deliveryLat: true,
+              deliveryLng: true,
+              restaurant: { select: { id: true, name: true, mapLatitude: true, mapLongitude: true } },
+            },
+          })
+        : Promise.resolve([]),
+    ]);
+    const acceptRouteOrders = driver?.acceptRouteOrders === true;
     const orders = await prisma.order.findMany({
       omit: OFFER_HIDDEN,
       where: {
@@ -118,6 +137,7 @@ export async function getAvailableOrders(req: Request, res: Response, next: Next
         },
         customer: { select: { isPlus: true } },
         items: {
+          orderBy: { id: "asc" },
           include: {
             variant: {
               include: {
@@ -132,14 +152,25 @@ export async function getAvailableOrders(req: Request, res: Response, next: Next
 
     const rate = await getActiveDeliveryRate();
 
-    // Nearby drivers see a ready order first; after the wait, all of them. Closest first
+    // Nearby drivers see a ready order first; after the wait, all of them.
+    // When the driver opted into "Pedidos en mi ruta" and has active deliveries, route matches come first.
     const now = new Date();
+    const canSuggestRoute = acceptRouteOrders && activeOrders.length > 0 && activeOrders.length < DRIVER_MAX_ORDERS;
     const visibleOrders = orders
-      .map((order) => ({ order, dispatch: getDispatchView(order, driver ?? { lastLat: null, lastLng: null, lastLocationAt: null }, rate, now) }))
+      .map((order) => ({
+        order,
+        dispatch: getDispatchView(order, driver ?? { lastLat: null, lastLng: null, lastLocationAt: null }, rate, now),
+        routeMatch: canSuggestRoute ? evaluateRouteMatch(order, activeOrders) : null,
+      }))
       .filter(({ dispatch }) => dispatch.visible)
-      .sort((a, b) => (a.dispatch.distanceKm ?? Infinity) - (b.dispatch.distanceKm ?? Infinity));
+      .sort((a, b) => {
+        const aMatch = a.routeMatch?.matched ? a.routeMatch.score : 0;
+        const bMatch = b.routeMatch?.matched ? b.routeMatch.score : 0;
+        if (bMatch !== aMatch) return bMatch - aMatch;
+        return (a.dispatch.distanceKm ?? Infinity) - (b.dispatch.distanceKm ?? Infinity);
+      });
 
-    const enrichedOrders = visibleOrders.map(({ order, dispatch }) => {
+    const enrichedOrders = visibleOrders.map(({ order, dispatch, routeMatch }) => {
       const { deliveryPin, customer, ...safeOrder } = order as any;
 
       return {
@@ -151,15 +182,43 @@ export async function getAvailableOrders(req: Request, res: Response, next: Next
           openToAll: dispatch.openToAll,
           openToAllAt: dispatch.openToAllAt,
         },
+        routeMatch: routeMatch?.matched ? routeMatch : null,
         financialBreakdown: getFinancialBreakdown(order, rate),
       };
     });
 
+    const routeSuggestions = canSuggestRoute
+      ? enrichedOrders.filter((o) => o.routeMatch?.matched).slice(0, 2)
+      : [];
+
     return res.status(200).json({
       success: true,
       orders: enrichedOrders,
+      routeSuggestions,
+      acceptRouteOrders,
       rate,
       hasRecentLocation: !!driver?.lastLocationAt && now.getTime() - driver.lastLocationAt.getTime() <= 10 * 60 * 1000,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function updateRoutePreference(req: Request, res: Response, next: NextFunction) {
+  try {
+    const driverId = req.user?.userId;
+    if (!driverId) return res.status(401).json({ success: false, message: "No autorizado" });
+    const acceptRouteOrders = req.body?.acceptRouteOrders === true;
+    await prisma.user.update({
+      where: { id: driverId },
+      data: { acceptRouteOrders },
+    });
+    return res.status(200).json({
+      success: true,
+      acceptRouteOrders,
+      message: acceptRouteOrders
+        ? "Activado: te avisaremos si sale otro pedido cerca de tu ruta."
+        : "Apagado: llevarás solo los pedidos que elijas manualmente.",
     });
   } catch (error) {
     next(error);
@@ -598,6 +657,7 @@ export async function getDriverActiveOrders(req: Request, res: Response, next: N
         },
         customer: { select: { isPlus: true } },
         items: {
+          orderBy: { id: "asc" },
           include: {
             variant: {
               include: {

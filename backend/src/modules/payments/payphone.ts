@@ -1,3 +1,4 @@
+import { prisma } from "../../config/database";
 import { decryptSecret } from "../../utils/secrets";
 import { resolveEffectiveTaxRate } from "../../utils/taxRate";
 import { simulatedPaymentsAllowed } from "../../utils/validation";
@@ -114,6 +115,54 @@ export function getPayGateway(): PayGateway | null {
     });
   }
   return simulatedPaymentsAllowed() && process.env.NODE_ENV !== "production" ? demo : null;
+}
+
+let cachedPlatformGateway: { at: number; value: PayGateway | null } | null = null;
+const PLATFORM_PAY_TTL_MS = 15_000;
+
+export function invalidatePlatformPayphoneCache() {
+  cachedPlatformGateway = null;
+}
+
+/**
+ * Loads GoEats platform PayPhone gateway from PlatformSetting (configured in SuperAdmin),
+ * falling back to .env or local demo gateway in development.
+ */
+export async function getPlatformPayGatewayAsync(forceRefresh = false): Promise<PayGateway | null> {
+  if (!forceRefresh && cachedPlatformGateway && Date.now() - cachedPlatformGateway.at < PLATFORM_PAY_TTL_MS) {
+    return cachedPlatformGateway.value;
+  }
+  try {
+    const row = await prisma.platformSetting.findUnique({
+      where: { id: 1 },
+      select: { payphoneEnabled: true, payphoneStoreId: true, payphoneToken: true },
+    });
+    if (row?.payphoneEnabled && row.payphoneStoreId && row.payphoneToken) {
+      let token = "";
+      try {
+        token = decryptSecret(row.payphoneToken).trim();
+      } catch {
+        token = "";
+      }
+      if (token) {
+        const gw =
+          token.toUpperCase() === "DEMO" && simulatedPaymentsAllowed() && process.env.NODE_ENV !== "production"
+            ? demo
+            : createPayphoneGateway({
+                token,
+                storeId: row.payphoneStoreId.trim(),
+                taxRate: Number(process.env.PAYPHONE_TAX_RATE ?? 15),
+              });
+        cachedPlatformGateway = { at: Date.now(), value: gw };
+        return gw;
+      }
+    }
+  } catch {
+    // fallback to env
+  }
+  const fallback = getPayGateway();
+  cachedPlatformGateway = { at: Date.now(), value: fallback };
+  return fallback;
 }
 
 // Per-restaurant PayPhone gateway so customer food payments go directly to the restaurant's PayPhone Business account

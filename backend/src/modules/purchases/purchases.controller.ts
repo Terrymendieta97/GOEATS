@@ -102,7 +102,16 @@ export async function deleteSupplier(req: Request, res: Response, next: NextFunc
       return res.status(404).json({ success: false, message: "Supplier not found" });
     }
 
-    await prisma.supplier.delete({ where: { id } });
+    // Its purchases still point to it. With the lock, none is saved in between
+    const deleted = await prisma.$transaction(async (tx) => {
+      await lockRestaurant(tx, restaurantId);
+      if (await tx.purchase.count({ where: { supplierId: id } })) return false;
+      await tx.supplier.delete({ where: { id } });
+      return true;
+    });
+    if (!deleted) {
+      return res.status(409).json({ success: false, message: "Este proveedor ya tiene compras anotadas y no se puede eliminar." });
+    }
 
     return res.status(200).json({ success: true, message: "Supplier deleted successfully" });
   } catch (error) {
@@ -148,7 +157,7 @@ export async function getPurchaseById(req: Request, res: Response, next: NextFun
       include: {
         supplier: true,
         user: { select: { name: true } },
-        items: true,
+        items: { orderBy: { id: "asc" } },
         credits: true,
       },
     });
@@ -366,24 +375,19 @@ export async function payCreditInstallment(req: Request, res: Response, next: Ne
       return res.status(400).json({ success: false, message: "Invalid inputs" });
     }
 
-    const credit = await prisma.purchaseCredit.findFirst({
-      where: { id, purchase: { restaurantId } },
-      include: { purchase: { include: { supplier: true } } },
-    });
-
-    if (!credit) {
-      return res.status(404).json({ success: false, message: "Credit record not found" });
-    }
-
-    if (credit.status === "PAID") {
-      return res.status(400).json({ success: false, message: "This credit is already fully paid" });
-    }
-
-    // Must have an open cash session in the restaurant to register the expense
-    const updated = await prisma.$transaction(async (tx) => {
+    const result = await prisma.$transaction(async (tx) => {
+      // Read after the lock: two payments at once add up instead of overwriting each other
       await lockRestaurant(tx, restaurantId);
+      const credit = await tx.purchaseCredit.findFirst({
+        where: { id, purchase: { restaurantId } },
+        include: { purchase: { include: { supplier: true } } },
+      });
+      if (!credit) return { status: 404, message: "Credit record not found" };
+      if (credit.status === "PAID") return { status: 400, message: "This credit is already fully paid" };
+
+      // Must have an open cash session in the restaurant to register the expense
       const session = await findOpenSession(tx, restaurantId);
-      if (!session) return null;
+      if (!session) return { status: 400, message: "Abre la caja primero: el pago sale de ella." };
       const newPaidAmount = credit.paidAmount + parsedAmount;
       const isFullyPaid = newPaidAmount >= credit.totalAmount;
 
@@ -408,11 +412,11 @@ export async function payCreditInstallment(req: Request, res: Response, next: Ne
         },
       });
 
-      return updatedCredit;
+      return { credit: updatedCredit };
     });
 
-    if (!updated) return res.status(400).json({ success: false, message: "Abre la caja primero: el pago sale de ella." });
-    return res.status(200).json({ success: true, message: "Payment registered successfully", credit: updated });
+    if (!result.credit) return res.status(result.status).json({ success: false, message: result.message });
+    return res.status(200).json({ success: true, message: "Payment registered successfully", credit: result.credit });
   } catch (error) {
     next(error);
   }

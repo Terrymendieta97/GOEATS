@@ -7,6 +7,7 @@ import { StatTile } from "../components/StatTile";
 import { EmptyState } from "../components/EmptyState";
 import { usePrinting } from "../context/usePrinting";
 import { apiRequest } from "../utils/api";
+import { daysAgo, today } from "../utils/dates";
 import { useLive } from "../hooks/useLive";
 import { BranchesReport } from "../components/BranchesReport";
 import { RestaurantRatings } from "../components/RestaurantRatings";
@@ -86,7 +87,7 @@ interface SalesSummary {
 
 const CHANNELS = [
   ["REGISTER", "En el local"],
-  ["TAKEOUT", "Para llevar por la app"],
+  ["TAKEOUT", "Para llevar, pagado en la app"],
   ["DELIVERY", "A domicilio"],
 ] as const;
 
@@ -100,12 +101,8 @@ export const Reports: React.FC = () => {
   const [loading, setLoading] = useState(true);
 
   // Date filters
-  const [startDate, setStartDate] = useState(
-    new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split("T")[0]
-  );
-  const [endDate, setEndDate] = useState(
-    new Date().toISOString().split("T")[0]
-  );
+  const [startDate, setStartDate] = useState(daysAgo(7));
+  const [endDate, setEndDate] = useState(today());
 
   const fetchReports = async () => {
     try {
@@ -163,9 +160,9 @@ export const Reports: React.FC = () => {
         gap: "15px"
       }}>
         <div>
-          <h1 style={{ fontSize: "28px" }}>Tablero de Control e Informes</h1>
+          <h1 style={{ fontSize: "28px" }}>Reportes</h1>
           <p style={{ color: "var(--text-secondary)", fontSize: "14px" }}>
-            Estadísticas de venta, metas y rendimiento de personal en tiempo real.
+            Ventas, platos y personal en las fechas que elijas.
           </p>
         </div>
 
@@ -228,7 +225,7 @@ export const Reports: React.FC = () => {
           tone="red"
           label="Pedidos Pendientes"
           value={<CountUp value={Number(indicators.pendingOrders) || 0} />}
-          hint="En espera en el KDS"
+          hint="Esperan que la caja los acepte"
           icon={<Clock size={20} />}
         />
       </div>
@@ -345,7 +342,7 @@ export const Reports: React.FC = () => {
         <div className="glass-card" style={{ padding: "25px", borderRadius: "var(--radius-md)" }}>
           <h3 style={{ fontSize: "16px", marginBottom: "20px", display: "flex", alignItems: "center", gap: "8px" }}>
             <Award size={18} style={{ color: "var(--accent-secondary)" }} />
-            Rendimiento de Meseros (Mozo)
+            Ventas por mesero
           </h3>
 
           <div style={{ overflowX: "auto" }}>

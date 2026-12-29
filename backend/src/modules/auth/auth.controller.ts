@@ -25,11 +25,11 @@ import { deliveryFields, readAddress, saveProfileAddressAsDefault } from "../ord
 // One account per e-mail: someone else's address can't be used to register
 async function isEmailTaken(email: unknown) {
   if (typeof email !== "string" || !email.trim()) return false;
-  return !!(await prisma.user.findFirst({ where: { email: { equals: email.trim(), mode: "insensitive" } }, select: { id: true } }));
+  return !!(await prisma.user.findFirst({ where: { email: sameText(email.trim()) }, select: { id: true } }));
 }
 const EMAIL_TAKEN = "Ya existe una cuenta con este correo. Inicia sesión o usa otro correo.";
 
-import { customerUsername, findAccounts } from "./account";
+import { customerUsername, findAccounts, isUsernameTaken, sameText } from "./account";
 import { createPendingRestaurant } from "./restaurantSignup";
 import { readIdentity } from "../../utils/identity";
 import { findIdentityHolder, IDENTITY_TAKEN } from "../identity/identity.service";
@@ -40,6 +40,8 @@ import { disconnectUser } from "../../config/realtime";
 
 
 export const SALT_ROUNDS = 10;
+// Nobody knows its password. It is compared when there is no account, so the answer takes as long as when there is one
+const NO_ACCOUNT_PASSWORD = bcrypt.hashSync(crypto.randomUUID(), SALT_ROUNDS);
 const BIRTH_DATE_MESSAGE = "Revisa tu fecha de nacimiento.";
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 // Failed attempts count for the account, whatever name was typed
@@ -86,6 +88,7 @@ export async function login(req: Request, res: Response, next: NextFunction) {
         break;
       }
     }
+    if (accounts.length === 0) await bcrypt.compare(password, NO_ACCOUNT_PASSWORD);
     if (!user) {
       return res.status(401).json({ success: false, message: "Los datos o la contraseña no son correctos." });
     }
@@ -217,8 +220,7 @@ export async function registerOwner(req: Request, res: Response, next: NextFunct
     if (await findIdentityHolder(read.identity)) return res.status(409).json(IDENTITY_TAKEN);
 
     // Check if user already exists
-    const existingUser = await prisma.user.findUnique({ where: { username } });
-    if (existingUser) {
+    if (await isUsernameTaken(username)) {
       return res.status(400).json({ success: false, message: "El nombre de usuario ya está en uso." });
     }
     if (await isEmailTaken(email)) {
@@ -315,8 +317,7 @@ export async function registerStaff(req: Request, res: Response, next: NextFunct
     if (managerError) return res.status(managerError.status).json({ success: false, message: managerError.message });
 
     // Check if user already exists
-    const existingUser = await prisma.user.findUnique({ where: { username } });
-    if (existingUser) {
+    if (await isUsernameTaken(username)) {
       return res.status(400).json({ success: false, message: "El nombre de usuario ya está en uso." });
     }
     if (await isEmailTaken(email)) {
@@ -580,7 +581,7 @@ export async function registerCustomer(req: Request, res: Response, next: NextFu
     if ("error" in read) return res.status(400).json({ success: false, message: read.error });
     if (await findIdentityHolder(read.identity)) return res.status(409).json(IDENTITY_TAKEN);
 
-    if (chosen && (await prisma.user.findUnique({ where: { username: chosen } }))) {
+    if (chosen && (await isUsernameTaken(chosen))) {
       return res.status(400).json({ success: false, message: "El nombre de usuario ya está en uso." });
     }
     if (await isEmailTaken(email)) {
@@ -659,8 +660,7 @@ export async function registerDriver(req: Request, res: Response, next: NextFunc
     if ("error" in read) return res.status(400).json({ success: false, message: read.error });
     if (await findIdentityHolder(read.identity)) return res.status(409).json(IDENTITY_TAKEN);
 
-    const existingUser = await prisma.user.findUnique({ where: { username } });
-    if (existingUser) {
+    if (await isUsernameTaken(username)) {
       return res.status(400).json({ success: false, message: "El nombre de usuario ya está en uso." });
     }
     if (await isEmailTaken(email)) {

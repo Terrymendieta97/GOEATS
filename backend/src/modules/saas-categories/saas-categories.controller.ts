@@ -5,7 +5,7 @@ export async function getPublicCategories(req: Request, res: Response, next: Nex
   try {
     const categories = await prisma.saaSCategory.findMany({
       include: {
-        subcategories: true,
+        subcategories: { orderBy: { id: "asc" } },
       },
       orderBy: { name: "asc" },
     });

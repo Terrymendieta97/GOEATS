@@ -1,6 +1,12 @@
 import { Request, Response, NextFunction } from "express";
 import { prisma } from "../../config/database";
 import { env } from "../../config/env";
+import { canEncryptSecrets, decryptSecret, encryptSecret } from "../../utils/secrets";
+import { simulatedPaymentsAllowed } from "../../utils/validation";
+import { renderInvoiceEmailHtml } from "../../services/email";
+import { createPayphoneGateway, invalidatePlatformPayphoneCache } from "../payments/payphone";
+import { EMAIL_TEMPLATE_CATALOG, renderEmailTemplate } from "./email-templates";
+import { getResolvedMailConfig, invalidateMailConfigCache, sendUnifiedMail } from "./mailConfig.service";
 import { NotificationService } from "./notification.service";
 import { NotificationEvent } from "./notification.types";
 
@@ -24,8 +30,8 @@ export async function getEmailLogs(req: Request, res: Response, next: NextFuncti
     }
     if (search) {
       where.OR = [
-        { recipientEmail: { contains: String(search) } },
-        { subject: { contains: String(search) } },
+        { recipientEmail: { contains: String(search), mode: "insensitive" } },
+        { subject: { contains: String(search), mode: "insensitive" } },
         { eventId: { contains: String(search) } },
       ];
     }
@@ -106,7 +112,7 @@ export async function getEmailStats(req: Request, res: Response, next: NextFunct
  */
 export async function sendTestEmail(req: Request, res: Response, next: NextFunction) {
   try {
-    const { to, role } = req.body;
+    const { to, role, templateKey } = req.body;
     const recipientEmail = to || req.user?.username || env.GMAIL_USER;
 
     if (!recipientEmail || !recipientEmail.includes("@")) {
@@ -116,14 +122,35 @@ export async function sendTestEmail(req: Request, res: Response, next: NextFunct
       });
     }
 
-    let event = NotificationEvent.CUSTOMER_WELCOME;
-    let data: any = { name: "Usuario de Prueba Go Eats" };
+    if (templateKey === "SRI_INVOICE") {
+      const html = renderInvoiceEmailHtml({
+        businessName: "Maku Sushi",
+        customerName: "Cliente de Prueba GoEats",
+        invoiceNumber: "001-001-000000125",
+        isTest: true,
+      });
+      await sendUnifiedMail({
+        to: recipientEmail,
+        subject: "PRUEBA - Factura Electrónica 001-001-000000125 · Maku Sushi",
+        html,
+      });
+      return res.status(200).json({
+        success: true,
+        message: `¡Correo de prueba (Factura SRI) enviado con éxito a ${recipientEmail}!`,
+      });
+    }
 
-    if (role === "DRIVER") {
-      event = NotificationEvent.DRIVER_WELCOME;
-    } else if (role === "RESTAURANT") {
-      event = NotificationEvent.RESTAURANT_APPLICATION_RECEIVED;
-      data = { restaurantName: "Parrillada Gourmet GoEats" };
+    const catalogEntry = templateKey ? EMAIL_TEMPLATE_CATALOG.find((t) => t.key === templateKey) : null;
+    let event: NotificationEvent = (catalogEntry?.key as NotificationEvent) || NotificationEvent.CUSTOMER_WELCOME;
+    let data: any = catalogEntry ? { ...catalogEntry.sampleData } : { name: "Usuario de Prueba GoEats" };
+
+    if (!catalogEntry) {
+      if (role === "DRIVER") {
+        event = NotificationEvent.DRIVER_WELCOME;
+      } else if (role === "RESTAURANT") {
+        event = NotificationEvent.RESTAURANT_APPLICATION_RECEIVED;
+        data = { restaurantName: "Maku Sushi" };
+      }
     }
 
     const result = await NotificationService.dispatch({
@@ -301,5 +328,235 @@ export async function saveEmailConfig(req: Request, res: Response, next: NextFun
   } catch (error) {
     next(error);
   }
+}
+
+export async function getIntegrationsConfig(_req: Request, res: Response, next: NextFunction) {
+  try {
+    const [row, resolvedMail] = await Promise.all([
+      prisma.platformSetting.upsert({
+        where: { id: 1 },
+        update: {},
+        create: { id: 1 },
+        select: {
+          emailProvider: true,
+          emailHost: true,
+          emailPort: true,
+          emailSecure: true,
+          emailUser: true,
+          emailFromName: true,
+          emailFromAddress: true,
+          emailSecret: true,
+          payphoneEnabled: true,
+          payphoneStoreId: true,
+          payphoneToken: true,
+        },
+      }),
+      getResolvedMailConfig(true),
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      email: {
+        provider: row.emailProvider || "SMTP",
+        host: row.emailHost || "",
+        port: row.emailPort || 465,
+        secure: row.emailSecure !== false,
+        user: row.emailUser || "",
+        fromName: row.emailFromName || "GoEats",
+        fromAddress: row.emailFromAddress || "",
+        hasSecret: Boolean(row.emailSecret),
+        isReady: resolvedMail.isReady,
+        source: resolvedMail.source,
+      },
+      payphone: {
+        enabled: row.payphoneEnabled === true,
+        storeId: row.payphoneStoreId || "",
+        hasToken: Boolean(row.payphoneToken),
+        envConfigured: Boolean(process.env.PAYPHONE_TOKEN && process.env.PAYPHONE_STORE_ID),
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function saveEmailPlatformConfig(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { provider, host, port, secure, user, fromName, fromAddress, secret } = req.body ?? {};
+    const cleanProvider = ["SMTP", "GMAIL", "RESEND"].includes(provider) ? provider : "SMTP";
+    const cleanSecret = typeof secret === "string" ? secret.trim() : "";
+
+    if (cleanSecret && !canEncryptSecrets()) {
+      return res.status(400).json({
+        success: false,
+        message: "Falta configurar DATA_ENCRYPTION_KEY en el servidor para cifrar la clave de correo.",
+      });
+    }
+
+    const parsedPort = Number(port);
+    const cleanPort = Number.isInteger(parsedPort) && parsedPort > 0 && parsedPort <= 65535 ? parsedPort : 465;
+
+    await prisma.platformSetting.upsert({
+      where: { id: 1 },
+      create: {
+        id: 1,
+        emailProvider: cleanProvider,
+        emailHost: cleanProvider === "GMAIL" ? "smtp.gmail.com" : typeof host === "string" ? host.trim().slice(0, 160) || null : null,
+        emailPort: cleanProvider === "GMAIL" ? 465 : cleanPort,
+        emailSecure: cleanProvider === "GMAIL" ? true : secure !== false,
+        emailUser: typeof user === "string" ? user.trim().slice(0, 160) || null : null,
+        emailFromName: typeof fromName === "string" && fromName.trim() ? fromName.trim().slice(0, 80) : "GoEats",
+        emailFromAddress: typeof fromAddress === "string" ? fromAddress.trim().slice(0, 160) || null : null,
+        emailSecret: cleanSecret ? encryptSecret(cleanSecret) : null,
+      },
+      update: {
+        emailProvider: cleanProvider,
+        emailHost: cleanProvider === "GMAIL" ? "smtp.gmail.com" : typeof host === "string" ? host.trim().slice(0, 160) || null : undefined,
+        emailPort: cleanProvider === "GMAIL" ? 465 : cleanPort,
+        emailSecure: cleanProvider === "GMAIL" ? true : secure !== false,
+        emailUser: typeof user === "string" ? user.trim().slice(0, 160) || null : undefined,
+        emailFromName: typeof fromName === "string" && fromName.trim() ? fromName.trim().slice(0, 80) : "GoEats",
+        emailFromAddress: typeof fromAddress === "string" ? fromAddress.trim().slice(0, 160) || null : undefined,
+        emailSecret: cleanSecret ? encryptSecret(cleanSecret) : undefined,
+      },
+    });
+
+    invalidateMailConfigCache();
+    const resolved = await getResolvedMailConfig(true);
+    return res.status(200).json({
+      success: true,
+      message: "Configuración del servicio de correos guardada y cifrada.",
+      isReady: resolved.isReady,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function savePayphonePlatformConfig(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { enabled, storeId, token } = req.body ?? {};
+    const cleanToken = typeof token === "string" ? token.trim() : "";
+    const cleanStoreId = typeof storeId === "string" ? storeId.trim().slice(0, 80) || null : null;
+
+    if (cleanToken && !canEncryptSecrets()) {
+      return res.status(400).json({
+        success: false,
+        message: "Falta configurar DATA_ENCRYPTION_KEY en el servidor para cifrar el token de PayPhone.",
+      });
+    }
+
+    await prisma.platformSetting.upsert({
+      where: { id: 1 },
+      create: {
+        id: 1,
+        payphoneEnabled: enabled === true,
+        payphoneStoreId: cleanStoreId,
+        payphoneToken: cleanToken ? encryptSecret(cleanToken) : null,
+      },
+      update: {
+        payphoneEnabled: typeof enabled === "boolean" ? enabled : undefined,
+        payphoneStoreId: storeId !== undefined ? cleanStoreId : undefined,
+        payphoneToken: cleanToken ? encryptSecret(cleanToken) : undefined,
+      },
+    });
+
+    invalidatePlatformPayphoneCache();
+    return res.status(200).json({
+      success: true,
+      message: "Configuración de PayPhone de GoEats guardada correctamente.",
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function testPlatformPayphone(req: Request, res: Response) {
+  try {
+    const row = await prisma.platformSetting.findUnique({
+      where: { id: 1 },
+      select: { payphoneStoreId: true, payphoneToken: true },
+    });
+    const draftToken = typeof req.body?.token === "string" ? req.body.token.trim() : "";
+    const draftStoreId = typeof req.body?.storeId === "string" ? req.body.storeId.trim() : "";
+
+    let token = draftToken;
+    if (!token && row?.payphoneToken) {
+      try {
+        token = decryptSecret(row.payphoneToken).trim();
+      } catch {
+        return res.status(400).json({ success: false, message: "No se pudo leer el token guardado. Escríbelo nuevamente." });
+      }
+    }
+    const storeId = draftStoreId || row?.payphoneStoreId?.trim() || "";
+    if (!token || !storeId) {
+      return res.status(400).json({ success: false, message: "Ingresa tanto el Store ID como el Token de PayPhone." });
+    }
+
+    if (token.toUpperCase() === "DEMO" && simulatedPaymentsAllowed() && process.env.NODE_ENV !== "production") {
+      return res.status(200).json({
+        success: true,
+        demo: true,
+        message: "Modo demostración activo. Las credenciales de prueba de PayPhone funcionan correctamente.",
+      });
+    }
+
+    const gateway = createPayphoneGateway({ token, storeId, taxRate: Number(process.env.PAYPHONE_TAX_RATE ?? 15) });
+    await gateway.prepare({
+      clientTransactionId: `TEST-PLATFORM-${Date.now()}`,
+      amountCents: 100,
+      reference: "Prueba conexión GoEats",
+      returnUrl: "https://goeats.ec/pago/payphone",
+    });
+
+    return res.status(200).json({
+      success: true,
+      demo: false,
+      message: "Conexión exitosa con PayPhone Business. GoEats está listo para cobrar Plus y Planes con tarjeta.",
+    });
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : "No se pudo conectar con PayPhone.";
+    return res.status(400).json({ success: false, message: `PayPhone rechazó las credenciales: ${msg}` });
+  }
+}
+
+export function listEmailTemplates(_req: Request, res: Response) {
+  return res.status(200).json({
+    success: true,
+    templates: EMAIL_TEMPLATE_CATALOG.map(({ key, role, label, description }) => ({
+      key,
+      role,
+      label,
+      description,
+    })),
+  });
+}
+
+export function previewEmailTemplate(req: Request, res: Response) {
+  const key = String(req.body?.templateKey || NotificationEvent.CUSTOMER_WELCOME);
+  if (key === "SRI_INVOICE") {
+    return res.status(200).json({
+      success: true,
+      subject: "Factura Electrónica 001-001-000000125 · Maku Sushi",
+      html: renderInvoiceEmailHtml({
+        businessName: "Maku Sushi",
+        customerName: "Ana Pérez",
+        invoiceNumber: "001-001-000000125",
+        isTest: false,
+      }),
+    });
+  }
+  const entry = EMAIL_TEMPLATE_CATALOG.find((t) => t.key === key);
+  if (!entry) {
+    return res.status(404).json({ success: false, message: "Plantilla no encontrada." });
+  }
+  const recipientName =
+    entry.role === "RESTAURANT" ? "Dueño de Maku Sushi" : entry.role === "DRIVER" ? "Carlos Méndez" : "Ana Pérez";
+  const rendered = renderEmailTemplate(entry.key as NotificationEvent, entry.sampleData, recipientName);
+  return res.status(200).json({
+    success: true,
+    subject: rendered.subject,
+    html: rendered.html,
+  });
 }
 

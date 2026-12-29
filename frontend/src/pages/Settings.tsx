@@ -10,6 +10,7 @@ import { LocalTab } from "../components/settings/LocalTab";
 import { LocationTab } from "../components/settings/LocationTab";
 import { PaymentsTab } from "../components/settings/PaymentsTab";
 import { PlanTab } from "../components/settings/PlanTab";
+import { CouponsTab } from "../components/settings/CouponsTab";
 import { ServiceTab } from "../components/settings/ServiceTab";
 import { TablesTab } from "../components/settings/TablesTab";
 import { RegistersTab, StaffTab } from "../components/settings/TeamTabs";
@@ -26,6 +27,7 @@ const SECTIONS = {
   atencion: ["Atención", "Cómo se piden y se cobran los pedidos en tu local."],
   cocina: ["Cocina", "Con pantalla, o solo con comandas impresas."],
   payments: ["Cobros", "Tus cuentas para transferencias y el IVA."],
+  cupones: ["Cupones y campañas", "Crea cupones propios o súmate a campañas de GoEats para subir en Recomendados."],
   tables: ["Mesas y QR", "Tus salones, sus mesas y el código de cada una."],
   personal: ["Personal", "Las cuentas de meseros, cajeros y cocina."],
   cajas: ["Cajas", "Dónde se cobra y quién está a cargo."],
@@ -91,6 +93,7 @@ export const Settings: React.FC = () => {
     if (tab === "cocina") return <KitchenTab onDone={onDone} />;
     if (tab === "sucursales") return <BranchesTab onDone={onDone} />;
     if (tab === "suscripcion") return <PlanTab />;
+    if (tab === "cupones") return <CouponsTab slug={local.slug} restaurantName={form?.name} onDone={onDone} />;
     // The rest needs the data of the local. Without it nothing can be edited, so nothing is overwritten
     if (!user?.restaurantId) return <p className="adm-empty">Tu cuenta no tiene un restaurante asignado.</p>;
     if (local.error) return <LoadError text={local.error} onRetry={local.reload} />;
@@ -107,14 +110,14 @@ export const Settings: React.FC = () => {
   const [title, text] = SECTIONS[tab];
   return (
     <div className="adm set">
-      <header className="adm-head">
+      <header className="adm-head" data-tour="settings-nav">
         <div>
           <h1>{title}</h1>
           <p>{text}</p>
         </div>
       </header>
 
-      <div key={tab}>{renderSection()}</div>
+      <div key={tab} data-tour={`settings-${tab}`}>{renderSection()}</div>
 
       {local.dirty && (
         <div className="set-save" role="region" aria-label="Cambios sin guardar">

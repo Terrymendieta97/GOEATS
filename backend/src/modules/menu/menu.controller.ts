@@ -27,16 +27,20 @@ export async function getMenuCategories(req: Request, res: Response, next: NextF
     // The menu editor asks for hidden dishes too; the POS only gets what can be sold
     const includeHidden = req.query.includeHidden === "true";
     const saved = await prisma.menuCategory.findMany({
+      orderBy: { id: "asc" },
       where: { restaurantId },
       include: {
         items: {
+          orderBy: { id: "asc" },
           where: includeHidden ? undefined : { isActive: true },
           include: {
             source: includeHidden && { select: { isActive: true } },
             variants: {
+              orderBy: { id: "asc" },
               include: {
                 source: includeHidden && { select: { price: true, promoPrice: true, plusPromoPrice: true, promoEndsAt: true } },
                 recipeIngredients: {
+                  orderBy: { id: "asc" },
                   include: { supply: true },
                 },
               },

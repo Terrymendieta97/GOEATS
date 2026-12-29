@@ -2,6 +2,8 @@
 
 Actualizada el 24 de diciembre de 2026. Es la lista de trabajo del equipo: marca cada casilla cuando esté **comprobada**, no cuando esté escrita.
 
+> **Al 26 de diciembre:** las dos apps ya compilan, también el Java de Socios, y se probaron en un emulador. Falta probarlas en teléfonos reales. Lo comprobado está en `como-funciona/24-apps-de-android.md`.
+
 ## 1. En qué estado están
 
 - **La programación de Android está escrita.** Son las mismas pantallas de React de la web, dentro de una app con Capacitor 9. El servidor es el mismo, en Node.js. No se usa Flutter: `goeats_customer_app` queda sin uso.

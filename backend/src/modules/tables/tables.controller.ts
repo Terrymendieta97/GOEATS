@@ -79,9 +79,11 @@ export async function getDiningAreas(req: Request, res: Response, next: NextFunc
     const now = Date.now();
     const [diningAreas, restaurant] = await Promise.all([
       prisma.diningArea.findMany({
+        orderBy: { id: "asc" },
         where: { restaurantId },
         include: {
           tables: {
+            orderBy: { id: "asc" },
             include: {
               joinedTables: tableWithGroup.include.joinedTables,
               // Only what the floor staff needs: the phone stays in the reservations screen

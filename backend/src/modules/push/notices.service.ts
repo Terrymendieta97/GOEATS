@@ -25,7 +25,7 @@ export const REGISTER: Role[] = [Role.CAJERO, Role.RESTAURANT_OWNER, Role.ENCARG
 async function driversFor(db: Db, restaurantId: number, onlyNear: boolean, customerId: number | null) {
   const [restaurant, rate, drivers] = await Promise.all([
     db.restaurant.findUnique({ where: { id: restaurantId }, select: { mapLatitude: true, mapLongitude: true } }),
-    getActiveDeliveryRate(),
+    getActiveDeliveryRate(db),
     db.user.findMany({
       where: { role: Role.MOTORIZADO, isActive: true, lastLocationAt: { gte: new Date(Date.now() - LOCATION_FRESH_MS) } },
       select: { id: true, lastLat: true, lastLng: true, lastLocationAt: true, _count: { select: { driverOrders: { where: { status: "DELIVERING" } } } } },

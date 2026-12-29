@@ -203,3 +203,12 @@ test("pedir y unir a la vez nunca deja un pedido en una mesa que ya es parte del
     assert.equal((await openOrders(a)).length, 1);
   }
 });
+
+test("dos meseros envían a la vez a la misma mesa libre: una sola cuenta, y el segundo sabe cuál es", opts, async () => {
+  const [a] = await newTables(1);
+  const sent = await Promise.all([1, 2, 3].map((quantity) => order(a, [dish(quantity)])));
+  const saved = sent.filter((res) => res.status === 201);
+  assert.equal(saved.length, 1);
+  for (const res of sent.filter((r) => r !== saved[0])) assert.deepEqual([res.status, res.json.code, res.json.orderId], [409, "TABLE_HAS_BILL", saved[0].json.order.id]);
+  assert.equal((await openOrders(a)).length, 1);
+});

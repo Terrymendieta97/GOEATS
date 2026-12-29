@@ -14,6 +14,8 @@ import { getInvoicePdf as buildInvoicePdf } from "../billing/invoiceDocument";
 import { closeOrder, getFinalConsumerId, lockRestaurant } from "./closeOrder";
 import { splitPayment } from "./saleMoney";
 import { createPart, pickPart, type BillPart, type SplitChoice } from "./splitBill";
+import { isPromoComplete } from "../../utils/promotions";
+import { consumeCouponInTx, CouponUsedUpError, ONE_COUPON_MESSAGE, resolveAndValidateCoupon } from "../coupons/coupons.controller";
 
 const PAYMENT_METHODS = ["01", "20"];
 // What the screens need of an invoice: never its XML files
@@ -74,6 +76,7 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
       paymentCard,
       paymentTransfer,
       discount,
+      couponCode,
       paymentMethod, // Only sent by older web versions: the parts say how it was paid
       docTypeId, // ID from DocumentType model
       fiscalEmit, // boolean: emit electronic invoice
@@ -104,7 +107,7 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
       where: { id: parseInt(orderId, 10), restaurantId },
       include: {
         sale: { select: { id: true } },
-        items: { orderBy: { id: "asc" } },
+        items: { orderBy: { id: "asc" }, include: { variant: true } },
         restaurant: { select: { payBeforeEating: true, kitchenMode: true, ...invoicerFields } },
       },
     });
@@ -125,16 +128,50 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
       return res.status(409).json({ success: false, message: chargeError });
     }
 
-    const saleTotal = roundMoney(owed - disc);
+    let effectiveDisc = disc;
+    let reasonText = typeof discountReason === "string" ? discountReason.replace(/\s+/g, " ").trim().slice(0, 80) : "";
+    let validatedPosCoupon: { id: number; code: string; discountAmount: number; eligibleSubtotal: number } | null = null;
+
+    if (typeof couponCode === "string" && couponCode.trim().length > 0) {
+      // Counted on every part, the same coupon would take off several times what it says
+      if (split) {
+        return res.status(409).json({ success: false, message: "El cupón se usa en la cuenta completa, no al dividirla." });
+      }
+      if (order.couponId) return res.status(409).json({ success: false, message: ONE_COUPON_MESSAGE });
+      const couponItems = order.items.map((it) => ({
+        subtotal: roundMoney(it.price * it.quantity),
+        isPromo: isPromoComplete(it.variant),
+        isGift: Boolean(it.giftFor),
+      }));
+      const check = await resolveAndValidateCoupon(prisma, {
+        code: couponCode,
+        restaurantId,
+        items: couponItems,
+        userId: order.customerId ?? null,
+        customerKey: clientData?.identification ? String(clientData.identification).trim() : null,
+      });
+      if (!check.valid || !check.coupon) {
+        return res.status(400).json({ success: false, message: check.reason || "Cupón no válido para esta cuenta." });
+      }
+      validatedPosCoupon = {
+        id: check.coupon.id,
+        code: check.coupon.code,
+        discountAmount: check.discountAmount,
+        eligibleSubtotal: check.eligibleSubtotal,
+      };
+      effectiveDisc = check.discountAmount;
+      reasonText = `Cupón ${check.coupon.code}`;
+    }
+
+    const saleTotal = roundMoney(owed - effectiveDisc);
     if (saleTotal < 0) {
       return res.status(400).json({ success: false, message: "El descuento no puede superar lo que se cobra" });
     }
-    // A discount says why, and the cashier can give up to 20 % (provisional, 25 nov)
-    const reasonText = typeof discountReason === "string" ? discountReason.replace(/\s+/g, " ").trim().slice(0, 80) : "";
-    if (disc > 0 && reasonText.length < 3) {
+    // A manual discount says why, and the cashier can give up to 20 % (authorized coupons bypass the cashier 20% cap)
+    if (!validatedPosCoupon && effectiveDisc > 0 && reasonText.length < 3) {
       return res.status(400).json({ success: false, message: "Escribe el motivo del descuento." });
     }
-    if (disc > 0 && req.user?.role === "CAJERO" && disc > roundMoney(owed * 0.2)) {
+    if (!validatedPosCoupon && effectiveDisc > 0 && req.user?.role === "CAJERO" && effectiveDisc > roundMoney(owed * 0.2)) {
       return res.status(403).json({ success: false, message: `El cajero puede descontar hasta el 20 % ($${(owed * 0.2).toFixed(2)}). Para más, pídeselo al dueño.` });
     }
 
@@ -190,16 +227,22 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
       }
     }
 
-    // 4. Verify Document Type exists
-    const docType = await prisma.documentType.findUnique({
+    // 4. Verify Document Type exists (if invoicing is disabled, always fall back to internal TICKET)
+    const invoicingOn = order.restaurant.invoicingEnabled !== false;
+    const effectiveFiscalEmit = invoicingOn && Boolean(fiscalEmit);
+    let docType = await prisma.documentType.findUnique({
       where: { id: parseInt(docTypeId, 10) },
     });
     if (!docType) {
       return res.status(404).json({ success: false, message: "Document type not found" });
     }
+    if (!invoicingOn && docType.name !== "TICKET") {
+      const ticketType = await prisma.documentType.findFirst({ where: { name: "TICKET" }, orderBy: { id: "asc" } });
+      if (ticketType) docType = ticketType;
+    }
 
     // What would stop the invoice is said before charging, not after
-    if (fiscalEmit) {
+    if (effectiveFiscalEmit) {
       const invoiceQuota = await checkInvoiceQuota(restaurantId);
       if (!invoiceQuota.ok) {
         return res.status(invoiceQuota.status).json({
@@ -236,7 +279,7 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
         const again = readPart(currentOrder, split, payBeforeEating, kitchenMode);
         if ("message" in again || again.part?.total !== part.total) return null;
         currentPart = again.part;
-      } else if (getChargeError(currentOrder, !!currentOrder.sale, payBeforeEating, kitchenMode) || roundMoney(currentOrder.total - disc) !== saleTotal) {
+      } else if (getChargeError(currentOrder, !!currentOrder.sale, payBeforeEating, kitchenMode) || roundMoney(currentOrder.total - effectiveDisc) !== saleTotal) {
         return null;
       }
 
@@ -250,12 +293,26 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
         orderId: paidOrderId,
         channel: "REGISTER",
         payment,
-        discount: disc,
+        discount: effectiveDisc,
         clientId: finalClientId ?? (await getFinalConsumerId(tx, restaurantId)),
         docTypeId: docType.id,
         cashSessionId: cashSession.id,
       });
       if (!newSale) return null;
+
+      if (validatedPosCoupon) {
+        await consumeCouponInTx(tx, {
+          couponId: validatedPosCoupon.id,
+          restaurantId,
+          orderId: paidOrderId,
+          saleId: newSale.id,
+          userId: order.customerId ?? null,
+          customerKey: clientData?.identification ? String(clientData.identification).trim() : null,
+          discountAmount: validatedPosCoupon.discountAmount,
+          orderSubtotal: owed,
+          channel: "POS",
+        });
+      }
 
       // Update Order status
       // A served table and a ready takeout are finished once paid.
@@ -275,8 +332,9 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
         data: {
           status: targetStatus,
           paymentStatus: "APPROVED",
+          ...(validatedPosCoupon ? { couponId: validatedPosCoupon.id, couponCode: validatedPosCoupon.code } : {}),
           // The reason of the discount stays with the order
-          comments: disc > 0 ? [part ? null : order.comments, `Descuento $${disc.toFixed(2)}: ${reasonText}`].filter(Boolean).join(" · ").slice(0, 191) : undefined,
+          comments: effectiveDisc > 0 ? [part ? null : order.comments, `Descuento $${effectiveDisc.toFixed(2)}: ${reasonText}`].filter(Boolean).join(" · ").slice(0, 191) : undefined,
         },
       });
       paidStatus = targetStatus;
@@ -320,7 +378,7 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
 
     // 6. The invoice gets its number now and is sent on its own: charging never waits for the SRI
     let fiscalResult: { success: boolean; estado?: string; error?: string } | null = null;
-    if (fiscalEmit) {
+    if (effectiveFiscalEmit) {
       try {
         const invoice = await issueInvoice(restaurantId, sale.id);
         processInvoice(invoice.id);
@@ -343,6 +401,7 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
       fiscal: fiscalResult,
     });
   } catch (error: any) {
+    if (error instanceof CouponUsedUpError) return res.status(409).json({ success: false, message: error.message });
     next(error);
   }
 }
@@ -388,6 +447,7 @@ export async function getSaleById(req: Request, res: Response, next: NextFunctio
         order: {
           include: {
             items: {
+              orderBy: { id: "asc" },
               include: {
                 variant: {
                   include: { menuItem: true },
@@ -454,7 +514,7 @@ export async function getSalesHistory(req: Request, res: Response, next: NextFun
         ...(isNaN(before) ? {} : { id: { lt: before } }),
         ...(req.query.unfinished === "1" ? { invoice: { is: { estado: { not: "AUTORIZADA" } } } } : {}),
         ...(search
-          ? { OR: [{ client: { name: { contains: search } } }, { client: { identification: { startsWith: search } } }, ...(orderNumber ? [{ orderId: orderNumber }, { order: { splitFromId: orderNumber } }] : [])] }
+          ? { OR: [{ client: { name: { contains: search, mode: "insensitive" } } }, { client: { identification: { startsWith: search } } }, ...(orderNumber ? [{ orderId: orderNumber }, { order: { splitFromId: orderNumber } }] : [])] }
           : {}),
       },
       select: {

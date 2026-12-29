@@ -14,6 +14,7 @@ export async function getCashRegisters(req: Request, res: Response, next: NextFu
     }
 
     const registers = await prisma.cashRegister.findMany({
+      orderBy: { id: "asc" },
       where: { restaurantId },
       include: {
         sessions: {
@@ -315,9 +316,9 @@ export async function closeCashSession(req: Request, res: Response, next: NextFu
         where: mine ? { id: mine.id, status: "OPEN" } : sessionWhere,
         orderBy: { openTime: "desc" },
         include: {
-          sales: { include: { order: { select: { tipAmount: true } } } },
-          expenses: true,
-          incomes: true,
+          sales: { orderBy: { id: "asc" }, include: { order: { select: { tipAmount: true } } } },
+          expenses: { orderBy: { id: "asc" } },
+          incomes: { orderBy: { id: "asc" } },
         },
       });
       if (!session) return null;
@@ -465,6 +466,7 @@ export async function getSessionTransactions(req: Request, res: Response, next: 
     }
 
     const sales = await prisma.sale.findMany({
+      orderBy: { id: "asc" },
       where: { cashSessionId: sessionId },
       include: {
         order: true,
@@ -473,6 +475,7 @@ export async function getSessionTransactions(req: Request, res: Response, next: 
     });
 
     const expenses = await prisma.expense.findMany({
+      orderBy: { id: "asc" },
       where: { cashSessionId: sessionId },
       include: {
         user: { select: { name: true } },
@@ -480,6 +483,7 @@ export async function getSessionTransactions(req: Request, res: Response, next: 
     });
 
     const incomes = await prisma.income.findMany({
+      orderBy: { id: "asc" },
       where: { cashSessionId: sessionId },
       include: {
         user: { select: { name: true } },

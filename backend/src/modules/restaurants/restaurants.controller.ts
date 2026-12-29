@@ -1,6 +1,8 @@
 import { claimGift, cleanBirthdayGift, findGift, giftUntil, GIFT_CHOICE, hadGift, lockGift, writeBirthDate } from "../../utils/birthdayGift";
 import { checkDailyLimits, getLeftToday } from "../../utils/dailyLimit";
-import { getEffectivePrice, isPromoActive, toSaleVariant } from "../../utils/promotions";
+import { getEffectivePrice, isPromoActive, isPromoComplete, toSaleVariant } from "../../utils/promotions";
+import { computeVisibilityBoost, CouponCartItem, formatCouponBadge, isCouponActiveNow } from "../coupons/couponCalc";
+import { consumeCouponInTx, releaseCoupon, resolveAndValidateCoupon } from "../coupons/coupons.controller";
 import { claimOrderKey, DUPLICATE_ORDER_MESSAGE, itemsSignature, releaseOrderKey } from "../../utils/orderDedup";
 import { Request, Response, NextFunction } from "express";
 import { prisma } from "../../config/database";
@@ -33,7 +35,7 @@ import { isValidTaxRate, parseEcuadorDateBoundary } from "../../utils/taxRate";
 import { createPayphoneGateway, getRestaurantPayGateway } from "../payments/payphone";
 import { startFoodOrderCardPayment } from "../payments/payments.service";
 import { buildMapIframe, getMapEmbedUrl, isGoogleMapsLink } from "../../utils/maps";
-import { getOpenStatus, normalizeOpeningHours, parseWeeklyHours } from "../../utils/openingHours";
+import { getClosedMessage, getOpenStatus, normalizeOpeningHours, parseWeeklyHours } from "../../utils/openingHours";
 import { chooseDish, dishFields, expandMenu, isForAdults } from "../../utils/choiceLists";
 import { stringifyChoices } from "../../utils/dishOptions";
 import { saleState } from "../../utils/saleRules";
@@ -217,6 +219,7 @@ export async function updateRestaurant(req: Request, res: Response, next: NextFu
       wifiSsid,
       wifiPassword,
       qrOrderingEnabled,
+      invoicingEnabled,
       isActive,
       payphoneToken,
       payphoneEnabled,
@@ -252,7 +255,7 @@ export async function updateRestaurant(req: Request, res: Response, next: NextFu
     } = req.body;
 
     // Restaurant options: only real booleans, and a waiter call wait from 0 to 30 minutes
-    for (const [label, value] of [["pedir desde la mesa", qrOrderingEnabled], ["llamado al mesero", waiterCallEnabled], ["pagar antes de comer", payBeforeEating], ["reservas", reservationsEnabled], ["aceptar pedidos en efectivo", autoAcceptCash], ["cajas y combos", menuExtras], ["cobros con PayPhone", payphoneEnabled], ["facturar comisión de PayPhone", payphoneInvoiceFee]] as const) {
+    for (const [label, value] of [["pedir desde la mesa", qrOrderingEnabled], ["facturación electrónica", invoicingEnabled], ["llamado al mesero", waiterCallEnabled], ["pagar antes de comer", payBeforeEating], ["reservas", reservationsEnabled], ["aceptar pedidos en efectivo", autoAcceptCash], ["cajas y combos", menuExtras], ["cobros con PayPhone", payphoneEnabled], ["facturar comisión de PayPhone", payphoneInvoiceFee]] as const) {
       if (value !== undefined && typeof value !== "boolean") {
         return res.status(400).json({ success: false, message: `La opción de ${label} no es válida.` });
       }
@@ -387,6 +390,7 @@ export async function updateRestaurant(req: Request, res: Response, next: NextFu
         wifiSsid,
         wifiPassword,
         qrOrderingEnabled,
+        invoicingEnabled,
         payphoneToken: newPayphoneToken ? encryptSecret(newPayphoneToken) : undefined,
         payphoneEnabled,
         payphoneStoreId: cleanPayphoneStoreId,
@@ -526,9 +530,11 @@ export async function getPublicRestaurantCatalog(req: Request, res: Response, ne
         faqsJson: true,
         menuNotice: true,
         categories: {
+          orderBy: { id: "asc" },
           select: { id: true, name: true }
         },
         subcategories: {
+          orderBy: { id: "asc" },
           select: { id: true, name: true }
         }
       },
@@ -544,9 +550,11 @@ export async function getPublicRestaurantCatalog(req: Request, res: Response, ne
     const [diningAreas, savedMenu, deliveryRate, ratings, brand] = await Promise.all([
     // Load active dining areas & tables
     prisma.diningArea.findMany({
+      orderBy: { id: "asc" },
       where: { restaurantId: restaurant.id },
       include: {
         tables: {
+          orderBy: { id: "asc" },
           select: { id: true, number: true, status: true },
         },
       },
@@ -554,12 +562,15 @@ export async function getPublicRestaurantCatalog(req: Request, res: Response, ne
 
     // Load menu categories and items (excluding recipes & internal cost detail)
     prisma.menuCategory.findMany({
+      orderBy: { id: "asc" },
       where: { restaurantId: restaurant.id },
       include: {
         items: {
+          orderBy: { id: "asc" },
           where: { isActive: true },
           include: {
             variants: {
+              orderBy: { id: "asc" },
               select: { id: true, name: true, price: true, promoPrice: true, plusPromoPrice: true, promoEndsAt: true, stockLimit: true, options: true, sourceId: true },
             },
           },
@@ -651,9 +662,11 @@ export async function getPublicRestaurantList(req: Request, res: Response, next:
         openingHours: true,
         menuNotice: true,
         categories: {
+          orderBy: { id: "asc" },
           select: { id: true, name: true }
         },
         subcategories: {
+          orderBy: { id: "asc" },
           select: { id: true, name: true }
         }
       },
@@ -662,7 +675,7 @@ export async function getPublicRestaurantList(req: Request, res: Response, next:
     const restaurantIds = restaurants.map((restaurant) => restaurant.id);
     const now = new Date();
     // Independent lookups run together to save round trips to the database
-    const [weeklyOrderCounts, promoDishes, ratings] = await Promise.all([
+    const [weeklyOrderCounts, promoDishes, ratings, activeCoupons, activeParticipations] = await Promise.all([
       prisma.order.groupBy({
         by: ["restaurantId"],
         where: {
@@ -682,6 +695,21 @@ export async function getPublicRestaurantList(req: Request, res: Response, next:
         select: { price: true, promoPrice: true, promoEndsAt: true, menuItem: { select: { saleRules: true, category: { select: { restaurantId: true } } } } },
       }),
       getRestaurantAverages(restaurantIds),
+      prisma.coupon.findMany({
+        where: {
+          ownerType: "RESTAURANT",
+          isActive: true,
+          isPublic: true,
+          restaurantId: { in: restaurantIds },
+        },
+      }),
+      prisma.couponParticipation.findMany({
+        where: {
+          restaurantId: { in: restaurantIds },
+          coupon: { ownerType: "PLATFORM", isActive: true },
+        },
+        include: { coupon: true },
+      }),
     ]);
     const orderCountByRestaurantId = new Map(
       weeklyOrderCounts.map((entry) => [entry.restaurantId, entry._count._all])
@@ -690,13 +718,49 @@ export async function getPublicRestaurantList(req: Request, res: Response, next:
       promoDishes.filter((dish) => isPromoActive(dish, now) && saleState(dish.menuItem.saleRules, dish.menuItem.category.restaurantId, now).listed).map((dish) => dish.menuItem.category.restaurantId)
     );
 
-    const list = restaurants.map((found) => ({ ...withCentralLook(found), ...brandOf(found) })).map((restaurant) => ({
-      ...restaurant,
-      ratingAverage: ratings.get(restaurant.id)?.average ?? null,
-      ratingCount: ratings.get(restaurant.id)?.count ?? 0,
-      promoText: restaurant.promoText || (withPromo.has(restaurant.id) ? "Platos en promoción" : null),
-      ordersThisWeek: orderCountByRestaurantId.get(restaurant.id) || 0,
-    }));
+    const ownCouponsByRest = new Map<number, typeof activeCoupons>();
+    for (const c of activeCoupons) {
+      if (!c.restaurantId || !isCouponActiveNow(c, now)) continue;
+      const arr = ownCouponsByRest.get(c.restaurantId) ?? [];
+      arr.push(c);
+      ownCouponsByRest.set(c.restaurantId, arr);
+    }
+    const campaignsByRest = new Map<number, typeof activeCoupons>();
+    for (const p of activeParticipations) {
+      if (!isCouponActiveNow(p.coupon, now)) continue;
+      const arr = campaignsByRest.get(p.restaurantId) ?? [];
+      arr.push(p.coupon);
+      campaignsByRest.set(p.restaurantId, arr);
+    }
+
+    const list = restaurants.map((found) => ({ ...withCentralLook(found), ...brandOf(found) })).map((restaurant) => {
+      const ownPub = ownCouponsByRest.get(restaurant.id) ?? [];
+      const joinedCamps = campaignsByRest.get(restaurant.id) ?? [];
+      const publicCoupons = [...joinedCamps.filter((c) => c.isPublic), ...ownPub]
+        .slice(0, 3)
+        .map((c) => ({
+          code: c.code,
+          title: c.title,
+          badge: formatCouponBadge(c),
+          ownerType: c.ownerType,
+        }));
+      return {
+        ...restaurant,
+        ratingAverage: ratings.get(restaurant.id)?.average ?? null,
+        ratingCount: ratings.get(restaurant.id)?.count ?? 0,
+        promoText: restaurant.promoText || (withPromo.has(restaurant.id) ? "Platos en promoción" : null),
+        ordersThisWeek: orderCountByRestaurantId.get(restaurant.id) || 0,
+        campaignCount: joinedCamps.length,
+        visibilityBoost: computeVisibilityBoost(joinedCamps.length, ownPub.length),
+        publicCoupons,
+      };
+    });
+    // Restaurants participating in more SuperAdmin campaigns & offering active coupons rise to the top
+    list.sort((a, b) => {
+      if (b.visibilityBoost !== a.visibilityBoost) return b.visibilityBoost - a.visibilityBoost;
+      if (b.ordersThisWeek !== a.ordersThisWeek) return b.ordersThisWeek - a.ordersThisWeek;
+      return (b.ratingAverage ?? 0) - (a.ratingAverage ?? 0);
+    });
     keepPublicList(list, asOf);
 
     return res.status(200).json({ success: true, restaurants: list, maxDeliveryKm: MAX_DELIVERY_KM });
@@ -806,7 +870,8 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
       deliveryLng, 
       paymentMethod, 
       paymentReceipt, 
-      payphoneTransactionId
+      payphoneTransactionId,
+      couponCode,
     } = req.body;
 
     const restaurant = await prisma.restaurant.findUnique({
@@ -829,7 +894,7 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
     // Pedidos en linea solo dentro del horario configurado (en la mesa el personal ya esta atendiendo)
     const week = parseWeeklyHours(restaurant.openingHours);
     if (week && type !== "DINE_IN" && !getOpenStatus(week).isOpen) {
-      return res.status(409).json({ success: false, message: `El restaurante está cerrado. ${getOpenStatus(week).label}.` });
+      return res.status(409).json({ success: false, message: getClosedMessage(week) });
     }
 
     const typeEnum = type === "DINE_IN" ? OrderType.DINE_IN : (type === "TAKEOUT" ? OrderType.TAKEOUT : OrderType.DELIVERY);
@@ -1017,7 +1082,7 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
             items: { create: newItems },
           },
           include: {
-            items: { include: { variant: { include: { menuItem: true } } } },
+            items: { orderBy: { id: "asc" }, include: { variant: { include: { menuItem: true } } } },
             table: tableWithGroup,
             customer: { select: { id: true, name: true, role: true, isPlus: true } },
           },
@@ -1082,6 +1147,7 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
       let calculatedTotal = 0;
       let needsId = false;
       const orderItemsData = [];
+      const couponCartItems: CouponCartItem[] = [];
 
       for (const item of items) {
         const variantId = parseInt(item.variantId, 10);
@@ -1107,6 +1173,7 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
         const price = roundMoney(getEffectivePrice(variant, { isPlus: isPlusClient }) + chosen.extra);
         const subtotal = price * quantity;
         calculatedTotal += subtotal;
+        couponCartItems.push({ subtotal, isPromo: isPromoComplete(variant), isGift: false });
 
         orderItemsData.push({
           variantId,
@@ -1129,13 +1196,37 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
         const price = claimed.gift.freeExtras ? 0 : chosen.extra;
         const choices = [GIFT_CHOICE, ...chosen.choices.map((choice) => (claimed.gift.freeExtras ? { ...choice, price: 0 } : choice))];
         calculatedTotal += price;
+        couponCartItems.push({ subtotal: price, isPromo: false, isGift: true });
         orderItemsData.push({ variantId: claimed.variant.id, quantity: 1, price, comments: readItemComments(gift, false), choices: stringifyChoices(choices), forTable: null, giftFor: customerId, status: OrderItemStatus.PENDING });
       }
 
+      // Validate optional coupon strictly on non-promoted items (never reduces driver shippingCost)
+      let appliedCouponId: number | null = null;
+      let appliedCouponCode: string | null = null;
+      let appliedCouponDiscount = 0;
+      if (typeof couponCode === "string" && couponCode.trim().length > 0 && typeEnum !== OrderType.DINE_IN) {
+        const check = await resolveAndValidateCoupon(tx, {
+          code: couponCode,
+          restaurantId: restaurant.id,
+          items: couponCartItems,
+          userId: customerId ?? null,
+          customerKey: !customerId && deliveryPhone ? String(deliveryPhone).replace(/\D/g, "") : null,
+        });
+        if (!check.valid || !check.coupon) {
+          throw new Error(check.reason || "El cupón no es válido para este pedido.");
+        }
+        appliedCouponId = check.coupon.id;
+        appliedCouponCode = check.coupon.code;
+        appliedCouponDiscount = check.discountAmount;
+      }
+
+      const finalFoodTotal = roundMoney(Math.max(0, calculatedTotal - appliedCouponDiscount));
+      const finalOrderTotal = roundMoney(finalFoodTotal + costEnvio);
+
       // The customer saw a total; if a price or a promotion changed meanwhile, they confirm the new one
       const expected = Number(req.body?.expectedTotal);
-      if (req.body?.expectedTotal !== undefined && Number.isFinite(expected) && Math.abs(expected - (calculatedTotal + costEnvio)) > 0.009) {
-        throw new PriceChangedError(Math.round((calculatedTotal + costEnvio) * 100) / 100);
+      if (req.body?.expectedTotal !== undefined && Number.isFinite(expected) && Math.abs(expected - finalOrderTotal) > 0.009) {
+        throw new PriceChangedError(finalOrderTotal);
       }
 
       // Dine-in table handling. A joined table sends the order to the main table of the group
@@ -1182,7 +1273,7 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
                 items: { create: orderItemsData },
               },
               include: {
-                items: { include: { variant: { include: { menuItem: true } } } },
+                items: { orderBy: { id: "asc" }, include: { variant: { include: { menuItem: true } } } },
                 table: tableWithGroup,
                 mozo: { select: { id: true, name: true, role: true } },
                 customer: { select: { id: true, name: true, role: true, isPlus: true } },
@@ -1217,7 +1308,10 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
           // A page left open since before 22 Dec 2026 asked to transfer the shipping too: that order keeps the old terms
           shippingPaidToDriver: typeEnum === OrderType.DELIVERY && (method === "CASH" || method === "CARD" || req.body?.shippingToDriver === true),
           isPlusOrder: typeEnum === OrderType.DELIVERY && isPlusClient,
-          total: roundMoney(calculatedTotal + costEnvio),
+          total: finalOrderTotal,
+          couponId: appliedCouponId,
+          couponCode: appliedCouponCode,
+          couponDiscount: appliedCouponDiscount,
           cardFeeAmount: 0,
           deliveryAddress: deliveryText?.address ?? null,
           deliveryObservation: deliveryText?.observation ?? null,
@@ -1237,6 +1331,7 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
         },
         include: {
           items: {
+            orderBy: { id: "asc" },
             include: {
               variant: {
                 include: { menuItem: true },
@@ -1252,6 +1347,19 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
           },
         },
       });
+
+      if (appliedCouponId) {
+        await consumeCouponInTx(tx, {
+          couponId: appliedCouponId,
+          restaurantId: restaurant.id,
+          orderId: newOrder.id,
+          userId: customerId ?? null,
+          customerKey: !customerId && deliveryPhone ? String(deliveryPhone).replace(/\D/g, "") : null,
+          discountAmount: appliedCouponDiscount,
+          orderSubtotal: roundMoney(calculatedTotal),
+          channel: "ONLINE",
+        });
+      }
 
       ticketed = method === "CARD" ? false : await syncKitchenTicket(tx, newOrder.id, { isNew: true });
       return newOrder;
@@ -1288,9 +1396,12 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
         });
       } catch (payErr) {
         console.error("[PayPhone] Could not prepare restaurant order payment:", payErr instanceof Error ? payErr.message : payErr);
-        await prisma.order.updateMany({
-          where: { id: order.id, paymentStatus: "PENDING" },
-          data: { status: OrderStatus.CANCELLED, paymentStatus: "CANCELLED" },
+        await prisma.$transaction(async (tx) => {
+          const { count } = await tx.order.updateMany({
+            where: { id: order.id, paymentStatus: "PENDING" },
+            data: { status: OrderStatus.CANCELLED, paymentStatus: "CANCELLED" },
+          });
+          if (count > 0) await releaseCoupon(tx, order.id);
         });
         return res.status(502).json({
           success: false,
@@ -1737,10 +1848,12 @@ export async function rejectRestaurant(req: Request, res: Response, next: NextFu
       return res.status(404).json({ success: false, message: "Restaurante no encontrado" });
     }
 
+    // One that already worked is suspended; only a request can be rejected
+    const suspended = ["APPROVED", "ACTIVE", "SUSPENDED"].includes(restaurant.status);
     const updated = await prisma.restaurant.update({
       where: { id },
       data: {
-        status: "REJECTED",
+        status: suspended ? "SUSPENDED" : "REJECTED",
         isActive: false,
         reviewNote: restaurant.parentId ? reason.slice(0, 300) : undefined,
       },
@@ -1763,14 +1876,16 @@ export async function rejectRestaurant(req: Request, res: Response, next: NextFu
       await prisma.user.update({ where: { id: restaurant.applicant.id }, data: { requestNote: reason.slice(0, 300) } });
       notifyAccount(req.app.get("io"), restaurant.applicant.id);
     }
-    tellCentral(req, restaurant, "Revisa tu sucursal", `${restaurant.name}: ${reason}`.slice(0, 200));
+    tellCentral(req, restaurant, suspended ? "Tu sucursal fue suspendida" : "Revisa tu sucursal", `${restaurant.name}: ${reason}`.slice(0, 200));
     await syncPlanOf(req.app.get("io"), id);
     await disconnectPlaces(req, id);
 
-    // Enviar correo de rechazo con el motivo
+    // Enviar correo de rechazo o suspension con el motivo
     const owner = restaurant.users[0] ?? restaurant.applicant ?? (await findContact(id));
     if (owner && owner.email) {
-      NotificationService.notifyRestaurantRejected(
+      const notify = suspended ? NotificationService.notifyRestaurantSuspended : NotificationService.notifyRestaurantRejected;
+      notify.call(
+        NotificationService,
         { id: restaurant.id, name: restaurant.name },
         { id: owner.id, name: owner.name, email: owner.email },
         reason
@@ -1779,7 +1894,7 @@ export async function rejectRestaurant(req: Request, res: Response, next: NextFu
 
     return res.status(200).json({
       success: true,
-      message: `Restaurante "${restaurant.name}" ha sido rechazado.`,
+      message: `Restaurante "${restaurant.name}" ha sido ${suspended ? "suspendido" : "rechazado"}.`,
       restaurant: hideRestaurantSecrets(updated),
     });
   } catch (error) {

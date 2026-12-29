@@ -185,10 +185,10 @@ export const TablesPage: React.FC = () => {
           <div style={{ minWidth: 0 }}>
             <h1 style={{ fontSize: "24px", fontWeight: 700, letterSpacing: "-0.5px", color: "var(--text-primary)", display: "flex", alignItems: "center", gap: "12px" }}>
               <Utensils size={28} className="text-accent" style={{ color: "var(--accent-primary)" }} />
-              Servicios de Mesa
+              Mesas
             </h1>
             <p style={{ fontSize: "14px", color: "var(--text-secondary)", marginTop: "4px" }}>
-              {user?.role === "MOZO" ? "Atiende las mesas y revisa sus consumos. El cobro lo hace caja." : "Administra el salón, revisa consumos y factura directamente."}
+              {user?.role === "MOZO" ? "Atiende las mesas y revisa sus consumos. El cobro lo hace caja." : "Toca una mesa para ver su cuenta."}
             </p>
           </div>
           
@@ -627,7 +627,7 @@ export const TablesPage: React.FC = () => {
                 {(runsLocal(user?.role) || user?.role === "PRODUCCION") && (
                   <div style={{ backgroundColor: "rgba(0, 0, 0, 0.05)", borderRadius: "var(--radius-md)", padding: "10px", border: "1px solid var(--accent-glow)", marginBottom: "8px" }}>
                     <p style={{ fontSize: "13px", color: "var(--text-secondary)", textAlign: "center" }}>
-                      Acceso de lectura. Las modificaciones y el cobro deben realizarse desde la cuenta del personal autorizado.
+                      Aquí solo miras la cuenta. Los platos los agrega el mesero y el cobro lo hace la caja, cada uno con su cuenta.
                     </p>
                   </div>
                 )}

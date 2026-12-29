@@ -29,7 +29,7 @@ export const AdminHome: React.FC<AdminHomeProps> = ({ todo, loading, failed, onR
       </div>
     )}
 
-    <section className="adm-block" data-testid="admin-todo">
+    <section className="adm-block" data-testid="admin-todo" data-tour="admin-home-todo">
       <div className="adm-block-head"><h2>Por atender</h2></div>
       {todo.length > 0 ? (
         <ul className="adm-list">

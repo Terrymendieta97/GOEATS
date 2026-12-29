@@ -10,9 +10,11 @@ import {
   CheckCircle2,
   AlertCircle,
   ExternalLink,
-  Clock
+  Clock,
+  BookOpen,
 } from "lucide-react";
 import { apiRequest } from "../utils/api";
+import { useGuide } from "../context/GuideContext";
 
 
 export interface SupportModalProps {
@@ -36,6 +38,7 @@ export const SupportModal: React.FC<SupportModalProps> = ({
   orderId,
   restaurantName,
 }) => {
+  const { pack: guidePack, openCenter: openGuide } = useGuide();
   const [activeTab, setActiveTab] = useState<"direct" | "ticket">("direct");
   const [selectedRole, setSelectedRole] = useState<"CUSTOMER" | "RESTAURANT" | "MOTORIZADO">(defaultRole);
 
@@ -249,6 +252,28 @@ export const SupportModal: React.FC<SupportModalProps> = ({
             <X size={18} />
           </button>
         </div>
+
+        {/* GUÍA RÁPIDA ANTES DE SOPORTE */}
+        {guidePack && (
+          <div style={{ padding: "12px 20px 0 20px", backgroundColor: "var(--surface)" }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "10px 14px", borderRadius: 12, border: "1px solid #e7e5e4", backgroundColor: "#fafaf9" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "#27272a" }}>
+                <BookOpen size={16} color="#d92d20" aria-hidden="true" />
+                <span><strong>¿Buscas cómo hacer algo?</strong> Revisa la guía paso a paso de {guidePack.roleTitle}.</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  openGuide();
+                }}
+                style={{ padding: "6px 12px", borderRadius: 8, border: "1px solid #18181b", background: "#18181b", color: "#ffffff", fontSize: 12.5, fontWeight: 600, cursor: "pointer", flexShrink: 0 }}
+              >
+                Abrir guía
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* TABS (SEGMENTED CONTROL) */}
         <div style={{ padding: "16px 20px 0 20px", backgroundColor: "var(--surface)" }}>
@@ -691,12 +716,13 @@ export const SupportModal: React.FC<SupportModalProps> = ({
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "space-between",
+                  flexWrap: "wrap",
                   gap: "12px",
                   boxShadow: "0 2px 6px rgba(0, 0, 0, 0.03)",
                   transition: "all 0.15s ease",
                 }}
               >
-                <div style={{ display: "flex", alignItems: "center", gap: "12px", minWidth: 0 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "12px", minWidth: 0, flex: "1 1 200px" }}>
                   <div
                     style={{
                       width: "42px",
@@ -716,7 +742,7 @@ export const SupportModal: React.FC<SupportModalProps> = ({
                     <div style={{ fontSize: "14px", fontWeight: 600, color: "var(--text-primary)" }}>
                       Correo Electrónico
                     </div>
-                    <div style={{ fontSize: "13px", color: "var(--text-secondary)", marginTop: "2px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                    <div style={{ fontSize: "13px", color: "var(--text-secondary)", marginTop: "2px", overflowWrap: "anywhere" }}>
                       {supportEmail}
                     </div>
                   </div>

@@ -214,6 +214,7 @@ export const PaymentsQueuePanel: React.FC<PaymentsQueuePanelProps> = ({
         if (prev) setSelectedId(prev.id);
       } else if (
         (e.key === "a" || e.key === "A") &&
+        !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && // Ctrl+A selects text; holding the key would approve several
         selected &&
         selected.status === "PENDING" &&
         !selected.warning &&
@@ -249,7 +250,7 @@ export const PaymentsQueuePanel: React.FC<PaymentsQueuePanelProps> = ({
       )}
 
       {/* Barra de filtros por categoría, estado y buscador */}
-      <div className="pq-bar">
+      <div className="pq-bar" data-tour="admin-payments-queue">
         <div className="pq-tabs" role="tablist" aria-label="Categoría de pagos">
           {(
             [

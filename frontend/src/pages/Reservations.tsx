@@ -35,8 +35,10 @@ const STATUS_LABEL: Record<Reservation["status"], string> = {
   NO_SHOW: "No vinieron",
 };
 
-const dayLabel = (iso: string) =>
-  new Date(iso).toLocaleDateString("es-EC", { weekday: "long", day: "numeric", month: "long" });
+const dayLabel = (iso: string) => {
+  const text = new Date(iso).toLocaleDateString("es-EC", { weekday: "long", day: "numeric", month: "long" });
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
 const timeLabel = (iso: string) => new Date(iso).toLocaleTimeString("es-EC", { hour: "2-digit", minute: "2-digit" });
 const todayInput = () => {
   const now = new Date();
@@ -166,7 +168,15 @@ export const Reservations: React.FC = () => {
             {pendingCount > 0 ? `${pendingCount} por confirmar. ` : ""}Confirma, asigna mesa y marca la llegada.
           </p>
         </div>
-        <button className="glow-btn" onClick={() => setFormOpen((open) => !open)} style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
+        <button
+          className="glow-btn"
+          onClick={() => {
+            // A register left open past midnight proposed yesterday
+            if (!formOpen && form.date < todayInput()) setForm({ ...form, date: todayInput() });
+            setFormOpen(!formOpen);
+          }}
+          style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}
+        >
           {formOpen ? <X size={16} /> : <Plus size={16} />} {formOpen ? "Cerrar" : "Nueva reserva"}
         </button>
       </div>
@@ -233,7 +243,7 @@ export const Reservations: React.FC = () => {
       ) : (
         byDay.map((day) => (
           <section key={day[0].reservedAt} style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-            <h2 style={{ fontSize: "16px", fontWeight: 700, margin: 0, textTransform: "capitalize" }}>{dayLabel(day[0].reservedAt)}</h2>
+            <h2 style={{ fontSize: "16px", fontWeight: 700, margin: 0 }}>{dayLabel(day[0].reservedAt)}</h2>
             {day.map((reservation) => {
               const open = reservation.status === "PENDING" || reservation.status === "CONFIRMED";
               const busy = busyId === reservation.id;

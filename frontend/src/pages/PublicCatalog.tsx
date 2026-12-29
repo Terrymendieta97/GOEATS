@@ -926,6 +926,91 @@ const Catalog: React.FC<{ home: string }> = ({ home }) => {
   const giftProblem = offer && getGiftProblem(offer, dishesTotal, orderType);
   const getCartTotal = () => dishesTotal + giftCost;
 
+  // Cupones (públicos de 1 toque, códigos secretos y enlace mágico ?cupon=CODIGO)
+  const [publicCoupons, setPublicCoupons] = useState<Array<{ id: number; code: string; title: string; badge: string; ownerType: string }>>([]);
+  const [couponInput, setCouponInput] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; title: string; discountAmount: number; excludedPromoCount: number } | null>(null);
+  const [couponError, setCouponError] = useState<string | null>(null);
+  const [checkingCoupon, setCheckingCoupon] = useState(false);
+  const [magicCouponCode, setMagicCouponCode] = useState<string | null>(() => {
+    try {
+      const raw = new URLSearchParams(window.location.search).get("cupon");
+      return raw ? raw.trim().toUpperCase() : null;
+    } catch {
+      return null;
+    }
+  });
+
+  useEffect(() => {
+    if (!restaurant?.id) return;
+    let cancelled = false;
+    apiRequest(`/coupons/public/${restaurant.id}`)
+      .then((res) => {
+        if (!cancelled && res.success) setPublicCoupons(res.coupons || []);
+      })
+      .catch(() => {
+        /* ignore */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [restaurant?.id]);
+
+  const validateAndApplyCoupon = async (rawCode: string, silent = false) => {
+    if (!restaurant?.id || cart.length === 0) return;
+    const clean = rawCode.trim().toUpperCase();
+    if (!clean) return;
+    setCheckingCoupon(true);
+    if (!silent) setCouponError(null);
+    try {
+      const res = await apiRequest("/coupons/validate", {
+        method: "POST",
+        body: JSON.stringify({
+          code: clean,
+          restaurantId: restaurant.id,
+          items: cart.map((i) => ({ variantId: i.variantId, quantity: i.quantity, unitPrice: i.price })),
+        }),
+      });
+      if (res.valid && res.coupon) {
+        setAppliedCoupon({
+          code: res.coupon.code,
+          title: res.coupon.title,
+          discountAmount: Number(res.discountAmount || 0),
+          excludedPromoCount: Number(res.excludedPromoCount || 0),
+        });
+        setCouponInput(res.coupon.code);
+        setCouponError(null);
+      } else {
+        setAppliedCoupon(null);
+        if (!silent) setCouponError(res.message || "Este cupón no aplica a tu carrito.");
+      }
+    } catch (err: any) {
+      setAppliedCoupon(null);
+      if (!silent) setCouponError(err.message || "No se pudo validar el cupón.");
+    } finally {
+      setCheckingCoupon(false);
+    }
+  };
+
+  // Auto-aplicar cupón de enlace mágico (?cupon=CODIGO) o revalidar si cambia el carrito
+  useEffect(() => {
+    if (orderType === "DINE_IN" || cart.length === 0) {
+      if (appliedCoupon && cart.length === 0) setAppliedCoupon(null);
+      return;
+    }
+    const target = appliedCoupon?.code || magicCouponCode;
+    if (!target || !restaurant?.id) return;
+    const timer = window.setTimeout(() => {
+      void validateAndApplyCoupon(target, Boolean(magicCouponCode && !appliedCoupon));
+      if (magicCouponCode) setMagicCouponCode(null);
+    }, 220);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dishesTotal, cart.length, orderType, restaurant?.id]);
+
+  const couponDiscount = orderType !== "DINE_IN" && appliedCoupon ? appliedCoupon.discountAmount : 0;
+  const netFoodTotal = Math.max(0, Math.round((getCartTotal() - couponDiscount) * 100) / 100);
+
   const chooseGift = () => {
     if (!giftVariant) return;
     if (readGroups(giftVariant.options, giftVariant.id).length > 0) return setChoosingGift(true);
@@ -935,7 +1020,7 @@ const Catalog: React.FC<{ home: string }> = ({ home }) => {
   // What goes to the restaurant's account and what is paid to the driver at the door
   const paymentSplit = getPaymentSplit({
     type: orderType,
-    total: getCartTotal() + currentShippingCost,
+    total: netFoodTotal + currentShippingCost,
     shippingCost: currentShippingCost,
     paymentMethodString: paymentMethod,
     shippingPaidToDriver: true,
@@ -1034,6 +1119,7 @@ const Catalog: React.FC<{ home: string }> = ({ home }) => {
         paymentMethod: appending ? "CASH" : paymentMethod,
         paymentReceipt: !appending && paymentMethod === "TRANSFER" ? paymentReceipt : undefined,
         payphoneTransactionId: !appending && paymentMethod === "CARD" ? payphoneTransactionId : undefined,
+        couponCode: !appending && orderType !== "DINE_IN" && appliedCoupon ? appliedCoupon.code : undefined,
         addToOrderId: appending ? appendToOrderId : undefined,
         // El cliente vio que el envío se paga al motorizado
         shippingToDriver: true,
@@ -1068,6 +1154,9 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
       }
       if (data.payUrl && typeof data.payUrl === "string") {
         setCart([]);
+      setAppliedCoupon(null);
+      setCouponInput("");
+      setCouponError(null);
         rememberActiveOrder(data.order.id);
         window.location.href = data.payUrl;
         return;
@@ -1090,6 +1179,9 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
       setReorderNotice(null);
 
       setCart([]);
+      setAppliedCoupon(null);
+      setCouponInput("");
+      setCouponError(null);
       if (gift) {
         setOffer(null);
         setGiftChoices(null);
@@ -1337,7 +1429,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
     const showsShipping = orderType === "DELIVERY" && !addingToDelivery;
     const shippingText = isPlusUser ? "Gratis con Plus" : needsLocation ? "Según tu ubicación" : `$${currentShippingCost.toFixed(2)}`;
     const totalLabel = showsShipping && needsLocation && !isPlusUser ? "Total sin envío" : "Total";
-    const total = `$${(getCartTotal() + currentShippingCost).toFixed(2)}`;
+    const total = `$${(netFoodTotal + currentShippingCost).toFixed(2)}`;
     const cashText = orderType === "TAKEOUT" ? "Pagas en el local, al retirar." : "Pagas todo al motorizado cuando recibas tu pedido.";
     const closedNote = closedNow && (
       <p className="ck-notice" role="status"><Clock size={18} aria-hidden="true" /><span>{openStatus?.label}. Puedes armar tu pedido y enviarlo cuando abra.</span></p>
@@ -1667,10 +1759,106 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                 </li>
               )}
             </ul>
+            {orderType !== "DINE_IN" && !appending && (
+              <div style={{ margin: "12px 0", padding: "12px", borderRadius: "12px", border: "1px solid #e5e7eb", background: "#f9fafb", display: "grid", gap: "8px" }}>
+                <div style={{ fontSize: "13px", fontWeight: 700, color: "#111827" }}>Cupón de descuento</div>
+                {publicCoupons.length > 0 && !appliedCoupon && (
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+                    {publicCoupons.map((c) => (
+                      <button
+                        key={c.id}
+                        type="button"
+                        disabled={checkingCoupon}
+                        onClick={() => void validateAndApplyCoupon(c.code)}
+                        style={{
+                          border: "1px solid #d1d5db",
+                          background: "#ffffff",
+                          borderRadius: "999px",
+                          padding: "5px 10px",
+                          fontSize: "12px",
+                          fontWeight: 700,
+                          color: "#111827",
+                          cursor: "pointer",
+                        }}
+                      >
+                        Aplicar {c.code} ({c.badge})
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {appliedCoupon ? (
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", fontSize: "13px" }}>
+                    <div>
+                      <strong style={{ color: "#15803d" }}>{appliedCoupon.code} aplicado (-${appliedCoupon.discountAmount.toFixed(2)})</strong>
+                      {appliedCoupon.excludedPromoCount > 0 && (
+                        <div style={{ fontSize: "11px", color: "#6b7280", marginTop: "2px" }}>
+                          Solo aplica a los platos que no están en promoción.
+                        </div>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAppliedCoupon(null);
+                        setCouponInput("");
+                        setCouponError(null);
+                      }}
+                      style={{ background: "none", border: "none", color: "#b91c1c", fontWeight: 700, fontSize: "12px", cursor: "pointer" }}
+                    >
+                      Quitar
+                    </button>
+                  </div>
+                ) : (
+                  <div style={{ display: "flex", gap: "6px" }}>
+                    <input
+                      type="text"
+                      className="input-field"
+                      placeholder="Escribe tu código..."
+                      value={couponInput}
+                      onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                      style={{ flex: 1, minHeight: "36px", fontSize: "13px" }}
+                    />
+                    <button
+                      type="button"
+                      disabled={checkingCoupon || !couponInput.trim()}
+                      onClick={() => void validateAndApplyCoupon(couponInput)}
+                      style={{
+                        background: "#111827",
+                        color: "#ffffff",
+                        border: "none",
+                        borderRadius: "10px",
+                        padding: "0 12px",
+                        fontSize: "13px",
+                        fontWeight: 700,
+                        cursor: "pointer",
+                      }}
+                    >
+                      {checkingCoupon ? "..." : "Aplicar"}
+                    </button>
+                  </div>
+                )}
+                {couponError && <div style={{ fontSize: "12px", color: "#b91c1c" }}>{couponError}</div>}
+              </div>
+            )}
             {showsShipping && (
               <>
                 <div className="ck-sum-row"><span>Productos</span><span>${getCartTotal().toFixed(2)}</span></div>
+                {couponDiscount > 0 && (
+                  <div className="ck-sum-row" style={{ color: "#15803d", fontWeight: 700 }}>
+                    <span>Cupón ({appliedCoupon?.code})</span>
+                    <span>-${couponDiscount.toFixed(2)}</span>
+                  </div>
+                )}
                 <div className="ck-sum-row"><span>Envío</span><span>{shippingText}</span></div>
+              </>
+            )}
+            {!showsShipping && couponDiscount > 0 && (
+              <>
+                <div className="ck-sum-row"><span>Productos</span><span>${getCartTotal().toFixed(2)}</span></div>
+                <div className="ck-sum-row" style={{ color: "#15803d", fontWeight: 700 }}>
+                  <span>Cupón ({appliedCoupon?.code})</span>
+                  <span>-${couponDiscount.toFixed(2)}</span>
+                </div>
               </>
             )}
             <div className="ck-sum-row ck-sum-total"><span>{totalLabel}</span><span>{total}</span></div>

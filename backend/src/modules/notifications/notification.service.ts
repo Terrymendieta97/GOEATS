@@ -1,63 +1,28 @@
-import nodemailer from "nodemailer";
 import { prisma } from "../../config/database";
 import { env } from "../../config/env";
 import { NotificationEvent, EmailPayload } from "./notification.types";
 import { renderEmailTemplate } from "./email-templates";
+import { getResolvedMailConfig, sendUnifiedMail } from "./mailConfig.service";
 
 export class NotificationService {
-  // Whether there is any mail account set up to send from
-  public static isEmailReady() {
-    const gmail = env.GMAIL_USER && env.GMAIL_CLIENT_ID && env.GMAIL_CLIENT_SECRET && env.GMAIL_REFRESH_TOKEN;
-    const host = process.env.SMTP_HOST || "";
-    return Boolean(gmail || (host && !host.endsWith("example.com")));
+  private static isGmailOAuthReady() {
+    return Boolean(env.GMAIL_USER && env.GMAIL_CLIENT_ID && env.GMAIL_CLIENT_SECRET && env.GMAIL_REFRESH_TOKEN);
   }
 
-  /**
-   * Crea el transportador de correo electrónico priorizando Gmail API con OAuth2
-   */
-  private static getTransporter() {
-    const isGmailOAuthReady = Boolean(
-      env.GMAIL_USER &&
-      env.GMAIL_CLIENT_ID &&
-      env.GMAIL_CLIENT_SECRET &&
-      env.GMAIL_REFRESH_TOKEN
-    );
+  // Whether there is any mail account set up to send from, in SuperAdmin or in the server variables
+  public static async isEmailReady() {
+    return this.isGmailOAuthReady() || (await getResolvedMailConfig()).isReady;
+  }
 
-    if (isGmailOAuthReady) {
-      //  Enrutador oficial de Gmail API vía OAuth2
-      return {
-        transporter: nodemailer.createTransport({
-          service: "gmail",
-          auth: {
-            type: "OAuth2",
-            user: env.GMAIL_USER,
-            clientId: env.GMAIL_CLIENT_ID,
-            clientSecret: env.GMAIL_CLIENT_SECRET,
-            refreshToken: env.GMAIL_REFRESH_TOKEN,
-          },
-        }),
-        provider: "GMAIL_OAUTH2",
-        senderEmail: env.GMAIL_USER,
-      };
+  // The account saved in SuperAdmin goes first, then Gmail and last the SMTP of the server variables
+  private static async deliver(mail: { to: string; subject: string; html: string; fromName?: string }) {
+    const config = await getResolvedMailConfig();
+    if (config.source !== "DB" && this.isGmailOAuthReady()) {
+      const { messageId } = await this.sendViaGmailApi({ from: env.GMAIL_USER, to: mail.to, subject: mail.subject, html: mail.html });
+      return { messageId, provider: "GMAIL_API_V1" };
     }
-
-    // Fallback: SMTP estándar o emulador de desarrollo
-    const host = process.env.SMTP_HOST || "";
-    const port = parseInt(process.env.SMTP_PORT || "465", 10);
-    const secure = process.env.SMTP_SECURE !== "false";
-    const user = process.env.SMTP_USER || "";
-    const pass = process.env.SMTP_PASS || "";
-
-    return {
-      transporter: nodemailer.createTransport({
-        host,
-        port,
-        secure,
-        auth: { user, pass },
-      }),
-      provider: "SMTP_FALLBACK",
-      senderEmail: user,
-    };
+    if (!config.isReady) throw new Error("El servicio de correos no está configurado. Configura tus credenciales en SuperAdmin → Correos.");
+    return sendUnifiedMail({ to: mail.to, subject: mail.subject, html: mail.html, fromNameOverride: mail.fromName });
   }
 
   /**
@@ -171,37 +136,7 @@ export class NotificationService {
 
     // 4. EJECUTAR ENVÍO
     try {
-      const isGmailOAuthReady = Boolean(
-        env.GMAIL_USER &&
-        env.GMAIL_CLIENT_ID &&
-        env.GMAIL_CLIENT_SECRET &&
-        env.GMAIL_REFRESH_TOKEN
-      );
-
-      let provider = "GMAIL_API_V1";
-      let messageId = "";
-
-      if (isGmailOAuthReady) {
-        //  Envío directo mediante Gmail API REST v1 con OAuth2
-        const result = await this.sendViaGmailApi({
-          from: env.GMAIL_USER,
-          to: recipient.email,
-          subject,
-          html,
-        });
-        messageId = result.messageId;
-      } else {
-        // Fallback a SMTP
-        provider = "SMTP_FALLBACK";
-        const { transporter, senderEmail } = this.getTransporter();
-        const info = await transporter.sendMail({
-          from: `"Go Eats" <${senderEmail}>`,
-          to: recipient.email,
-          subject,
-          html,
-        });
-        messageId = info.messageId || "SMTP_OK";
-      }
+      const { provider, messageId } = await this.deliver({ to: recipient.email, subject, html });
 
       // 5. MARCAR COMO SENT
       const updated = await prisma.emailNotification.update({
@@ -264,35 +199,7 @@ export class NotificationService {
     });
 
     try {
-      const isGmailOAuthReady = Boolean(
-        env.GMAIL_USER &&
-        env.GMAIL_CLIENT_ID &&
-        env.GMAIL_CLIENT_SECRET &&
-        env.GMAIL_REFRESH_TOKEN
-      );
-
-      let provider = "GMAIL_API_V1";
-      let messageId = "";
-
-      if (isGmailOAuthReady) {
-        const result = await this.sendViaGmailApi({
-          from: env.GMAIL_USER,
-          to: record.recipientEmail,
-          subject,
-          html,
-        });
-        messageId = result.messageId;
-      } else {
-        provider = "SMTP_FALLBACK";
-        const { transporter, senderEmail } = this.getTransporter();
-        const info = await transporter.sendMail({
-          from: `"Go Eats" <${senderEmail}>`,
-          to: record.recipientEmail,
-          subject,
-          html,
-        });
-        messageId = info.messageId || "SMTP_OK";
-      }
+      const { provider, messageId } = await this.deliver({ to: record.recipientEmail, subject, html });
 
       const updated = await prisma.emailNotification.update({
         where: { id },
@@ -520,6 +427,16 @@ export class NotificationService {
     });
   }
 
+  public static async notifyRestaurantSuspended(restaurant: { id: number; name: string }, owner: { id: number; name: string; email: string }, reason: string) {
+    return this.dispatch({
+      recipient: { email: owner.email, name: owner.name, userId: owner.id },
+      event: NotificationEvent.RESTAURANT_SUSPENDED,
+      // It can be suspended more than once, and each one is told
+      eventId: `restaurant_${restaurant.id}_suspended_${Date.now()}`,
+      data: { restaurantName: restaurant.name, reason },
+    });
+  }
+
   public static async notifyRestaurantNewOrder(restaurant: { id: number; name: string }, owner: { id: number; name: string; email?: string | null }, order: { id: number; total: number; shippingToDriver?: number; type: string; customerName: string }) {
     if (!owner.email) return;
     return this.dispatch({
@@ -547,29 +464,6 @@ export class NotificationService {
     html: string;
     fromName?: string;
   }) {
-    const isGmailOAuthReady = Boolean(
-      env.GMAIL_USER &&
-      env.GMAIL_CLIENT_ID &&
-      env.GMAIL_CLIENT_SECRET &&
-      env.GMAIL_REFRESH_TOKEN
-    );
-
-    if (isGmailOAuthReady) {
-      return this.sendViaGmailApi({
-        from: env.GMAIL_USER,
-        to: params.to,
-        subject: params.subject,
-        html: params.html,
-      });
-    } else {
-      const { transporter, senderEmail } = this.getTransporter();
-      return transporter.sendMail({
-        from: `"${params.fromName || 'GoEats Soporte'}" <${senderEmail}>`,
-        to: params.to,
-        subject: params.subject,
-        html: params.html,
-      });
-    }
+    return this.deliver({ ...params, fromName: params.fromName || "GoEats Soporte" });
   }
 }
-

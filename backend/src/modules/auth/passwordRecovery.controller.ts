@@ -49,7 +49,7 @@ export async function forgotPassword(req: Request, res: Response, next: NextFunc
 
     // Same answer for everyone: it says nothing about whether the account exists
     const webBase = getWebBase(process.env, req.get("origin"));
-    if (!webBase || !NotificationService.isEmailReady()) {
+    if (!webBase || !(await NotificationService.isEmailReady())) {
       return res.status(503).json({
         success: false,
         message: "Todavía no podemos enviar correos. Escríbenos por Soporte para ayudarte a entrar.",

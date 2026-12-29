@@ -4,9 +4,10 @@ import { Server } from "socket.io";
 import { prisma } from "../../config/database";
 import { notifyDeliveryBoard, notifySaasOrder } from "../../config/realtime";
 import { hideDeliveryPin } from "../../utils/orderRules";
+import { releaseCoupon } from "../coupons/coupons.controller";
 import { announceTickets, syncKitchenTicket } from "../kitchen/kitchenTickets";
 import { afterPlanPayment, grantPlanTime, RESTAURANT_PLAN } from "../restaurant-plan/restaurantPlan.service";
-import { Confirmation, getPayGateway, getRestaurantPayGateway, PayGateway } from "./payphone";
+import { Confirmation, getPlatformPayGatewayAsync, getRestaurantPayGateway, PayGateway } from "./payphone";
 
 const MINUTE_MS = 60 * 1000;
 const WATCH_EVERY_MS = 30 * 1000;
@@ -67,7 +68,7 @@ async function resolveGatewayForIntent(intent: Pick<PaymentIntent, "type" | "res
     });
     return restaurant ? getRestaurantPayGateway(restaurant) : null;
   }
-  return getPayGateway();
+  return getPlatformPayGatewayAsync();
 }
 
 export interface Purchase {
@@ -149,9 +150,13 @@ async function settle(io: Server | undefined, gateway: PayGateway, intent: Payme
   if (answer.result === "canceled" && mine) {
     await prisma.paymentIntent.updateMany({ where: { id: intent.id, status: "CONFIRMING" }, data: { status: "CANCELED", payphoneId: null, attempts: 0 } });
     if (intent.type === FOOD_ORDER && intent.orderId) {
-      await prisma.order.updateMany({
-        where: { id: intent.orderId, paymentStatus: "PENDING" },
-        data: { status: OrderStatus.CANCELLED, paymentStatus: "CANCELLED" },
+      const orderId = intent.orderId;
+      await prisma.$transaction(async (tx) => {
+        const { count } = await tx.order.updateMany({
+          where: { id: orderId, paymentStatus: "PENDING" },
+          data: { status: OrderStatus.CANCELLED, paymentStatus: "CANCELLED" },
+        });
+        if (count > 0) await releaseCoupon(tx, orderId);
       });
     } else {
       notifySaasOrder(io, intent.userId); // The screen that waits learns it too
@@ -183,7 +188,7 @@ async function finish(io: Server | undefined, intent: PaymentIntent, status: "PA
         return tx.order.findUnique({
           where: { id: intent.orderId as number },
           include: {
-            items: { include: { variant: { include: { menuItem: true } } } },
+            items: { orderBy: { id: "asc" }, include: { variant: { include: { menuItem: true } } } },
             customer: { select: { id: true, name: true, role: true, isPlus: true } },
           },
         });

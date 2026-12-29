@@ -2,6 +2,7 @@ import { IS_APP } from "../platform/app";
 import { appConfirm, appPrompt } from "../components/AppDialogs";
 import { EmptyState } from "../components/EmptyState";
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useDriverLocation } from "../platform/useDriverLocation";
 import { useLive } from "../hooks/useLive";
 import { PlatformBankInfo } from "../components/PlatformBankInfo";
@@ -12,6 +13,7 @@ import { RouteMap } from "../components/RouteMap";
 import { isDeliverySimulationRunning } from "../utils/deliverySimulator";
 import { SupportModal } from "../components/SupportModal";
 import { ActiveDelivery } from "../components/ActiveDelivery";
+import { RouteSuggestionCard } from "../components/RouteSuggestionCard";
 import { getDriverMoneyText } from "../utils/orderMoney";
 import { hasRoutePoints, type DriverOrder } from "../utils/driverOrder";
 import "../styles/driver.css";
@@ -34,7 +36,25 @@ interface WalletTransaction {
 
 export const DeliveryDashboard: React.FC = () => {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState<"available" | "active" | "wallet" | "saas_plans">("available");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabParam = searchParams.get("tab");
+  const initialDriverTab: "available" | "active" | "wallet" | "saas_plans" =
+    tabParam === "active" || tabParam === "wallet" || tabParam === "saas_plans" ? tabParam : "available";
+  const [activeTab, setActiveTabState] = useState<"available" | "active" | "wallet" | "saas_plans">(initialDriverTab);
+
+  useEffect(() => {
+    if (tabParam === "available" || tabParam === "active" || tabParam === "wallet" || tabParam === "saas_plans") {
+      setActiveTabState(tabParam);
+    }
+  }, [tabParam]);
+
+  const setActiveTab = useCallback(
+    (next: "available" | "active" | "wallet" | "saas_plans") => {
+      setActiveTabState(next);
+      setSearchParams(next === "available" ? {} : { tab: next }, { replace: true });
+    },
+    [setSearchParams]
+  );
   
   const [availableOrders, setAvailableOrders] = useState<Order[]>([]);
   const [activeOrders, setActiveOrders] = useState<Order[]>([]);
@@ -73,6 +93,10 @@ export const DeliveryDashboard: React.FC = () => {
 
   // Nearest-driver dispatch and ratings
   const [hasRecentLocation, setHasRecentLocation] = useState(true);
+  const [acceptRouteOrders, setAcceptRouteOrders] = useState(false);
+  const [savingRoutePref, setSavingRoutePref] = useState(false);
+  const [routeSuggestions, setRouteSuggestions] = useState<Order[]>([]);
+  const [dismissedRouteIds, setDismissedRouteIds] = useState<number[]>([]);
   const [myRating, setMyRating] = useState<{ average: number | null; count: number } | null>(null);
   const [rateCustomerOrderId, setRateCustomerOrderId] = useState<number | null>(null);
 
@@ -97,6 +121,8 @@ export const DeliveryDashboard: React.FC = () => {
             .then((res) => {
               if (stopped || !res.success) return;
               setAvailableOrders(res.orders || []);
+              setRouteSuggestions(res.routeSuggestions || []);
+              if (typeof res.acceptRouteOrders === "boolean") setAcceptRouteOrders(res.acceptRouteOrders);
               setHasRecentLocation(res.hasRecentLocation !== false);
             })
             .catch(() => {});
@@ -171,6 +197,8 @@ export const DeliveryDashboard: React.FC = () => {
       const availRes = await apiRequest("/delivery/available");
       if (availRes.success) {
         setAvailableOrders(availRes.orders || []);
+        setRouteSuggestions(availRes.routeSuggestions || []);
+        if (typeof availRes.acceptRouteOrders === "boolean") setAcceptRouteOrders(availRes.acceptRouteOrders);
         setHasRecentLocation(availRes.hasRecentLocation !== false);
       }
 
@@ -424,6 +452,43 @@ export const DeliveryDashboard: React.FC = () => {
       )}
       {gps.sharing && activeOrders.length > 0 && <p role="status" className="drv-notice">Estás compartiendo tu ubicación. Se apaga al entregar.</p>}
 
+      {/* Interruptor grande para moto: recibir o no pedidos cercanos a la ruta actual */}
+      <button
+        type="button"
+        className={`drv-route-toggle${acceptRouteOrders ? " is-on" : ""}`}
+        aria-pressed={acceptRouteOrders}
+        disabled={savingRoutePref}
+        data-testid="route-orders-toggle"
+        data-tour="drv-route-toggle"
+        onClick={async () => {
+          const next = !acceptRouteOrders;
+          setSavingRoutePref(true);
+          try {
+            const res = await apiRequest("/delivery/route-preference", {
+              method: "PUT",
+              body: JSON.stringify({ acceptRouteOrders: next }),
+            });
+            if (res.success) {
+              setAcceptRouteOrders(next);
+              if (!next) setRouteSuggestions([]);
+              else void loadData(true);
+            }
+          } catch (err: any) {
+            alert(err.message || "No se pudo cambiar esta opción.");
+          } finally {
+            setSavingRoutePref(false);
+          }
+        }}
+      >
+        <span className="drv-route-toggle-text">
+          <strong>Pedidos en mi ruta</strong>
+          <span>{acceptRouteOrders ? "Activado · Te avisamos si sale otro pedido cerca" : "Apagado · Solo llevas los pedidos que elijas"}</span>
+        </span>
+        <span className="drv-route-switch" aria-hidden="true">
+          <span>{acceptRouteOrders ? "ON" : "OFF"}</span>
+        </span>
+      </button>
+
       <div className="scrollable-tabs delivery-tabs seg" style={{ marginBottom: "20px" }}>
         {([
           ["available", `Pedidos (${availableOrders.length})`],
@@ -464,6 +529,11 @@ export const DeliveryDashboard: React.FC = () => {
                   const canTake = canTakeOrders || takeCost === 0;
                   return (
                     <article key={order.id} className="drv-card" data-testid={`offer-${order.id}`}>
+                      {order.routeMatch?.matched && (
+                        <div className="drv-route-pill" style={{ alignSelf: "flex-start" }}>
+                          En tu ruta · {order.routeMatch.badge}
+                        </div>
+                      )}
                       <div className="drv-card-top">
                         <div>
                           <h2>{order.restaurant.name}</h2>
@@ -545,6 +615,21 @@ export const DeliveryDashboard: React.FC = () => {
               />
             ) : (
               <>
+                {acceptRouteOrders && (() => {
+                  const nextSuggestion = routeSuggestions.find((o) => !dismissedRouteIds.includes(o.id));
+                  if (!nextSuggestion) return null;
+                  const takeCost = nextSuggestion.financialBreakdown?.takeCost ?? costPerOrder;
+                  const canTakeSuggestion = canTakeOrders || takeCost === 0;
+                  return (
+                    <RouteSuggestionCard
+                      order={nextSuggestion}
+                      busy={actionLoading === nextSuggestion.id}
+                      canTake={canTakeSuggestion}
+                      onAccept={() => void handleTakeOrder(nextSuggestion.id, takeCost)}
+                      onDismiss={() => setDismissedRouteIds((prev) => [...prev, nextSuggestion.id])}
+                    />
+                  );
+                })()}
                 {deliveries.length > 1 && (
                   <div className="drv-switch" role="group" aria-label="Tus entregas">
                     {deliveries.map((o) => (

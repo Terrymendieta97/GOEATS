@@ -4,6 +4,7 @@ import { prisma } from "../../config/database";
 import { NotificationService } from "../notifications/notification.service";
 import { hideDeliveryPin, isOrderPaid } from "../../utils/orderRules";
 import { refundTakeCommission } from "./deliveryWallet";
+import { releaseCoupon } from "../coupons/coupons.controller";
 import { notifyDeliveryBoard, notifyWallet } from "../../config/realtime";
 import { DRIVER_HIDDEN, getActiveDeliveryRate } from "./delivery.controller";
 import { getSettlement } from "./deliveryMoney";
@@ -46,22 +47,27 @@ export async function startTrip(req: Request, res: Response, next: NextFunction)
 
     const order = await prisma.order.findFirst({
       where: { id: ids.orderId, deliveryDriverId: ids.userId, status: OrderStatus.DELIVERING },
-      include: { deliveryDriver: { select: { id: true, name: true } } },
+      include: { deliveryDriver: { select: { id: true, name: true } }, customer: { select: { id: true, name: true, email: true } }, restaurant: { select: { name: true } } },
     });
     if (!order?.deliveryDriver) return res.status(404).json({ success: false, message: "Pedido activo no encontrado" });
 
     if (!order.pickedUpAt) {
       const driver = order.deliveryDriver;
-      const cashIn = await prisma.$transaction(async (tx) => {
+      const { left, cashIn } = await prisma.$transaction(async (tx) => {
         await lockRestaurant(tx, order.restaurantId);
         const claimed = await tx.order.updateMany({
           where: { id: order.id, deliveryDriverId: ids.userId, status: OrderStatus.DELIVERING, pickedUpAt: null },
           data: { pickedUpAt: new Date() },
         });
-        return claimed.count > 0 && (await recordDriverCash(tx, order, driver));
+        const left = claimed.count > 0;
+        return { left, cashIn: left && (await recordDriverCash(tx, order, driver)) };
       });
       if (cashIn) req.app.get("io")?.to(`restaurant-${order.restaurantId}`).emit("cash-session-changed", { action: "DRIVER_CASH", orderId: order.id });
       emitStatus(req, order.restaurantId, order.id, { status: OrderStatus.DELIVERING, pickedUp: true });
+      // A second tap at the same time finds the trip already started and sends nothing
+      if (left && order.customer) {
+        NotificationService.notifyOrderOnTheWay(order, order.customer, driver.name).catch((e) => console.warn("[Email] Error order on the way notification:", e));
+      }
     }
 
     const updated = await prisma.order.findUnique({ where: { id: order.id }, omit: DRIVER_HIDDEN });
@@ -167,6 +173,7 @@ export async function cancelByDriver(req: Request, res: Response, next: NextFunc
         },
       });
       if (claimed.count === 0) return null;
+      await releaseCoupon(tx, order.id);
 
       const refunded = await refundTakeCommission(tx, order.id, ids.userId, `Devolución por cancelación de Pedido #${order.id}`);
       await tx.deliveryIncident.create({

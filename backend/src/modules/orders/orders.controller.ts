@@ -20,6 +20,8 @@ import { addMoveTicket, announceTickets, syncKitchenTicket } from "../kitchen/ki
 import { checkDailyLimits } from "../../utils/dailyLimit";
 import { readItemComments, readOrderNote, splitTakeAway } from "../../utils/takeAway";
 import { checkOrderQuota } from "../restaurant-plan/usage.service";
+import type { CouponCartItem } from "../coupons/couponCalc";
+import { recalcOrderCoupon } from "../coupons/coupons.controller";
 
 
 export async function createOrder(req: Request, res: Response, next: NextFunction) {
@@ -146,11 +148,12 @@ export async function createOrder(req: Request, res: Response, next: NextFunctio
           throw new Error(`Table ID ${parsedTableId} not found`);
         }
 
+        // One bill for each table or group: a second waiter continues the one that is open
+        const [bill] = await lockOpenBills(tx, [orderTableId], restaurantId);
+        if (bill) throw new GroupBillError(bill.id);
+
         const group = await getGroupNumbers(tx, orderTableId);
         if (group.length > 0) {
-          // One bill for the group: a second waiter continues the one that is open
-          const [bill] = await lockOpenBills(tx, [orderTableId], restaurantId);
-          if (bill) throw new GroupBillError(bill.id);
           orderItemsData.forEach((item, index) => (item.forTable = readForTable(items[index].forTable, group)));
         }
 
@@ -185,6 +188,7 @@ export async function createOrder(req: Request, res: Response, next: NextFunctio
         },
         include: {
           items: {
+            orderBy: { id: "asc" },
             include: {
               variant: {
                 include: { menuItem: true },
@@ -250,13 +254,14 @@ export async function getOrders(req: Request, res: Response, next: NextFunction)
             ? (status as OrderStatus)
             : undefined,
       type: type ? (type as OrderType) : undefined,
-      ...(search ? { OR: [{ customerName: { contains: search } }, ...(orderNumber ? [{ id: orderNumber }, { splitFromId: orderNumber }] : [])] } : {}),
+      ...(search ? { OR: [{ customerName: { contains: search, mode: "insensitive" } }, ...(orderNumber ? [{ id: orderNumber }, { splitFromId: orderNumber }] : [])] } : {}),
     };
     const query = {
       // The receipt is a heavy picture: the screen asks for it when it opens the order
       omit: { paymentReceipt: true },
       include: {
         items: {
+          orderBy: { id: "asc" },
           include: {
             variant: {
               include: { menuItem: true },
@@ -351,6 +356,7 @@ export async function getOrderById(req: Request, res: Response, next: NextFuncti
       where: { id, restaurantId },
       include: {
         items: {
+          orderBy: { id: "asc" },
           include: {
             variant: {
               include: { menuItem: true },
@@ -481,6 +487,7 @@ export async function updateOrderStatus(req: Request, res: Response, next: NextF
         where: { id },
         include: {
           items: {
+            orderBy: { id: "asc" },
             include: {
               variant: {
                 include: { menuItem: true },
@@ -511,10 +518,11 @@ export async function updateOrderStatus(req: Request, res: Response, next: NextF
     // Disparar correos al cliente según cambio de estado (Sección 2 del Plan)
     if (updatedOrder.customer?.email) {
       if (status === OrderStatus.PREPARING) {
-        NotificationService.notifyOrderPreparing(
-          { id: updatedOrder.id, restaurant: { name: updatedOrder.restaurant.name } },
-          { id: updatedOrder.customer.id, name: updatedOrder.customer.name, email: updatedOrder.customer.email }
-        ).catch((e) => console.warn("[Email] Error order preparing notification:", e));
+        // Accepting it also sends it to the kitchen: one e-mail for that moment, not two
+        const about = { id: updatedOrder.id, restaurant: { name: updatedOrder.restaurant.name } };
+        const customer = { id: updatedOrder.customer.id, name: updatedOrder.customer.name, email: updatedOrder.customer.email };
+        (waitsForAcceptance(order) ? NotificationService.notifyOrderAccepted(about, customer) : NotificationService.notifyOrderPreparing(about, customer))
+          .catch((e) => console.warn("[Email] Error order accepted notification:", e));
       }
     }
 
@@ -570,7 +578,7 @@ export async function changeTable(req: Request, res: Response, next: NextFunctio
 
     const updatedOrder = await prisma.order.findUnique({
       where: { id },
-      include: { table: tableWithGroup, items: true },
+      include: { table: tableWithGroup, items: { orderBy: { id: "asc" } } },
     });
 
     const io = req.app.get("io");
@@ -628,7 +636,7 @@ export async function applyPlusPrices(req: Request, res: Response, next: NextFun
     const result = await prisma.$transaction(async (tx) => {
       const order = await tx.order.findFirst({
         where: { id, restaurantId },
-        include: { items: { include: { variant: true } }, sale: { select: { id: true } } },
+        include: { items: { orderBy: { id: "asc" }, include: { variant: true } }, sale: { select: { id: true } } },
       });
       if (!order) return { status: 404, message: "No encontramos ese pedido." };
       const readyDelivery = order.type === OrderType.DELIVERY && order.status === OrderStatus.READY;
@@ -691,7 +699,7 @@ export async function attendOrder(req: Request, res: Response, next: NextFunctio
     const order = await prisma.order.findUnique({
       where: { id },
       include: {
-        items: { include: { variant: { include: { menuItem: true } }, preparedBy: { select: { id: true, name: true } } } },
+        items: { orderBy: { id: "asc" }, include: { variant: { include: { menuItem: true } }, preparedBy: { select: { id: true, name: true } } } },
         table: tableWithGroup,
         mozo: { select: { id: true, name: true, role: true } },
       },
@@ -776,7 +784,7 @@ export async function updateOrder(req: Request, res: Response, next: NextFunctio
 
     const existingOrder = await prisma.order.findFirst({
       where: { id, restaurantId },
-      include: { items: true, sale: { select: { id: true } } },
+      include: { items: { orderBy: { id: "asc" } }, sale: { select: { id: true } } },
     });
 
     if (!existingOrder) {
@@ -833,6 +841,7 @@ export async function updateOrder(req: Request, res: Response, next: NextFunctio
       let calculatedTotal = gifts.reduce((sum, item) => sum + item.price * item.quantity, 0);
       let needsId = gifts.some((item) => parseChoices(item.choices).some((choice) => choice.adults));
       const orderItemsData = [];
+      const couponItems: CouponCartItem[] = gifts.map((item) => ({ subtotal: item.price * item.quantity, isPromo: false, isGift: true }));
       const previousItems = [...dishes];
       // A table that left the group keeps the dishes it had
       const forTables = [...(await getGroupNumbers(tx, existingOrder.tableId)), ...existingOrder.items.map((i) => i.forTable)];
@@ -880,6 +889,7 @@ export async function updateOrder(req: Request, res: Response, next: NextFunctio
         const price = sameItem ? sameItem.price : roundMoney(getEffectivePrice(variant, { isPlus }) + chosen.extra);
         const subtotal = price * quantity;
         calculatedTotal += subtotal;
+        couponItems.push({ subtotal, isPromo: isPromoComplete(variant) });
 
         orderItemsData.push({
           variantId,
@@ -894,6 +904,7 @@ export async function updateOrder(req: Request, res: Response, next: NextFunctio
       }
 
       const costEnvio = existingOrder.shippingCost || 0;
+      const couponDiscount = await recalcOrderCoupon(tx, existingOrder, couponItems);
       const allReady = [...orderItemsData, ...gifts].every(
         (item) => item.status === OrderItemStatus.READY || item.status === OrderItemStatus.SERVED
       );
@@ -908,13 +919,15 @@ export async function updateOrder(req: Request, res: Response, next: NextFunctio
           customerName: newName || existingOrder.customerName,
           mozoId: existingOrder.mozoId ?? (req.user?.role === Role.MOZO ? req.user.userId : undefined),
           comments: comments !== undefined ? readOrderNote(comments) : existingOrder.comments,
-          total: roundMoney(calculatedTotal + costEnvio),
+          total: roundMoney(calculatedTotal - couponDiscount + costEnvio),
+          couponDiscount,
           items: {
             create: orderItemsData,
           },
         },
         include: {
           items: {
+            orderBy: { id: "asc" },
             include: {
               variant: {
                 include: { menuItem: true },
@@ -957,7 +970,7 @@ export async function updateOrder(req: Request, res: Response, next: NextFunctio
 
 class GroupBillError extends Error {
   constructor(public orderId: number) {
-    super("Este grupo ya tiene una cuenta abierta. Súmale los platos a esa cuenta.");
+    super("Esta mesa ya tiene una cuenta abierta. Súmale los platos a esa cuenta.");
   }
 }
 

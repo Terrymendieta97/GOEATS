@@ -73,15 +73,15 @@ const addUp = (lines: Line[]) => {
 };
 
 // The dishes of an order plus the ones its combos bring
-async function withComboParts(totals: Map<number, number>) {
-  const combos = await prisma.menuItemVariant.findMany({
+async function withComboParts(db: Db, totals: Map<number, number>) {
+  const combos = await db.menuItemVariant.findMany({
     where: { id: { in: [...totals.keys()] }, options: { contains: '"includes":[{' } },
     select: { id: true, options: true, menuItem: { select: { category: { select: { restaurantId: true } } } } },
   });
   if (combos.length === 0) return totals;
   const all = new Map(totals);
   const wanted = combos.flatMap((combo) => readIncludes(combo.options).flatMap((part) => part.portion ?? []));
-  const dishes = await prisma.menuItemVariant.findMany({
+  const dishes = await db.menuItemVariant.findMany({
     where: { OR: [{ id: { in: wanted } }, { sourceId: { in: wanted } }], menuItem: { category: { restaurantId: combos[0].menuItem.category.restaurantId } } },
     select: { id: true, sourceId: true },
   });
@@ -97,12 +97,13 @@ async function withComboParts(totals: Map<number, number>) {
 // Must be the first step of the transaction: the lock makes two orders for the last dish wait their turn,
 // and what the other one sold is already visible after it. `previous` is what the order already had
 export async function checkDailyLimits(tx: Prisma.TransactionClient, lines: Line[], previous: Line[] = []) {
-  const [before, now] = await Promise.all([withComboParts(addUp(previous)), withComboParts(addUp(lines))]);
+  const [before, now] = await Promise.all([withComboParts(tx, addUp(previous)), withComboParts(tx, addUp(lines))]);
   const wanted = new Map([...now].map(([id, quantity]) => [id, quantity - (before.get(id) ?? 0)] as const).filter(([, extra]) => extra > 0));
   if (wanted.size === 0) return;
 
-  // Read outside the transaction, so dishes without a limit are never locked
-  const limited = await prisma.menuItemVariant.findMany({
+  // Always through the transaction: asking for a second connection while holding one blocks every order
+  // when many arrive at once. A plain read locks nothing, so dishes without a limit never wait
+  const limited = await tx.menuItemVariant.findMany({
     where: { id: { in: [...wanted.keys()] }, stockLimit: { not: null } },
     select: { id: true, stockLimit: true, name: true, menuItem: { select: { name: true } } },
     orderBy: { id: "asc" },

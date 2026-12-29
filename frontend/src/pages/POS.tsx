@@ -462,8 +462,10 @@ export const POS: React.FC = () => {
             setCart(formattedCart);
             setLoadedCartSig(cartSignature(formattedCart));
             loadedItemIdsRef.current = (order.items || []).map((i: any) => i.id);
-            if (order.tableId && diningAreas.length > 0) {
-              for (const area of diningAreas) {
+            if (order.tableId) {
+              // The register loses the link before the tables arrive: without them the bill stayed without its table
+              const areas: DiningArea[] = diningAreas.length > 0 ? diningAreas : (await apiRequest("/tables/dining-areas")).diningAreas || [];
+              for (const area of areas) {
                 const tbl = area.tables?.find((t: any) => t.id === order.tableId);
                 if (tbl) {
                   setSelectedTable(tbl);
@@ -472,7 +474,9 @@ export const POS: React.FC = () => {
               }
             }
             // Trigger checkout modal if parameter is passed
-            if (searchParams.get("checkout") === "true") {
+            // (not while the kitchen works on the table: the server refuses the charge at the last step)
+            const cooking = !usesTickets && order.type === "DINE_IN" && order.status === "PREPARING";
+            if (searchParams.get("checkout") === "true" && !cooking) {
               setShowCheckout(true);
             }
           }
@@ -840,6 +844,9 @@ export const POS: React.FC = () => {
 
   // Nothing new in an order already in the kitchen: no need to send it again
   const cartUnchanged = !!activeOrderId && cartSignature(cart) === loadedCartSig;
+  // An online order can bring a coupon. With new dishes the server works out its discount again when they are sent
+  const couponDiscount = activeOrderId ? Number(activeOrderObj?.couponDiscount) || 0 : 0;
+  const billTotal = cartUnchanged ? Math.max(0, Math.round((calculateSubtotal() - couponDiscount) * 100) / 100) : calculateSubtotal();
   cartDirtyRef.current = cart.length > 0 && !cartUnchanged;
   // Finished dishes of the open table that the waiter can take to the table
   const readyToServe = activeOrderId && orderType === "DINE_IN"
@@ -953,9 +960,9 @@ export const POS: React.FC = () => {
       loadInitialData(); // Refresh table layout
     } catch (error: any) {
       if (error?.code === "TABLE_HAS_BILL") {
-        // Another waiter or the QR opened the bill of this group, or joined this one to another
+        // Another waiter or the QR opened the bill of this table, or joined this one to another
         await continueBill(error.data.orderId);
-        alert("Este grupo ya tiene una cuenta abierta. Tus platos están sumados a esa lista: revísala y vuelve a enviar.");
+        alert("Esta mesa ya tiene una cuenta abierta. Tus platos están sumados a esa lista: revísala y vuelve a enviar.");
         return;
       }
       alert(error.message || "Error al procesar el pedido");
@@ -1076,6 +1083,7 @@ export const POS: React.FC = () => {
               <div className="input-group">
                 <label style={{ fontWeight: 500, fontSize: "13px", color: "var(--text-primary)" }}>Caja Registradora</label>
                 <select
+                  aria-label="Caja registradora"
                   value={selectedRegisterId}
                   onChange={(e) => setSelectedRegisterId(e.target.value)}
                   className="input-field"
@@ -1942,9 +1950,14 @@ export const POS: React.FC = () => {
 
         <footer className="tk-foot">
           {hasAdults && <p className="tk-state">Lleva alcohol. Pide la cédula: solo mayores de 18.</p>}
+          {couponDiscount > 0 && (
+            <p className="tk-state">
+              Cupón {activeOrderObj?.couponCode}: {cartUnchanged ? `-$${couponDiscount.toFixed(2)}` : "se descuenta al enviar los cambios"}
+            </p>
+          )}
           <div className="tk-total">
             <span>Total</span>
-            <strong>${calculateSubtotal().toFixed(2)}</strong>
+            <strong>${billTotal.toFixed(2)}</strong>
           </div>
 
           {readyToServe > 0 && (
@@ -1971,7 +1984,7 @@ export const POS: React.FC = () => {
             <p className="tk-state">En cocina. Se cobra cuando todo esté listo</p>
           ) : (
             <button type="button" className="rst-main" onClick={() => setShowCheckout(true)} disabled={!hasCashSession || cart.length === 0}>
-              Cobrar ${calculateSubtotal().toFixed(2)}
+              Cobrar ${billTotal.toFixed(2)}
             </button>
           )}
           {canUsePlus && (
@@ -2038,7 +2051,8 @@ export const POS: React.FC = () => {
         <CheckoutDialog
           orderId={activeOrderId}
           title={selectedTable ? tableName(selectedTable) : `pedido #${activeOrderId}`}
-          subtotal={calculateSubtotal()}
+          subtotal={billTotal}
+          hasCoupon={couponDiscount > 0}
           onClose={() => {
             setShowCheckout(false);
             // The link that opened it would open it again with the next update
@@ -2136,7 +2150,7 @@ export const POS: React.FC = () => {
               <button
                 type="button"
                 onClick={async () => {
-                  if (await appConfirm("¿Está seguro de que desea rechazar el comprobante y cancelar la orden?")) {
+                  if (await appConfirm("¿Rechazar el comprobante y cancelar el pedido?")) {
                     try {
                       await apiRequest(`/orders/${activeOrderObj.id}/status`, {
                         method: "PUT",
@@ -2196,7 +2210,7 @@ export const POS: React.FC = () => {
                 </div>
                 <div>
                   <div style={{ fontWeight: 700, fontSize: "14px", lineHeight: 1.1 }}>
-                    ${calculateSubtotal().toFixed(2)}
+                    ${billTotal.toFixed(2)}
                   </div>
                   <div style={{ fontSize: "13px", opacity: 0.9 }}>
                     {selectedTable ? tableName(selectedTable) : "Pedido"} • {cart.length} {cart.length === 1 ? "plato" : "platos"}

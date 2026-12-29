@@ -48,20 +48,27 @@ interface Props {
   title: string;
   subtotal: number;
   split?: SplitChoice; // separate bills: only this part is charged
+  hasCoupon?: boolean; // it came with a coupon from the web: only one per order
   onClose: () => void;
   // part: only a part was charged. Its message is shown with what is left, not in a window of its own
   onPaid: (part: { orderId: number; message: string } | null) => void;
 }
 
-export const CheckoutDialog: React.FC<Props> = ({ orderId, title, subtotal, split, onClose, onPaid }) => {
+export const CheckoutDialog: React.FC<Props> = ({ orderId, title, subtotal, split, hasCoupon, onClose, onPaid }) => {
   const [method, setMethod] = useState<PaymentMethod>("cash");
   const [parts, setParts] = useState({ cash: "", card: "", transfer: "" });
   const [received, setReceived] = useState("");
   const [showDiscount, setShowDiscount] = useState(false);
   const [discount, setDiscount] = useState("");
+  const [showCoupon, setShowCoupon] = useState(false);
+  const [couponInput, setCouponInput] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discountAmount: number; title: string } | null>(null);
+  const [couponError, setCouponError] = useState<string | null>(null);
+  const [checkingCoupon, setCheckingCoupon] = useState(false);
   const [docTypeId, setDocTypeId] = useState("1");
   // Off by default: only the restaurants with the SRI set up use it
   const [fiscalEmit, setFiscalEmit] = useState(false);
+  const [invoicingEnabled, setInvoicingEnabled] = useState(true);
   const [paying, setPaying] = useState(false);
   const payingRef = useRef(false);
 
@@ -83,12 +90,27 @@ export const CheckoutDialog: React.FC<Props> = ({ orderId, title, subtotal, spli
       .catch(() => {
         /* the cashier can still search the client */
       });
+    // The cashier cannot read the tax data of the restaurant; the monthly usage also says if it invoices
+    apiRequest("/restaurant-plan/usage")
+      .then((res) => {
+        if (cancelled) return;
+        const enabled = res.usage?.invoicingEnabled !== false;
+        setInvoicingEnabled(enabled);
+        if (!enabled) {
+          setDocTypeId("4");
+          setFiscalEmit(false);
+        }
+      })
+      .catch(() => {
+        /* default to true */
+      });
     return () => {
       cancelled = true;
     };
   }, [orderId]);
 
-  const total = Math.max(0, cents(subtotal) - cents(discount));
+  const effectiveDiscountCents = appliedCoupon ? Math.round(appliedCoupon.discountAmount * 100) : cents(discount);
+  const total = Math.max(0, cents(subtotal) - effectiveDiscountCents);
   const payment =
     method === "mixed"
       ? { cash: cents(parts.cash), card: cents(parts.card), transfer: cents(parts.transfer) }
@@ -102,9 +124,9 @@ export const CheckoutDialog: React.FC<Props> = ({ orderId, title, subtotal, spli
     payingRef.current = true;
     setPaying(true);
     try {
-      // A discount always says why (it stays with the order)
+      // A manual discount always says why (an authorized coupon already records its code)
       let discountReason: string | null = null;
-      if (cents(discount) > 0) {
+      if (!appliedCoupon && cents(discount) > 0) {
         discountReason = await appPrompt("¿Por qué el descuento?", { placeholder: "Ej. cliente frecuente", confirmLabel: "Cobrar" });
         if (!discountReason) return;
       }
@@ -112,12 +134,13 @@ export const CheckoutDialog: React.FC<Props> = ({ orderId, title, subtotal, spli
         method: "POST",
         body: JSON.stringify({
           discountReason,
+          couponCode: appliedCoupon?.code || undefined,
           orderId: String(orderId),
           docTypeId,
           paymentCash: payment.cash / 100,
           paymentCard: payment.card / 100,
           paymentTransfer: payment.transfer / 100,
-          discount: cents(discount) / 100,
+          discount: appliedCoupon ? 0 : cents(discount) / 100,
           clientId: client?.id || undefined,
           fiscalEmit,
           split,
@@ -307,16 +330,97 @@ export const CheckoutDialog: React.FC<Props> = ({ orderId, title, subtotal, spli
               </form>
             )}
 
+            {invoicingEnabled ? (
+              <>
+                <div className="pay-row">
+                  <label htmlFor="pay-doc">Tipo</label>
+                  <select id="pay-doc" className="input-field" value={docTypeId} onChange={(e) => setDocTypeId(e.target.value)}>
+                    {DOCUMENTS.map((doc) => <option key={doc.id} value={doc.id}>{doc.name}</option>)}
+                  </select>
+                </div>
+                <label className="pay-row">
+                  Enviar factura electrónica al SRI
+                  <input type="checkbox" checked={fiscalEmit} onChange={(e) => setFiscalEmit(e.target.checked)} />
+                </label>
+              </>
+            ) : (
+              <div className="pay-row">
+                <span>Comprobante</span>
+                <strong>Ticket interno (solo pedidos)</strong>
+              </div>
+            )}
+            {!split && !hasCoupon && (
             <div className="pay-row">
-              <label htmlFor="pay-doc">Tipo</label>
-              <select id="pay-doc" className="input-field" value={docTypeId} onChange={(e) => setDocTypeId(e.target.value)}>
-                {DOCUMENTS.map((doc) => <option key={doc.id} value={doc.id}>{doc.name}</option>)}
-              </select>
+              {appliedCoupon ? (
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", gap: "8px" }}>
+                  <span style={{ fontSize: "13px", color: "#15803d", fontWeight: 700 }}>
+                    Cupón {appliedCoupon.code} (-${appliedCoupon.discountAmount.toFixed(2)})
+                  </span>
+                  <button
+                    type="button"
+                    className="rst-link"
+                    onClick={() => {
+                      setAppliedCoupon(null);
+                      setCouponInput("");
+                      setCouponError(null);
+                    }}
+                  >
+                    Quitar
+                  </button>
+                </div>
+              ) : showCoupon ? (
+                <div style={{ width: "100%", display: "grid", gap: "6px" }}>
+                  <div style={{ display: "flex", gap: "6px" }}>
+                    <input
+                      className="input-field"
+                      placeholder="Código de cupón (ej. MAKU15)"
+                      value={couponInput}
+                      onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                      style={{ flex: 1 }}
+                    />
+                    <button
+                      type="button"
+                      className="rst-btn"
+                      style={{ width: "auto", flex: "none" }}
+                      disabled={checkingCoupon || !couponInput.trim()}
+                      onClick={async () => {
+                        setCheckingCoupon(true);
+                        setCouponError(null);
+                        try {
+                          const res = await apiRequest("/coupons/validate", {
+                            method: "POST",
+                            body: JSON.stringify({ code: couponInput.trim(), orderId }),
+                          });
+                          if (res.valid && res.coupon) {
+                            setAppliedCoupon({
+                              code: res.coupon.code,
+                              discountAmount: Number(res.discountAmount || 0),
+                              title: res.coupon.title,
+                            });
+                            setShowDiscount(false);
+                            setDiscount("");
+                            setShowCoupon(false);
+                          } else {
+                            setCouponError(res.message || "Cupón no válido.");
+                          }
+                        } catch (err: any) {
+                          setCouponError(err.message || "No se pudo validar el cupón.");
+                        } finally {
+                          setCheckingCoupon(false);
+                        }
+                      }}
+                    >
+                      {checkingCoupon ? "..." : "Aplicar"}
+                    </button>
+                  </div>
+                  {couponError && <span style={{ fontSize: "12px", color: "#b91c1c" }}>{couponError}</span>}
+                </div>
+              ) : (
+                <button type="button" className="rst-link" onClick={() => setShowCoupon(true)}>Aplicar cupón</button>
+              )}
             </div>
-            <label className="pay-row">
-              Enviar factura electrónica al SRI
-              <input type="checkbox" checked={fiscalEmit} onChange={(e) => setFiscalEmit(e.target.checked)} />
-            </label>
+            )}
+            {!appliedCoupon && (
             <div className="pay-row">
               {showDiscount ? (
                 <>
@@ -327,6 +431,7 @@ export const CheckoutDialog: React.FC<Props> = ({ orderId, title, subtotal, spli
                 <button type="button" className="rst-link" onClick={() => setShowDiscount(true)}>Agregar descuento</button>
               )}
             </div>
+            )}
           </section>
         </div>
 

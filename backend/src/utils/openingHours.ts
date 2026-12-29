@@ -104,6 +104,10 @@ export function getOpenStatus(week: WeeklyHours, now = new Date()): OpenStatus {
   return { isOpen: false, label: "Cerrado por ahora" };
 }
 
+// The hour already ends in a period ("9:00 a.m."): no second one
+export const getClosedMessage = (week: WeeklyHours, now = new Date()) =>
+  `El restaurante está cerrado. ${getOpenStatus(week, now).label.replace(/\.$/, "")}.`;
+
 
 // Valida lo que llega del formulario: JSON del horario semanal o texto libre corto
 export function normalizeOpeningHours(value: unknown): string | null | undefined {

@@ -42,6 +42,7 @@ export async function getMyOrders(req: Request, res: Response, next: NextFunctio
           },
         },
         items: {
+          orderBy: { id: "asc" },
           include: {
             variant: {
               include: {

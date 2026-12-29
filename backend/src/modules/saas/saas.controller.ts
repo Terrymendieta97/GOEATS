@@ -435,7 +435,7 @@ export async function getCustomers(req: Request, res: Response, next: NextFuncti
     const q = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 60) : "";
     // An owner or a courier appears here when they have Plus, or when they are searched for
     const people: Prisma.UserWhereInput = q
-      ? { role: { in: SHOPPERS }, OR: [{ name: { contains: q } }, { username: { contains: q } }, { email: { contains: q } }, { cedula: { contains: q } }, { passport: { contains: q } }] }
+      ? { role: { in: SHOPPERS }, OR: [{ name: { contains: q, mode: "insensitive" } }, { username: { contains: q, mode: "insensitive" } }, { email: { contains: q, mode: "insensitive" } }, { cedula: { contains: q } }, { passport: { contains: q } }] }
       : req.query.identity === "1"
       ? { identityIssue: { not: null } }
       : { OR: [{ role: Role.CUSTOMER }, { role: { in: SHOPPERS }, isPlus: true }] };

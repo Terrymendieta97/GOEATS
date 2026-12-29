@@ -66,7 +66,8 @@ export async function getPendingKitchenItems(req: Request, res: Response, next: 
           },
         },
       },
-      orderBy: { createdAt: "asc" },
+      // The dishes of an order share the same time: the id keeps them in place
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     });
 
     return res.status(200).json({ success: true, items: orderItems, staleOrders, kitchenWindowHours: KITCHEN_WINDOW_H });
@@ -105,6 +106,10 @@ export async function updateItemStatus(req: Request, res: Response, next: NextFu
     }
 
     const updatedItem = await prisma.$transaction(async (tx) => {
+      // Two dishes of the same order finished at the same instant take turns: without this neither saw the other one ready
+      // and the order stayed in the kitchen
+      await tx.$queryRaw`SELECT "id" FROM "Order" WHERE "id" = ${orderItem.orderId} FOR UPDATE`;
+
       // 1. Update item status
       // The first person who starts or finishes the dish is who prepared it
       const takesDish = status === OrderItemStatus.PREPARING || status === OrderItemStatus.READY;
@@ -126,7 +131,7 @@ export async function updateItemStatus(req: Request, res: Response, next: NextFu
       // 2. Load all sibling items of the order to check if we need to auto-promote order status
       const order = await tx.order.findUnique({
         where: { id: orderItem.orderId },
-        include: { items: true },
+        include: { items: { orderBy: { id: "asc" } } },
       });
 
       if (order) {
@@ -158,6 +163,7 @@ export async function updateItemStatus(req: Request, res: Response, next: NextFu
       where: { id: orderItem.orderId },
       include: {
         items: {
+          orderBy: { id: "asc" },
           include: {
             variant: {
               include: { menuItem: true },
@@ -279,7 +285,7 @@ export async function markOrderServed(req: Request, res: Response, next: NextFun
     const freshOrder = await prisma.order.findUnique({
       where: { id: orderId },
       include: {
-        items: { include: { variant: { include: { menuItem: true } } } },
+        items: { orderBy: { id: "asc" }, include: { variant: { include: { menuItem: true } } } },
         table: tableWithGroup,
       },
     });
@@ -309,6 +315,7 @@ export async function callWaiter(req: Request, res: Response, next: NextFunction
       include: {
         table: tableWithGroup,
         items: {
+          orderBy: { id: "asc" },
           include: {
             variant: { include: { menuItem: true } },
           },
