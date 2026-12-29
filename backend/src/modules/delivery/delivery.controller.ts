@@ -466,7 +466,7 @@ export async function completeDelivery(req: Request, res: Response, next: NextFu
     }
     // You can't deliver what you never picked up
     if (!order.pickedUpAt) {
-      return res.status(409).json({ success: false, message: "Primero presiona \"Empezar traslado\" cuando retires la comida del local." });
+      return res.status(409).json({ success: false, message: "Primero presiona \"Ya retiré la comida\" cuando la retires del local." });
     }
 
     // Validación de PIN de entrega estilo PedidosYa / Uber Eats

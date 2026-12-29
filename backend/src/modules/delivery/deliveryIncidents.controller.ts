@@ -219,7 +219,7 @@ export async function reportNoShow(req: Request, res: Response, next: NextFuncti
     });
     if (!order) return res.status(404).json({ success: false, message: "Pedido activo no encontrado" });
     if (!order.pickedUpAt) {
-      return res.status(409).json({ success: false, message: "Primero presiona \"Empezar traslado\" cuando retires la comida." });
+      return res.status(409).json({ success: false, message: "Primero presiona \"Ya retiré la comida\" cuando la retires." });
     }
 
     const done = await prisma.$transaction(async (tx) => {
