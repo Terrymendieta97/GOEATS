@@ -19,7 +19,7 @@ interface Props {
 
 // The places of the account: choose where to receive, add, change and delete, without leaving the page
 export const MyPlaces: React.FC<Props> = ({ onDone, onPicked, onList }) => {
-  const { updateUser } = useAuth();
+  const { user, updateUser } = useAuth();
   const [list, setList] = useState<SavedAddress[] | null>(null);
   const [form, setForm] = useState<{ id: number | null; draft: PlaceDraft } | null>(null);
   const [deleting, setDeleting] = useState<number | null>(null);
@@ -67,7 +67,9 @@ export const MyPlaces: React.FC<Props> = ({ onDone, onPicked, onList }) => {
 
   const choose = async (address: SavedAddress) => {
     if (address.latitude === null || address.longitude === null) return openForm(address, list ?? []);
-    if (!address.isDefault && !(await send(`${PATH}/${address.id}/default`, "POST"))) return;
+    // It may be the main one since another device changed it, while this page still uses the one before
+    const inUse = address.isDefault && user?.deliveryLatitude === address.latitude && user?.deliveryLongitude === address.longitude;
+    if (!inUse && !(await send(`${PATH}/${address.id}/default`, "POST"))) return;
     onPicked?.(address);
     onDone();
   };
