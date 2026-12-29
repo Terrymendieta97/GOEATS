@@ -423,7 +423,8 @@ export const Menu: React.FC = () => {
                   transition: "all var(--transition-fast)"
                 }}
               >
-                <span style={{ fontWeight: 500 }}>{cat.name}</span>
+                {/* A real button, so the keyboard reaches it. The click goes up to the row */}
+                <button type="button" aria-pressed={selectedCategoryId === cat.id} style={{ flex: 1, minWidth: 0, textAlign: "left", fontWeight: 500, cursor: "pointer" }}>{cat.name}</button>
                 <div style={{ display: "flex", gap: "8px" }} onClick={(e) => e.stopPropagation()}>
                   {!cat.sourceId && (
                     <>

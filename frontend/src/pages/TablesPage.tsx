@@ -341,7 +341,8 @@ export const TablesPage: React.FC = () => {
                   <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-start", gap: "8px" }}>
                     <div style={{ minWidth: 0 }}>
                       <h3 style={{ fontSize: "18px", fontWeight: 700, color: "var(--text-primary)" }}>
-                        {tableName(table)}
+                        {/* A real button, so the keyboard reaches it. The click goes up to the card */}
+                        <button type="button" aria-pressed={isSelected} style={{ font: "inherit", textAlign: "left", cursor: "pointer" }}>{tableName(table)}</button>
                       </h3>
                       <span style={{
                         fontSize: "13px",

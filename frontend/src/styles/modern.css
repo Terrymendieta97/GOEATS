@@ -643,7 +643,7 @@
 }
 .kds-col--late { --col: var(--brand-red); }
 .kds-col--doing { --col: var(--brand-orange); }
-.kds-col--ready { --col: #1e8f4e; }
+.kds-col--ready { --col: var(--success); }
 .kds-col-head {
   display: flex;
   align-items: center;
@@ -700,7 +700,7 @@
    "Floor Plan"). Libre verde, ocupada rojo, reservada amarilla, lista verde fuerte.
    ===================================================================== */
 .tg {
-  --tg: #1e8f4e;
+  --tg: var(--success);
   display: inline-flex;
   flex-direction: column;
   align-items: center;
@@ -709,7 +709,7 @@
 }
 .tg--busy { --tg: var(--brand-red); }
 .tg--reserved { --tg: #c99400; }
-.tg--ready { --tg: #1e8f4e; }
+.tg--ready { --tg: var(--success); }
 .tg-row {
   display: flex;
   justify-content: center;
@@ -762,10 +762,10 @@
 .app-shell .pos-table-btn-state {
   border-radius: var(--r-tag);
 }
-.app-shell .pos-table-btn[data-state="free"] .pos-table-btn-state { color: #1e8f4e; }
+.app-shell .pos-table-btn[data-state="free"] .pos-table-btn-state { color: var(--success); }
 .app-shell .pos-table-btn[data-state="occupied"] .pos-table-btn-state { color: var(--brand-red); }
 .app-shell .pos-table-btn[data-state="occupied"] { border-color: color-mix(in srgb, var(--brand-red) 30%, var(--surface)) !important; }
-.app-shell .pos-table-btn[data-state="ready"] { border-color: color-mix(in srgb, #1e8f4e 45%, var(--surface)) !important; }
+.app-shell .pos-table-btn[data-state="ready"] { border-color: color-mix(in srgb, var(--success) 45%, var(--surface)) !important; }
 .app-shell .pos-table-btn[data-state="selected"] { border: 2px solid var(--md-ink) !important; }
 .app-shell .pos-table-btn .pos-table-btn-state {
   background: color-mix(in srgb, currentColor 12%, var(--surface)) !important;
@@ -880,7 +880,7 @@
 .ord-status--pending,
 .ord-status--accept { --st: #c99400; }
 .ord-status--preparing { --st: var(--brand-orange); }
-.ord-status--ready { --st: #1e8f4e; }
+.ord-status--ready { --st: var(--success); }
 .ord-status--delivering { --st: #2f6fd6; }
 .ord-status--served { --st: #2f6fd6; }
 
@@ -896,7 +896,7 @@
     max-height: calc(100dvh - 200px) !important;
   }
 }
-.ord-status--delivered { --st: #1e8f4e; }
+.ord-status--delivered { --st: var(--success); }
 .ord-status--cancelled { --st: #8c867c; }
 .ord-age { --st: var(--brand-red); }
 @media (max-width: 900px) {

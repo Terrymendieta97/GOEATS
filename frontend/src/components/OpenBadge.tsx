@@ -17,7 +17,7 @@ export const OpenBadge: React.FC<{ hours?: string | null }> = ({ hours }) => {
         fontWeight: 600,
         whiteSpace: "nowrap",
         backgroundColor: status.isOpen ? "rgba(30, 143, 78, 0.12)" : "rgba(212, 37, 24, 0.1)",
-        color: status.isOpen ? "#1e8f4e" : "#d42518",
+        color: status.isOpen ? "var(--success)" : "#d42518",
       }}
     >
       {status.isOpen ? "Abierto" : "Cerrado"}

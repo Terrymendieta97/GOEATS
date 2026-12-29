@@ -351,7 +351,7 @@ export const SupportModal: React.FC<SupportModalProps> = ({
                       height: "60px",
                       borderRadius: "50%",
                       backgroundColor: "var(--tint-green)",
-                      color: "#1e8f4e",
+                      color: "var(--success)",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
@@ -653,7 +653,7 @@ export const SupportModal: React.FC<SupportModalProps> = ({
                       height: "42px",
                       borderRadius: "12px",
                       backgroundColor: "var(--tint-green)",
-                      color: "#1e8f4e",
+                      color: "var(--success)",
                       border: "1px solid #dcfce7",
                       display: "flex",
                       alignItems: "center",
@@ -681,7 +681,7 @@ export const SupportModal: React.FC<SupportModalProps> = ({
                   rel="noopener noreferrer"
                   style={{
                     padding: "8px 14px",
-                    backgroundColor: "#1e8f4e",
+                    backgroundColor: "var(--success)",
                     color: "#ffffff",
                     border: "none",
                     borderRadius: "var(--r-ctl)",
@@ -696,8 +696,8 @@ export const SupportModal: React.FC<SupportModalProps> = ({
                     transition: "all 0.15s ease",
                     whiteSpace: "nowrap",
                   }}
-                  onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#1e8f4e")}
-                  onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "#1e8f4e")}
+                  onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "var(--success)")}
+                  onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "var(--success)")}
                 >
                   <MessageSquare size={13} />
                   <span>Chatear</span>
