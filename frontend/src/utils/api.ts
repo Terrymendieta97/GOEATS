@@ -1,6 +1,7 @@
 import { IS_APP } from "../platform/app";
 import { saveFile } from "../platform/phone";
 import { freshToken, getToken, renewSession } from "../platform/session";
+import { readAnswer } from "./readAnswer";
 import { leaveClosedBranch } from "./workplace";
 
 export function getBaseApiUrl(): string {
@@ -73,7 +74,7 @@ export async function apiRequest(endpoint: string, options: RequestOptions = {},
 
   try {
     const response = await fetch(url, config);
-    const data = await response.json().catch(() => ({}));
+    const data = await readAnswer(response);
 
     // The server no longer accepts this session: expired, closed or deleted account
     if (response.status === 401 && token && !isLoginEndpoint(endpoint)) {
@@ -121,8 +122,11 @@ export async function downloadFile(endpoint: string, fileName: string) {
     const data = await response.json().catch(() => ({}));
     throw new Error(data.message || "No se pudo descargar el archivo.");
   }
-  if (IS_APP) return saveFile(fileName, await response.blob());
-  const url = URL.createObjectURL(await response.blob());
+  const file = await response.blob().catch(() => {
+    throw new Error(OFFLINE_MESSAGE);
+  });
+  if (IS_APP) return saveFile(fileName, file);
+  const url = URL.createObjectURL(file);
   const link = document.createElement("a");
   link.href = url;
   link.download = fileName;
