@@ -244,7 +244,7 @@ export const MapPicker: React.FC<Props> = ({ lat, lng, label, kind = "home", onS
             disabled={cities.length > 0 && !selectedCity}
             placeholder={
               cities.length > 0 && !selectedCity
-                ? "Primero elige tu ciudad o toca 'Estoy aquí'"
+                ? "Primero elige tu ciudad"
                 : selectedCity
                   ? `2. Busca tu calle o esquina en ${selectedCity.name}`
                   : "Busca tu calle o esquina"

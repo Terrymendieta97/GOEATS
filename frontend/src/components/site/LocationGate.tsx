@@ -307,6 +307,8 @@ export const LocationGate: React.FC = () => {
           initial={picked}
           activeCities={activeCities}
           initialCity={null}
+          notice={notice}
+          onPoint={() => setNotice(null)}
           onClose={() => setShowMap(false)}
           onConfirm={(place) => {
             setPicked(place);
@@ -324,11 +326,13 @@ interface MapModalProps {
   initial: Place | null;
   activeCities: CityAnchor[];
   initialCity: CityAnchor | null;
+  notice: { text: string; bad?: boolean } | null; // Why the map opened: the page is covered by it
+  onPoint: () => void;
   onClose: () => void;
   onConfirm: (place: Place) => void;
 }
 
-const InteractiveMapModal: React.FC<MapModalProps> = ({ initial, activeCities, initialCity, onClose, onConfirm }) => {
+const InteractiveMapModal: React.FC<MapModalProps> = ({ initial, activeCities, initialCity, notice, onPoint, onClose, onConfirm }) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [point, setPoint] = useState<Place | null>(initial);
 
@@ -362,6 +366,13 @@ const InteractiveMapModal: React.FC<MapModalProps> = ({ initial, activeCities, i
           </button>
         </header>
 
+        {notice && (
+          <p className={`lg-notice lg-map-notice${notice.bad ? " is-bad" : ""}`} role="status">
+            {notice.bad && <AlertCircle size={16} aria-hidden="true" />}
+            <span>{notice.text}</span>
+          </p>
+        )}
+
         <div className="lg-map-body">
           <MapPicker
             lat={point?.lat ?? null}
@@ -371,7 +382,10 @@ const InteractiveMapModal: React.FC<MapModalProps> = ({ initial, activeCities, i
             brandCursor
             activeCities={activeCities}
             initialCity={initialCity}
-            onSelect={(lat, lng, address = "") => setPoint({ lat, lng, address })}
+            onSelect={(lat, lng, address = "") => {
+              setPoint({ lat, lng, address });
+              onPoint();
+            }}
           />
         </div>
 
