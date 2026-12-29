@@ -69,10 +69,13 @@ Guardados en `arreglos-deyvi-2.patch`. Va después del de Joseph (`arreglos-jose
 | La plantilla "Horas flojas" vale de lunes a jueves, pero el formulario no mostraba los días | `components/settings/CouponsTab.tsx` | En pantalla, en computadora y celular |
 | Al borrar un cupón o una campaña salía la ventana gris del navegador | `CouponsTab.tsx`, `admin/AdminCouponsTab.tsx` | En pantalla |
 
-### De la unión con Joseph (28 de diciembre)
+### De la unión con Joseph y Janneth (28 de diciembre)
 | Error | Archivos | Cómo lo probé |
 |---|---|---|
 | En Restaurantes, un local suspendido decía "Rechazado" | `pages/SuperAdmin.tsx` | En pantalla: suspender y volver a aprobar |
+| Buscar "Bolivar Loja", sin coma, mostraba otras ciudades | `utils/streetSearch.ts` | En pantalla y con una prueba nueva |
+| El correo de Ayuda salía cortado en el celular | `components/SupportModal.tsx` | A 320, 390 y 768 px |
+| Los créditos del mapa sacaban a la persona de GoEats | `map/brandLayer.ts` | En pantalla: ahora se abren aparte |
 
 Desde este día todos mis arreglos para después de unir van en un solo archivo: `arreglos-deyvi-final.patch`.
 
