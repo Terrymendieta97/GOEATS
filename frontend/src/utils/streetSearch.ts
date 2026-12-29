@@ -256,6 +256,13 @@ async function searchIntersectionInAnchor(streetA: string, streetB: string, anch
   return overpassIntersection(streetA, streetB, anchor);
 }
 
+/** City of GoEats at the end of what was typed: "Bolívar Loja". "Avenida Quito" is only a street */
+export function cityInText(text: string, cities: CityAnchor[]): string | null {
+  const typed = norm(text);
+  const city = cities.find((c) => typed.endsWith(` ${norm(c.name)}`));
+  return city && keyTokens(typed.slice(0, -norm(city.name).length)).length > 0 ? city.name : null;
+}
+
 /** Nearest first; supports Ecuadorian intersections ("Calle A y Calle B") and city scoping. */
 export async function searchStreets(query: string, near: Point, options: SearchOptions = {}): Promise<Street[]> {
   const text = expand(query);
@@ -315,7 +322,8 @@ export async function searchStreets(query: string, near: Point, options: SearchO
   }
 
   // 2. Standard street / place search (scoped to chosen city when selected)
-  const targetAnchor = chosenCity ? await resolveCityAnchor(chosenCity, activeCities, near) : null;
+  const wantedCity = chosenCity ?? cityInText(text, activeCities);
+  const targetAnchor = wantedCity ? await resolveCityAnchor(wantedCity, activeCities, near) : null;
   const searchPoint = targetAnchor ?? near;
   const scopedText = targetAnchor && !norm(text).includes(norm(targetAnchor.name)) ? `${text}, ${targetAnchor.name}` : text;
 

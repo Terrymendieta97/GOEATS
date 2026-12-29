@@ -234,7 +234,7 @@ const BrandGrid = L.GridLayer.extend({
   },
 }) as unknown as new (options: L.GridLayerOptions) => L.GridLayer;
 
-const CREDIT = '<a href="https://openfreemap.org">OpenFreeMap</a> <a href="https://www.openmaptiles.org/">© OpenMapTiles</a> <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>';
+const CREDIT = '<a target="_blank" rel="noopener noreferrer" href="https://openfreemap.org">OpenFreeMap</a> <a target="_blank" rel="noopener noreferrer" href="https://www.openmaptiles.org/">© OpenMapTiles</a> <a target="_blank" rel="noopener noreferrer" href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>';
 
 /** The map of GoEats. If its server does not answer, the common drawing of OpenStreetMap takes its place */
 export function addBrandLayer(map: L.Map) {
@@ -248,7 +248,7 @@ export function addBrandLayer(map: L.Map) {
   brand.on("tileerror", () => {
     if (worked || !map.hasLayer(brand) || ++failed !== 2) return; // Or the screen was closed
     brand.remove();
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, className: "gm-plain", attribution: '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>' }).addTo(map);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, className: "gm-plain", attribution: '<a target="_blank" rel="noopener noreferrer" href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>' }).addTo(map);
   });
   brand.addTo(map);
 }
