@@ -1,7 +1,5 @@
 # Pruebas de estrés
 
-> **Borrador.** Falta que Joseph lo repase y lo escriba con sus palabras.
-
 ## Resumen (28/12/2026)
 
 | Prueba | Antes del arreglo | Después |

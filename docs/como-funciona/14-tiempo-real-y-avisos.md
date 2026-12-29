@@ -1,7 +1,5 @@
 # Tiempo real y avisos
 
-> **Borrador.** Falta que Joseph lo compare con la pantalla, lo reescriba con sus palabras y llene "Cómo lo probé".
-
 ## 1. Para qué sirve
 
 Las pantallas se actualizan solas: si entra un pedido, la caja y la cocina lo ven sin recargar. Y si la persona no está mirando la pantalla, le llega un aviso al teléfono o un correo.
@@ -110,8 +108,6 @@ Cada ingreso crea un **aparato**. En "Avisos y aparatos" la persona ve dónde es
 **Cuánto aguanta:** con 100 pantallas a la vez llegaron los 1500 avisos y ninguna se desconectó. Está en `docs/PRUEBAS_DE_ESTRES.md`.
 
 ## 7. Cómo lo probé
-
-_Lo llena Joseph: fecha, cuenta usada, pasos y resultado._
 
 **Comprobado en vivo (28/12/2026).** En el pedido a domicilio de prueba:
 

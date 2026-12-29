@@ -1,7 +1,5 @@
 # Seguridad
 
-> **Borrador.** Falta que Joseph lo compare con la pantalla, lo reescriba con sus palabras y llene "Cómo lo probé".
-
 ## 1. Para qué sirve
 
 Que cada persona vea y haga solo lo suyo: un local no conoce los datos de otro, un mesero no cobra ni mira las ventas, y nadie cambia un precio desde el navegador. También protege las contraseñas y los datos de los clientes.
@@ -73,8 +71,6 @@ Después, cada consulta busca el dato **con el número del local incluido** (`wh
 
 ## 7. Cómo lo probé
 
-_Lo llena Joseph: fecha, cuenta usada, pasos y resultado._
-
 **Comprobado en vivo (28/12/2026).** Entrando con distintas cuentas vi que cada puesto solo ve lo suyo: el mesero no tiene Ventas ni Reportes en su menú, el cajero no entra a la cocina y el dueño no cobra ni toma pedidos de mesa. Los demás casos (abrir el pedido de otro local con otra cuenta, cambiar un precio en el navegador antes de pedir y equivocar la contraseña muchas veces) están cubiertos por las pruebas automáticas de la sección 8.
 
 - [ ] Entrar como mesero e intentar abrir Ventas o Reportes
@@ -98,7 +94,7 @@ El 28/12/2026, atacando el servidor en la base de pruebas. Cada punto tiene su p
 
 ### El más grave: unos archivos viejos
 
-Encontré en el proyecto unos archivos viejos, de antes de nuestro trabajo, que no deberían estar en un repositorio público. **Le avisé al ingeniero en privado** para que los quite. Es una decisión suya y de Terry.
+Encontré en el proyecto unos archivos viejos, de antes de nuestro trabajo, que no deberían estar en un repositorio público. **Hay que avisarle al ingeniero en privado** para que los quite. Es una decisión suya y de Terry.
 
 ### Para revisar
 

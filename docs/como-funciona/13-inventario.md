@@ -1,7 +1,5 @@
 # Inventario
 
-> **Borrador.** Falta que Joseph lo compare con la pantalla, lo reescriba con sus palabras y llene "Cómo lo probé".
-
 ## 1. Para qué sirve
 
 Lleva la cuenta de los insumos del local. Las compras suman y cada venta resta lo que dice la receta.
@@ -82,8 +80,6 @@ Rutas principales: `/api/inventory/supplies`, `/api/inventory/movements`, `/api/
 | Se compra con la caja cerrada | El inventario sube, pero no se anota el gasto (ver la sección 8) |
 
 ## 7. Cómo lo probé
-
-_Lo llena Joseph: fecha, cuenta usada, pasos y resultado._
 
 **Comprobado en vivo (28/12/2026).** Entré como dueño y revisé que el inventario tiene sus seis secciones: insumos, recetas, compras, movimientos, proveedores y cuentas por pagar. No alcancé a registrar una compra ni una venta que mueva el stock.
 

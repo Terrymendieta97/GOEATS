@@ -1,7 +1,5 @@
 # Ventas y caja
 
-> **Borrador.** Falta que Joseph lo compare con la pantalla, lo reescriba con sus palabras y llene "Cómo lo probé".
-
 ## 1. Para qué sirve
 
 Cada pedido vendido deja una sola venta, con su forma de pago. Al cerrar la caja, el sistema dice cuánto efectivo debe haber y si falta o sobra.
@@ -92,8 +90,6 @@ Rutas principales: `POST /api/sales`, `POST /api/cash/sessions/open`, `/sessions
 | El SRI no responde | La venta queda hecha. La factura se envía después |
 
 ## 7. Cómo lo probé
-
-_Lo llena Joseph: fecha, cuenta usada, pasos y resultado._
 
 **Comprobado en vivo (28/12/2026).** Entré como dueño, mesero y cajero e hice una venta de mesa completa:
 

@@ -1,7 +1,5 @@
 # Facturas
 
-> **Borrador.** Falta que Joseph lo compare con la pantalla, lo reescriba con sus palabras y llene "Cómo lo probé".
-
 ## 1. Para qué sirve
 
 Convierte una venta en factura electrónica y la envía al SRI. El local cobra sin esperar: si el SRI está caído, la factura sale después.
@@ -95,8 +93,6 @@ Rutas principales: `POST /api/sales/:id/invoice`, `GET /api/sales/invoices/:id/p
 | El servidor se apaga a la mitad | La reserva vence en 2 minutos y se retoma |
 
 ## 7. Cómo lo probé
-
-_Lo llena Joseph: fecha, cuenta usada, pasos y resultado._
 
 **Comprobado en vivo (28/12/2026).** Al cobrar una venta, la pantalla ofrece la factura, pero pide configurar el RUC y la firma del local antes de emitir; sin esos datos no deja facturar. El caso de la firma caída (la factura queda esperando y, al volver, sale con el mismo número y se envía una sola vez) y la numeración seguida están cubiertos por las pruebas automáticas de `factura.test.mjs`, que pasan las 11.
 

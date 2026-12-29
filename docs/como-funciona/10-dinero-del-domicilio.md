@@ -1,7 +1,5 @@
 # Dinero del domicilio
 
-> **Borrador.** Falta que Joseph lo compare con la pantalla, lo reescriba con sus palabras y llene "Cómo lo probé".
-
 ## 1. Para qué sirve
 
 Decide quién paga a quién en cada entrega. El restaurante recibe toda la comida, el motorizado cobra el envío y GoEats le cobra un cargo pequeño por tomar el pedido.
@@ -83,8 +81,6 @@ Rutas principales: `POST /api/delivery/take/:id`, `/start/:id`, `/complete/:id`,
 | Nadie lo toma | Al minuto se avisa al administrador, a los 10 minutos al local y al cliente, y a los 60 se cancela |
 
 ## 7. Cómo lo probé
-
-_Lo llena Joseph: fecha, cuenta usada, pasos y resultado._
 
 **Comprobado en vivo (28/12/2026).** Hice un pedido a domicilio completo de prueba (Pedido #GE-00002), entrando como cliente, como dueño y como motorizado:
 

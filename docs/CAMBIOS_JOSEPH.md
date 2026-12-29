@@ -32,6 +32,14 @@ Cada arreglo tiene su prueba, para que si alguien lo vuelve a tocar, se note ens
 
 12. **Dos correos que nadie enviaba.** El cliente no recibía el correo de "pedido aceptado" ni el de "pedido en camino". Ahora los dos salen en su momento.
 
+13. **El Plus de regalo se apagaba solo.** Cuando el administrador le regalaba Plus a un cliente, se apagaba apenas el cliente hacía un pedido. Ahora el Plus de regalo no tiene fin y no se apaga solo. Para esto se guarda un dato nuevo en la base.
+
+14. **Los botones de los correos apuntaban a la computadora de desarrollo.** Todos los correos llevaban botones hacia `localhost`, que no le sirven a un cliente real. Ahora usan la dirección de verdad.
+
+15. **Se podía entregar un pedido con tarjeta o transferencia sin pagar.** El sistema cerraba la entrega aunque el pago no estuviera hecho. Ahora no deja entregar hasta que el cliente complete el pago.
+
+16. **Un mensaje nombraba un botón que no existe.** Al intentar entregar antes de retirar la comida, el aviso decía "Empezar traslado"; ahora nombra el botón correcto, "Ya retiré la comida".
+
 ---
 
 ## 2. Lo que revisé y quedó bien
@@ -53,21 +61,11 @@ Lo ordené de lo más grave a lo menos grave. Varios no se arreglan solos: neces
 
 ### Grave
 
-- **Unos archivos viejos en el proyecto.** Encontré archivos viejos, de antes de nuestro trabajo, que no deberían estar en un proyecto público. **Le avisé al ingeniero en privado** para que los quite. Lo decide él junto con Terry, el dueño del proyecto.
-
-- **El Plus regalado se apaga solo.** Cuando el administrador le regala Plus a un cliente, se apaga en cuanto el cliente hace un pedido. Para arreglarlo bien hay que guardar un dato nuevo, y eso hay que avisarlo al equipo antes de hacerlo.
+- **Unos archivos viejos en el proyecto.** Encontré archivos viejos, de antes de nuestro trabajo, que no deberían estar en un proyecto público. **Hay que avisarle al ingeniero en privado** para que los quite. Lo decide él junto con Terry, el dueño del proyecto.
 
 ### Medio
 
 - **En la pantalla del administrador, un local suspendido todavía dice "Rechazado".** Yo lo arreglé por el lado del servidor, pero el texto en la pantalla es de la parte de la web, que no es mi parte. Hay que avisarle a quien la maneja.
-
-- **Los botones de los correos no funcionan para un cliente real.** Todos los correos tienen botones que apuntan a la computadora de desarrollo. Hay que cambiarlos por la dirección de verdad antes de que el sistema salga al público.
-
-### Leve
-
-- **Algunas listas podían cambiar de orden.** Las categorías del menú, los platos y las mesas no pedían un orden fijo, así que algo podía cambiar de sitio al editarlo. Ya quedó arreglado.
-
-- **Un mensaje nombra un botón que no existe.** Si el motorizado intenta entregar antes de retirar la comida, el sistema le dice que presione "Empezar traslado", pero ese botón se llama "Ya retiré la comida".
 
 ### Dudas de negocio (las decide el equipo)
 

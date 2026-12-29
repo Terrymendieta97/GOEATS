@@ -1,7 +1,5 @@
 # Suscripción
 
-> **Borrador.** Falta que Joseph lo compare con la pantalla, lo reescriba con sus palabras y llene "Cómo lo probé".
-
 ## 1. Para qué sirve
 
 El restaurante paga por usar GoEats, por mes o por año. **No hay comisión por pedido.** Hay una etapa gratis al principio, y si el pago vence y pasan unos días de espera, el local se suspende hasta que pague.
@@ -83,8 +81,6 @@ Por defecto una sucursal **comparte** el plan, el tiempo y el cupo de su central
 | El local está suspendido | Solo se ve la pantalla de pago; al aprobarse, se abre solo |
 
 ## 7. Cómo lo probé
-
-_Lo llena Joseph: fecha, cuenta usada, pasos y resultado._
 
 **Comprobado en vivo (28/12/2026).** Entré como dueño a Ajustes → Suscripción y vi la etapa del local, hasta cuándo está al día y el cupo del mes ("Pedidos completados este mes: 1", que contó la venta que hice). Las cifras coinciden con lo que dice este documento.
 
