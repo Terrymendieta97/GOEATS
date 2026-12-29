@@ -28,6 +28,8 @@ import { TableGroupActions } from "../components/TableGroupActions";
 import { JoinTablesDialog } from "../components/JoinTablesDialog";
 import { mainTableOf, tableName } from "../utils/tableName";
 import { appConfirm } from "../components/AppDialogs";
+import { LoadError } from "../components/settings/parts";
+import "../styles/admin.css";
 import { getReservedSoon, getShownReservation, reservationPeople, reservationWhen } from "../utils/tableReservation";
 import { useNow } from "../utils/useNow";
 
@@ -50,6 +52,7 @@ export const TablesPage: React.FC = () => {
   const [showJoin, setShowJoin] = useState(false);
   const [pickedOrderId, setPickedOrderId] = useState<number | null>(null);
 
+  const [failed, setFailed] = useState(false); // Without the orders a taken table looks free
   const fetchData = async () => {
     try {
       // Dining areas with tables, and the open dine-in orders, at the same time
@@ -81,7 +84,9 @@ export const TablesPage: React.FC = () => {
         );
         setActiveOrders(dineInActive);
       }
+      setFailed(!ordersRes.success);
     } catch (err) {
+      setFailed(true);
       console.error("Error fetching tables data:", err);
     } finally {
       setLoading(false);
@@ -224,6 +229,8 @@ export const TablesPage: React.FC = () => {
             )}
           </div>
         </div>
+
+        {failed && <LoadError text="No se pudo cargar todo. Una mesa ocupada puede salir como libre." onRetry={fetchData} />}
 
         {/* Salones Tab bar */}
         {diningAreas.length > 0 ? (

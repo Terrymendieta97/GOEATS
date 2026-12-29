@@ -1,10 +1,12 @@
 import { appConfirm } from "../components/AppDialogs";
 import { useAuth } from "../context/AuthContext";
 import { CountUp } from "../components/CountUp";
+import { LoadError } from "../components/settings/parts";
 import React, { useEffect, useState } from "react";
 import { apiRequest } from "../utils/api";
 import { useLive } from "../hooks/useLive";
 import { Loader2 } from "lucide-react";
+import "../styles/admin.css";
 import "../styles/restaurant.css";
 
 interface CashRegister {
@@ -71,6 +73,7 @@ export const Cash: React.FC = () => {
   const [txDescription, setTxDescription] = useState("");
   const [txCategory, setTxCategory] = useState("Otro"); // Compras, Servicios, Remuneración, Crédito, Otro
 
+  const [failed, setFailed] = useState(false);
   const fetchSessionData = async () => {
     try {
       const sessionRes = await apiRequest("/cash/sessions/active");
@@ -131,7 +134,9 @@ export const Cash: React.FC = () => {
         if (usable.length === 1) setSelectedRegisterId(String(usable[0].id));
         setPendingIncomes(regRes.pendingIncomes || { count: 0, total: 0 });
       }
+      setFailed(false);
     } catch (error) {
+      setFailed(true);
       console.error("Error loading cash session data:", error);
     } finally {
       setLoading(false);
@@ -263,8 +268,9 @@ export const Cash: React.FC = () => {
   return (
     <div className="csh">
       <h1>Caja</h1>
+      {failed && <LoadError text="No se pudo cargar la caja. Lo que ves puede estar incompleto." onRetry={fetchSessionData} />}
 
-      {!activeSession ? (
+      {failed && !activeSession && registers.length === 0 ? null : !activeSession ? (
         <div className="csh-open">
           <p className="csh-sub">Cuenta el efectivo con el que empiezas. Al cerrar, la caja te dirá si cuadra.</p>
           <form onSubmit={handleOpenSession}>

@@ -10,6 +10,7 @@ import { ArrowLeft, BellRing, Check, History } from "lucide-react";
 import { splitTakeAway } from "../utils/takeAway";
 import { tableName, type GroupedTable } from "../utils/tableName";
 import { KitchenHistory } from "../components/KitchenHistory";
+import { LoadError } from "../components/settings/parts";
 import { estimateMinutes } from "../utils/kitchenTime";
 import "../styles/restaurant.css";
 import "../styles/admin.css";
@@ -67,6 +68,7 @@ export const Kitchen: React.FC = () => {
 const KitchenScreen: React.FC = () => {
   const { socket, isConnected } = useSocket();
   const [items, setItems] = useState<OrderItem[]>([]);
+  const [failed, setFailed] = useState(false); // What is on screen could not be brought up to date
   const [staleOrders, setStaleOrders] = useState(0);
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState<"live" | "history">("live");
@@ -136,7 +138,9 @@ const KitchenScreen: React.FC = () => {
       setItems(data.items);
       setStaleOrders(Number(data.staleOrders) || 0);
       setNow(Date.now());
+      setFailed(false);
     } catch (error) {
+      setFailed(true);
       console.error("Error fetching kitchen items:", error);
     } finally {
       setLoading(false);
@@ -249,6 +253,8 @@ const KitchenScreen: React.FC = () => {
         </p>
       )}
 
+      {view === "live" && failed && <LoadError text="No se pudieron cargar los pedidos. Lo que ves puede estar incompleto." onRetry={fetchItems} />}
+
       {view === "history" ? (
         <KitchenHistory />
       ) : loading ? (
@@ -256,7 +262,7 @@ const KitchenScreen: React.FC = () => {
       ) : (
         <div className={`kit-board ${ready.length ? "" : "is-single"}`}>
           <section aria-label={`Por preparar: ${toMake.length}`} className="kit-todo">
-            {toMake.length === 0 && (
+            {toMake.length === 0 && !failed && (
               <div className="kit-empty">
                 <h2>Nada por preparar</h2>
                 <p>Los pedidos nuevos aparecen aquí solos, con un sonido.</p>

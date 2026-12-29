@@ -5,7 +5,7 @@ import { ChoiceLists } from "../components/menu/ChoiceLists";
 import { RecipeEditor, type RecipeTarget } from "../components/menu/RecipeEditor";
 import { ComboEditor, type IncludeDraft } from "../components/menu/ComboEditor";
 import { SaleRulesEditor, readSaleRules, type SaleRules } from "../components/menu/SaleRulesEditor";
-import { PhotoField } from "../components/settings/parts";
+import { LoadError, PhotoField } from "../components/settings/parts";
 import "../styles/admin.css";
 import "../styles/settings.css";
 import { draftToGroups, groupsToDraft, readDishOptions, readGroups, readIncludes, splitIngredients, type ChoiceList, type GroupDraft } from "../utils/dishOptions";
@@ -88,6 +88,7 @@ export const Menu: React.FC = () => {
   
   const [recipeOf, setRecipeOf] = useState<RecipeTarget | null>(null);
 
+  const [failed, setFailed] = useState(false);
   const loadMenuData = async (quiet = false) => {
     try {
       if (!quiet) setLoading(true);
@@ -103,7 +104,9 @@ export const Menu: React.FC = () => {
 
       const areaRes = await apiRequest("/kitchen/areas");
       setProductionAreas(areaRes.areas || []);
+      setFailed(false);
     } catch (error) {
+      setFailed(true);
       console.error("Error loading menu config:", error);
     } finally {
       setLoading(false);
@@ -383,6 +386,8 @@ export const Menu: React.FC = () => {
         </button>}
       </div>
 
+      {failed && <LoadError text="No se pudo cargar tu menú. Lo que ves puede estar incompleto." onRetry={() => loadMenuData()} />}
+
       <PromoNotice inMenu />
 
       {extras && <div className="menu-views" role="group" aria-label="Qué quieres ver">
@@ -602,7 +607,7 @@ export const Menu: React.FC = () => {
                 )}
               </div>
             </div>
-          ) : (
+          ) : !failed && (
             <div className="glass-card" style={{ padding: "40px", textAlign: "center" }}>
               <p style={{ color: "var(--text-muted)" }}>Elige o crea una categoría para empezar.</p>
             </div>

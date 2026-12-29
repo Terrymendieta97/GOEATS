@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Plus, Store, Tag, Trash2 } from "lucide-react";
 import { apiRequest } from "../../utils/api";
 import { appConfirm } from "../AppDialogs";
+import { LoadError } from "../settings/parts";
 
 interface AdminCoupon {
   id: number;
@@ -29,6 +30,7 @@ interface AdminCoupon {
 export const AdminCouponsTab: React.FC = () => {
   const [coupons, setCoupons] = useState<AdminCoupon[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [expandedId, setExpandedId] = useState<number | null>(null);
@@ -51,8 +53,9 @@ export const AdminCouponsTab: React.FC = () => {
     try {
       const res = await apiRequest("/coupons/admin");
       if (res.success) setCoupons(res.coupons || []);
+      setFailed(false);
     } catch {
-      // silent
+      setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -232,8 +235,10 @@ export const AdminCouponsTab: React.FC = () => {
           </form>
         )}
 
+        {failed && <LoadError text="No se pudieron cargar las campañas." onRetry={loadCoupons} />}
+
         {coupons.length === 0 ? (
-          <p className="adm-empty">No has creado campañas todavía. Crea la primera para que los restaurantes puedan sumarse y destacar en Recomendados.</p>
+          !failed && <p className="adm-empty">No has creado campañas todavía. Crea la primera para que los restaurantes puedan sumarse y destacar en Recomendados.</p>
         ) : (
           <div style={{ display: "grid", gap: "12px" }}>
             {coupons.map((c) => (
