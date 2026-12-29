@@ -237,7 +237,7 @@ export function renderEmailTemplate(
         `,
         actionButton: {
           text: "Explorar Restaurantes",
-          url: data.appUrl || "http://localhost:5173",
+          url: data.appUrl || appBaseUrl(),
         },
         extraNote: "Si no creaste esta cuenta, ignora este correo con total tranquilidad.",
       });
@@ -261,7 +261,7 @@ export function renderEmailTemplate(
         `,
         actionButton: {
           text: "Verificar mi Cuenta",
-          url: data.verifyUrl || "http://localhost:5173",
+          url: data.verifyUrl || appBaseUrl(),
           bgColor: "#3b82f6",
         },
       });
@@ -314,7 +314,7 @@ export function renderEmailTemplate(
         `,
         actionButton: {
           text: "Ver Estado del Pedido",
-          url: data.trackingUrl || `http://localhost:5173/profile`,
+          url: data.trackingUrl || `${appBaseUrl()}/profile`,
         },
       });
       return { subject, templatePath: "customer/order-created", html };
@@ -338,7 +338,7 @@ export function renderEmailTemplate(
         `,
         actionButton: {
           text: "Rastrear Pedido en Vivo",
-          url: data.trackingUrl || "http://localhost:5173/profile",
+          url: data.trackingUrl || `${appBaseUrl()}/profile`,
           bgColor: "#10b981",
         },
       });
@@ -358,7 +358,7 @@ export function renderEmailTemplate(
         `,
         actionButton: {
           text: "Seguir en el Mapa",
-          url: data.trackingUrl || "http://localhost:5173/profile",
+          url: data.trackingUrl || `${appBaseUrl()}/profile`,
         },
       });
       return { subject, templatePath: "customer/order-preparing", html };
@@ -384,7 +384,7 @@ export function renderEmailTemplate(
         `,
         actionButton: {
           text: "Rastrear Repartidor",
-          url: data.trackingUrl || "http://localhost:5173/profile",
+          url: data.trackingUrl || `${appBaseUrl()}/profile`,
           bgColor: "#6366f1",
         },
       });
@@ -407,7 +407,7 @@ export function renderEmailTemplate(
         `,
         actionButton: {
           text: "Ver Ubicación en Vivo",
-          url: data.trackingUrl || "http://localhost:5173/profile",
+          url: data.trackingUrl || `${appBaseUrl()}/profile`,
         },
       });
       return { subject, templatePath: "customer/order-on-the-way", html };
@@ -426,7 +426,7 @@ export function renderEmailTemplate(
         `,
         actionButton: {
           text: "Calificar el Servicio",
-          url: data.appUrl || "http://localhost:5173/profile",
+          url: data.appUrl || `${appBaseUrl()}/profile`,
           bgColor: "#10b981",
         },
       });
@@ -488,7 +488,7 @@ export function renderEmailTemplate(
         `,
         actionButton: {
           text: "Ver Detalles",
-          url: data.appUrl || "http://localhost:5173/profile",
+          url: data.appUrl || `${appBaseUrl()}/profile`,
           bgColor: "#64748b",
         },
       });
@@ -513,7 +513,7 @@ export function renderEmailTemplate(
         `,
         actionButton: {
           text: "Ir al Panel de Repartidor",
-          url: "http://localhost:5173/driver",
+          url: `${appBaseUrl()}/driver`,
           bgColor: "#f59e0b",
         },
       });
@@ -533,7 +533,7 @@ export function renderEmailTemplate(
         `,
         actionButton: {
           text: "Conectarse y Recibir Pedidos",
-          url: "http://localhost:5173/driver",
+          url: `${appBaseUrl()}/driver`,
           bgColor: "#10b981",
         },
       });
@@ -553,7 +553,7 @@ export function renderEmailTemplate(
         `,
         actionButton: {
           text: "Contactar a Soporte",
-          url: "http://localhost:5173",
+          url: appBaseUrl(),
           bgColor: "#64748b",
         },
       });
@@ -578,7 +578,7 @@ export function renderEmailTemplate(
         `,
         actionButton: {
           text: "Ver y Tomar Pedido",
-          url: "http://localhost:5173/driver",
+          url: `${appBaseUrl()}/driver`,
           bgColor: "#6366f1",
         },
       });
@@ -604,7 +604,7 @@ export function renderEmailTemplate(
         `,
         actionButton: {
           text: "Ver Panel del Restaurante",
-          url: "http://localhost:5173/admin",
+          url: `${appBaseUrl()}/admin`,
         },
       });
       return { subject, templatePath: "restaurant/application-received", html };
@@ -623,7 +623,7 @@ export function renderEmailTemplate(
         `,
         actionButton: {
           text: "Ir a mi Panel",
-          url: "http://localhost:5173/admin",
+          url: `${appBaseUrl()}/admin`,
           bgColor: "#f59e0b",
         },
       });
@@ -652,7 +652,7 @@ export function renderEmailTemplate(
         `,
         actionButton: {
           text: "Acceder a mi Panel de Control",
-          url: "http://localhost:5173/admin",
+          url: `${appBaseUrl()}/admin`,
           bgColor: "#10b981",
         },
       });
@@ -673,7 +673,7 @@ export function renderEmailTemplate(
         `,
         actionButton: {
           text: "Contactar a Soporte",
-          url: "http://localhost:5173",
+          url: appBaseUrl(),
           bgColor: "#64748b",
         },
       });
@@ -694,7 +694,7 @@ export function renderEmailTemplate(
         `,
         actionButton: {
           text: "Contactar a Soporte",
-          url: "http://localhost:5173",
+          url: appBaseUrl(),
           bgColor: "#64748b",
         },
       });
@@ -720,7 +720,7 @@ export function renderEmailTemplate(
         `,
         actionButton: {
           text: "Abrir Comanda en POS",
-          url: "http://localhost:5173/admin",
+          url: `${appBaseUrl()}/admin`,
         },
       });
       return { subject, templatePath: "restaurant/new-order", html };
