@@ -2075,6 +2075,10 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                     <div>
                       <strong>Pagado al local:</strong> ${getPaymentSplit(activeOrder).toRestaurant.toFixed(2)}. {getShippingToDriverText(getPaymentSplit(activeOrder))}
                     </div>
+                  ) : activeOrder?.status === "DELIVERED" ? (
+                    <div><strong>Total pagado:</strong> ${Number(activeOrder.total || 0).toFixed(2)} en efectivo</div>
+                  ) : activeOrder?.status === "CANCELLED" ? (
+                    <div><strong>Total del pedido:</strong> ${Number(activeOrder.total || 0).toFixed(2)}. No tienes que pagarlo.</div>
                   ) : (
                     <div><strong>Total a pagar:</strong> ${Number(activeOrder?.total || 0).toFixed(2)} en efectivo al recibir</div>
                   )}
