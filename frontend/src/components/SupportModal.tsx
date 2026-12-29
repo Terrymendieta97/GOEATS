@@ -716,12 +716,13 @@ export const SupportModal: React.FC<SupportModalProps> = ({
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "space-between",
+                  flexWrap: "wrap",
                   gap: "12px",
                   boxShadow: "0 2px 6px rgba(0, 0, 0, 0.03)",
                   transition: "all 0.15s ease",
                 }}
               >
-                <div style={{ display: "flex", alignItems: "center", gap: "12px", minWidth: 0 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "12px", minWidth: 0, flex: "1 1 200px" }}>
                   <div
                     style={{
                       width: "42px",
@@ -741,7 +742,7 @@ export const SupportModal: React.FC<SupportModalProps> = ({
                     <div style={{ fontSize: "14px", fontWeight: 600, color: "var(--text-primary)" }}>
                       Correo Electrónico
                     </div>
-                    <div style={{ fontSize: "13px", color: "var(--text-secondary)", marginTop: "2px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                    <div style={{ fontSize: "13px", color: "var(--text-secondary)", marginTop: "2px", overflowWrap: "anywhere" }}>
                       {supportEmail}
                     </div>
                   </div>
