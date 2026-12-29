@@ -225,6 +225,7 @@ model User {
   deliverySecondaryStreet String?
   deliveryReferences      String?             @db.Text
   isPlus                  Boolean             @default(false)
+  plusGiftedAt            DateTime? // El admin le regaló Plus a mano: no tiene fin, no se apaga solo
   lastLat                 Float? // Última ubicación del motorizado, para ofrecerle los pedidos cercanos
   lastLng                 Float?
   lastLocationAt          DateTime?

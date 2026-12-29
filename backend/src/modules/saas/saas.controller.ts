@@ -484,9 +484,11 @@ export async function toggleCustomerPlus(req: Request, res: Response, next: Next
       return res.status(404).json({ success: false, message: "Cliente no encontrado" });
     }
 
+    const giving = !customer.isPlus;
     const updated = await prisma.user.update({
       where: { id: customerId },
-      data: { isPlus: !customer.isPlus },
+      // Al regalar, guardamos que fue a mano (sin fin); al quitarlo, limpiamos la marca
+      data: { isPlus: giving, plusGiftedAt: giving ? new Date() : null },
       select: { id: true, isPlus: true }
     });
 

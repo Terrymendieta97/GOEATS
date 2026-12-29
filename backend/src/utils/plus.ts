@@ -42,12 +42,24 @@ export async function hasPlus(userId: number) {
   return !!user?.isPlus;
 }
 
+// Decides whether Plus should switch off now. Only time-based Plus expires: Plus the administrator
+// gave by hand (plusGiftedAt) has no end, so it never switches off on its own, even if the customer
+// had an older paid Plus that already ended.
+export function plusShouldExpire(opts: { isPlus: boolean; plusGiftedAt: Date | null; end: Date | null; now?: Date }) {
+  const now = opts.now ?? new Date();
+  if (!opts.isPlus) return false;
+  if (opts.plusGiftedAt) return false;
+  if (!opts.end) return false;
+  return opts.end.getTime() <= now.getTime();
+}
+
 // Switches Plus off when its time is over. Returns true when it was switched off
 export async function expirePlusIfDue(userId: number, now = new Date()) {
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { isPlus: true } });
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { isPlus: true, plusGiftedAt: true } });
   if (!user?.isPlus) return false;
+  if (user.plusGiftedAt) return false;
   const end = await getPlusEnd(userId);
-  if (!end || end.getTime() > now.getTime()) return false;
+  if (!plusShouldExpire({ isPlus: user.isPlus, plusGiftedAt: user.plusGiftedAt, end, now })) return false;
   await prisma.user.updateMany({ where: { id: userId, isPlus: true }, data: { isPlus: false } });
   return true;
 }
