@@ -310,6 +310,7 @@ export const Orders: React.FC = () => {
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
             <span style={{ fontSize: "13px", color: "var(--text-secondary)" }}>Estado:</span>
             <select
+              aria-label="Estado"
               value={statusFilter}
               onChange={(e) => { setStatusFilter(e.target.value); setClosedCount(PAGE); }}
               className="input-field"
@@ -393,6 +394,7 @@ export const Orders: React.FC = () => {
                   <div style={{ fontSize: "13px", color: "var(--text-secondary)" }}>
                     {order.splitFromId && <>Cuenta separada del #{order.splitFromId} • </>}
                     {order.items.length} {order.items.length === 1 ? "plato" : "platos"} • Total: <strong style={{ color: "var(--text-primary)" }}>${order.total.toFixed(2)}</strong>
+                    {(order.couponDiscount ?? 0) > 0 && <> • Cupón {order.couponCode}: -${order.couponDiscount!.toFixed(2)}</>}
                   </div>
                   {order.needsId && <p className="ask-id">Lleva alcohol. Pide la cédula al entregar.</p>}
                   <OrderStaffLine order={order} canAttend={user?.role === "MOZO"} onAttend={handleAttend} />

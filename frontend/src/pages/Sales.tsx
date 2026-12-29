@@ -67,8 +67,9 @@ export const Sales: React.FC = () => {
   const [invoicingEnabled, setInvoicingEnabled] = useState(true);
 
   useEffect(() => {
-    apiRequest("/billing/issuer")
-      .then((res) => setInvoicingEnabled(res.invoicingEnabled !== false))
+    // The cashier cannot read the tax data of the restaurant; the monthly usage also says if it invoices
+    apiRequest("/restaurant-plan/usage")
+      .then((res) => setInvoicingEnabled(res.usage?.invoicingEnabled !== false))
       .catch(() => undefined);
   }, []);
   const request = useRef(0);
@@ -158,7 +159,7 @@ export const Sales: React.FC = () => {
     <div style={{ padding: "clamp(12px, 3vw, 25px)", display: "flex", flexDirection: "column", gap: "20px", maxWidth: "1000px", margin: "0 auto" }}>
       <div>
         <h1 style={{ fontSize: "clamp(20px, 4vw, 24px)", fontWeight: 700, color: "var(--text-primary)", margin: 0 }}>Ventas</h1>
-        <p style={{ fontSize: "14px", color: "var(--text-secondary)", margin: "4px 0 0 0" }}>Factura una venta y mira cómo va cada factura en el SRI.</p>
+        <p style={{ fontSize: "14px", color: "var(--text-secondary)", margin: "4px 0 0 0" }}>{invoicingEnabled ? "Factura una venta y mira cómo va cada factura en el SRI." : "Las ventas del local, con ticket interno."}</p>
       </div>
 
       <div style={{ display: "flex", gap: "14px", flexWrap: "wrap", alignItems: "center" }}>
@@ -175,10 +176,10 @@ export const Sales: React.FC = () => {
             style={{ width: "100%", boxSizing: "border-box", padding: "10px 12px 10px 36px" }}
           />
         </label>
-        <label style={{ display: "inline-flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "var(--text-secondary)" }}>
+        {invoicingEnabled && <label style={{ display: "inline-flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "var(--text-secondary)" }}>
           <input type="checkbox" checked={unfinished} onChange={(event) => setUnfinished(event.target.checked)} />
           Solo facturas sin autorizar
-        </label>
+        </label>}
       </div>
 
       {error && <p role="alert" style={{ margin: 0, color: "var(--brand-red)" }}>{error}</p>}

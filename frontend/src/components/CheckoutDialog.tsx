@@ -48,12 +48,13 @@ interface Props {
   title: string;
   subtotal: number;
   split?: SplitChoice; // separate bills: only this part is charged
+  hasCoupon?: boolean; // it came with a coupon from the web: only one per order
   onClose: () => void;
   // part: only a part was charged. Its message is shown with what is left, not in a window of its own
   onPaid: (part: { orderId: number; message: string } | null) => void;
 }
 
-export const CheckoutDialog: React.FC<Props> = ({ orderId, title, subtotal, split, onClose, onPaid }) => {
+export const CheckoutDialog: React.FC<Props> = ({ orderId, title, subtotal, split, hasCoupon, onClose, onPaid }) => {
   const [method, setMethod] = useState<PaymentMethod>("cash");
   const [parts, setParts] = useState({ cash: "", card: "", transfer: "" });
   const [received, setReceived] = useState("");
@@ -89,10 +90,11 @@ export const CheckoutDialog: React.FC<Props> = ({ orderId, title, subtotal, spli
       .catch(() => {
         /* the cashier can still search the client */
       });
-    apiRequest("/billing/issuer")
+    // The cashier cannot read the tax data of the restaurant; the monthly usage also says if it invoices
+    apiRequest("/restaurant-plan/usage")
       .then((res) => {
         if (cancelled) return;
-        const enabled = res.invoicingEnabled !== false;
+        const enabled = res.usage?.invoicingEnabled !== false;
         setInvoicingEnabled(enabled);
         if (!enabled) {
           setDocTypeId("4");
@@ -347,6 +349,7 @@ export const CheckoutDialog: React.FC<Props> = ({ orderId, title, subtotal, spli
                 <strong>Ticket interno (solo pedidos)</strong>
               </div>
             )}
+            {!split && !hasCoupon && (
             <div className="pay-row">
               {appliedCoupon ? (
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", gap: "8px" }}>
@@ -377,8 +380,8 @@ export const CheckoutDialog: React.FC<Props> = ({ orderId, title, subtotal, spli
                     />
                     <button
                       type="button"
-                      className="rst-main"
-                      style={{ padding: "0 14px", minHeight: "38px" }}
+                      className="rst-btn"
+                      style={{ width: "auto", flex: "none" }}
                       disabled={checkingCoupon || !couponInput.trim()}
                       onClick={async () => {
                         setCheckingCoupon(true);
@@ -416,6 +419,7 @@ export const CheckoutDialog: React.FC<Props> = ({ orderId, title, subtotal, spli
                 <button type="button" className="rst-link" onClick={() => setShowCoupon(true)}>Aplicar cupón</button>
               )}
             </div>
+            )}
             {!appliedCoupon && (
             <div className="pay-row">
               {showDiscount ? (
