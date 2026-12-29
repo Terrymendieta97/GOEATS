@@ -35,6 +35,18 @@ test("efectivo sin pagar: se puede entregar (se cobra al entregar)", () => {
   );
 });
 
+test("efectivo sin forma de pago escrita: se puede entregar", () => {
+  // Un pedido en efectivo puede llegar sin la forma de pago escrita (vacía). No debe bloquearse.
+  assert.equal(
+    getDeliveryPaymentError({ paymentMethodString: "", paymentStatus: "PENDING", payphoneTransactionId: null }),
+    null
+  );
+  assert.equal(
+    getDeliveryPaymentError({ paymentMethodString: null as unknown as string, paymentStatus: "PENDING", payphoneTransactionId: null }),
+    null
+  );
+});
+
 test("transferencia sin verificar: no se puede entregar", () => {
   const error = getDeliveryPaymentError({
     paymentMethodString: "TRANSFER",

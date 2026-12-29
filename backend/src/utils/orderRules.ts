@@ -19,7 +19,7 @@ export function isOrderPaid(order: Pick<OrderState, "paymentStatus" | "payphoneT
 // reaches delivery unpaid it must not go through: otherwise it would be marked as paid without anyone charging it.
 // Returns why it can't be delivered yet, or null when it can.
 export function getDeliveryPaymentError(order: Pick<OrderState, "paymentMethodString" | "paymentStatus" | "payphoneTransactionId">) {
-  if (order.paymentMethodString !== "CASH" && !isOrderPaid(order)) {
+  if (order.paymentMethodString && order.paymentMethodString !== "CASH" && !isOrderPaid(order)) {
     return "Este pedido no está pagado. No se puede entregar hasta que el cliente complete el pago.";
   }
   return null;
