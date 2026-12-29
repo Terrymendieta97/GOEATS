@@ -25,6 +25,12 @@
 .set-switch input:checked { background: var(--text-primary); }
 .set-switch input:checked::after { transform: translateX(20px); }
 
+/* Casilla con su texto al lado y la explicación debajo */
+.set-check { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+.set-check input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--text-primary); }
+.set-check strong { display: block; font-size: 15px; line-height: 1.45; }
+.set-check small { display: block; margin-top: 2px; font-size: 14px; line-height: 1.45; color: var(--text-secondary); }
+
 /* ---------- Fotos ---------- */
 .set-photo { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
 .set-photo-view { display: grid; place-items: center; flex: none; width: 96px; height: 96px; border: 1px solid var(--po-line); border-radius: var(--r-ctl); background: var(--po-soft); color: var(--text-secondary); overflow: hidden; }

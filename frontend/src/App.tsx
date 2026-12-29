@@ -527,6 +527,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
             <button
               type="button"
               onClick={openGuide}
+              className="app-guide-btn"
               title="Guía paso a paso"
               aria-label="Abrir guía paso a paso"
               style={{
@@ -543,7 +544,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
                 cursor: "pointer",
               }}
             >
-              <BookOpen size={14} aria-hidden="true" /> Guía
+              <BookOpen size={14} aria-hidden="true" /> <span>Guía</span>
             </button>
           )}
           <div

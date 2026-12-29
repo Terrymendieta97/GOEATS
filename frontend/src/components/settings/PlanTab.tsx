@@ -141,7 +141,7 @@ export const PlanTab: React.FC = () => {
   const { offer, payments, usage } = data;
   const state = describePlan(data, now);
   const pending = payments.find((p) => p.status === "PENDING");
-  const activePaidTier = paidTiers.find((t) => t.id === selectedTierId) ?? data.usage.nextTier ?? paidTiers[0];
+  const activePaidTier = paidTiers.find((t) => t.id === (selectedTierId ?? data.usage.nextTier?.id)) ?? paidTiers[0];
   const chosenPrice = activePaidTier ? (cycle === "ANNUAL" ? activePaidTier.annual : activePaidTier.monthly) : offer.monthly;
   const amount = chosenPrice.amount;
 
