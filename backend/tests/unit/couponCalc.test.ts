@@ -5,6 +5,8 @@ import {
   CouponLike,
   evaluateCoupon,
   formatCouponBadge,
+  getCouponAmount,
+  getEligibleSubtotal,
   normalizeCouponCode,
 } from "../../src/modules/coupons/couponCalc";
 
@@ -160,4 +162,20 @@ test("boost de visibilidad premia más participaciones en campañas de SuperAdmi
   assert.equal(normalizeCouponCode("  mákú 10! "), "MAKU10");
   assert.equal(formatCouponBadge({ discountType: "PERCENT", discountValue: 15, maxDiscount: 5 }), "-15%");
   assert.equal(formatCouponBadge({ discountType: "FIXED", discountValue: 3.5, maxDiscount: null }), "-$3.50");
+});
+
+test("al cambiar los platos, el descuento sigue al cupón y nunca pasa de los platos que sí aplican", () => {
+  const percent = { discountType: "PERCENT", discountValue: 20, maxDiscount: 5 };
+  const fixed = { discountType: "FIXED", discountValue: 8, maxDiscount: null };
+  const eligible = getEligibleSubtotal([
+    { subtotal: 20, isPromo: false },
+    { subtotal: 9, isPromo: true },
+    { subtotal: 4, isPromo: false, isGift: true },
+  ]);
+  assert.equal(eligible, 20);
+  assert.equal(getCouponAmount(percent, eligible), 4);
+  assert.equal(getCouponAmount(percent, 100), 5, "el tope");
+  assert.equal(getCouponAmount(fixed, eligible), 8);
+  assert.equal(getCouponAmount(fixed, 6), 6, "no más que los platos");
+  assert.equal(getCouponAmount(fixed, 0), 0);
 });

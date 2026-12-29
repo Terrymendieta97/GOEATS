@@ -53,7 +53,7 @@ Lo ordené de lo más grave a lo menos grave. Varios no se arreglan solos: neces
 
 ### Grave
 
-- **Hay datos reales en el proyecto, que es público.** En una carpeta vieja del sistema anterior quedaron guardadas firmas electrónicas y copias de la base con correos y clientes reales. Como el proyecto es público, cualquiera los puede descargar. Hay que quitarlos, y como ya quedaron en el historial, además hay que cambiar esa firma. Lo decide Terry, que es el dueño del proyecto.
+- **Unos archivos viejos en el proyecto.** Encontré archivos viejos, de antes de nuestro trabajo, que no deberían estar en un proyecto público. **Le avisé al ingeniero en privado** para que los quite. Lo decide él junto con Terry, el dueño del proyecto.
 
 - **El Plus regalado se apaga solo.** Cuando el administrador le regala Plus a un cliente, se apaga en cuanto el cliente hace un pedido. Para arreglarlo bien hay que guardar un dato nuevo, y eso hay que avisarlo al equipo antes de hacerlo.
 
@@ -65,9 +65,7 @@ Lo ordené de lo más grave a lo menos grave. Varios no se arreglan solos: neces
 
 ### Leve
 
-- **Una contraseña vieja de correo quedó en el historial.** Ya no está en el código de ahora, pero sí en versiones anteriores. Conviene cambiar esa contraseña.
-
-- **Algunas listas pueden cambiar de orden.** Las categorías del menú, los platos y las mesas no piden un orden fijo, así que algo podría cambiar de sitio al editarlo. No es un riesgo, pero conviene arreglarlo.
+- **Algunas listas podían cambiar de orden.** Las categorías del menú, los platos y las mesas no pedían un orden fijo, así que algo podía cambiar de sitio al editarlo. Ya quedó arreglado.
 
 - **Un mensaje nombra un botón que no existe.** Si el motorizado intenta entregar antes de retirar la comida, el sistema le dice que presione "Empezar traslado", pero ese botón se llama "Ya retiré la comida".
 

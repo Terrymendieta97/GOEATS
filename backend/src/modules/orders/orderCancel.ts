@@ -7,6 +7,7 @@ import { hideDeliveryPin, isOrderPaid } from "../../utils/orderRules";
 import { releaseTable, tableWithGroup } from "../../utils/tables";
 import { announceTickets, syncKitchenTicket, usesTickets } from "../kitchen/kitchenTickets";
 import { refundTakeCommission } from "../delivery/deliveryWallet";
+import { releaseCoupon } from "../coupons/coupons.controller";
 import { lockDriver, lockRestaurant, recordWaste } from "../sales/closeOrder";
 import { NotificationService } from "../notifications/notification.service";
 
@@ -74,6 +75,7 @@ export async function cancelOrderAndNotify(
       },
     });
     if (claimed.count === 0) return null;
+    await releaseCoupon(tx, order.id);
 
     if (order.type === OrderType.DINE_IN && order.tableId) {
       await releaseTable(tx, order.tableId, order.id);

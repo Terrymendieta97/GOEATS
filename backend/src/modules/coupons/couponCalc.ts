@@ -104,6 +104,24 @@ export function computeVisibilityBoost(activeCampaignParticipations: number, act
   return campaigns * 25 + ownPublic * 8;
 }
 
+/** What the coupon takes off: its percentage with its cap, or its fixed amount. Never more than the dishes it applies to. */
+export function getCouponAmount(
+  coupon: Pick<CouponLike, "discountType" | "discountValue" | "maxDiscount">,
+  eligibleSubtotal: number
+): number {
+  let amount = roundMoney(coupon.discountValue);
+  if (coupon.discountType === "PERCENT") {
+    amount = roundMoney((eligibleSubtotal * coupon.discountValue) / 100);
+    if (coupon.maxDiscount != null && coupon.maxDiscount > 0) amount = Math.min(amount, roundMoney(coupon.maxDiscount));
+  }
+  return Math.min(amount, eligibleSubtotal);
+}
+
+/** Dishes that are not in promotion nor a gift: the only ones a coupon applies to. */
+export function getEligibleSubtotal(items: CouponCartItem[]): number {
+  return roundMoney(items.reduce((sum, item) => (item.isPromo || item.isGift ? sum : sum + Math.max(0, Number(item.subtotal) || 0)), 0));
+}
+
 export function evaluateCoupon(ctx: CouponValidationContext): CouponValidationResult {
   const { coupon, items, now = new Date() } = ctx;
 
@@ -210,18 +228,7 @@ export function evaluateCoupon(ctx: CouponValidationContext): CouponValidationRe
     );
   }
 
-  let discountAmount = 0;
-  if (coupon.discountType === "PERCENT") {
-    discountAmount = roundMoney((eligibleSubtotal * coupon.discountValue) / 100);
-    if (coupon.maxDiscount != null && coupon.maxDiscount > 0) {
-      discountAmount = Math.min(discountAmount, roundMoney(coupon.maxDiscount));
-    }
-  } else {
-    discountAmount = roundMoney(coupon.discountValue);
-  }
-
-  // Never exceed eligible non-promoted subtotal
-  discountAmount = Math.min(discountAmount, eligibleSubtotal);
+  const discountAmount = getCouponAmount(coupon, eligibleSubtotal);
   if (discountAmount <= 0) {
     return fail("El cupón no genera descuento para este pedido.");
   }

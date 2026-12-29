@@ -15,7 +15,7 @@ import { closeOrder, getFinalConsumerId, lockRestaurant } from "./closeOrder";
 import { splitPayment } from "./saleMoney";
 import { createPart, pickPart, type BillPart, type SplitChoice } from "./splitBill";
 import { isPromoComplete } from "../../utils/promotions";
-import { consumeCouponInTx, resolveAndValidateCoupon } from "../coupons/coupons.controller";
+import { consumeCouponInTx, CouponUsedUpError, ONE_COUPON_MESSAGE, resolveAndValidateCoupon } from "../coupons/coupons.controller";
 
 const PAYMENT_METHODS = ["01", "20"];
 // What the screens need of an invoice: never its XML files
@@ -130,9 +130,14 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
 
     let effectiveDisc = disc;
     let reasonText = typeof discountReason === "string" ? discountReason.replace(/\s+/g, " ").trim().slice(0, 80) : "";
-    let validatedPosCoupon: { id: number; code: string; maxUses: number | null; discountAmount: number; eligibleSubtotal: number } | null = null;
+    let validatedPosCoupon: { id: number; code: string; discountAmount: number; eligibleSubtotal: number } | null = null;
 
     if (typeof couponCode === "string" && couponCode.trim().length > 0) {
+      // Counted on every part, the same coupon would take off several times what it says
+      if (split) {
+        return res.status(409).json({ success: false, message: "El cupón se usa en la cuenta completa, no al dividirla." });
+      }
+      if (order.couponId) return res.status(409).json({ success: false, message: ONE_COUPON_MESSAGE });
       const couponItems = order.items.map((it) => ({
         subtotal: roundMoney(it.price * it.quantity),
         isPromo: isPromoComplete(it.variant),
@@ -151,7 +156,6 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
       validatedPosCoupon = {
         id: check.coupon.id,
         code: check.coupon.code,
-        maxUses: check.coupon.maxUses,
         discountAmount: check.discountAmount,
         eligibleSubtotal: check.eligibleSubtotal,
       };
@@ -299,7 +303,6 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
       if (validatedPosCoupon) {
         await consumeCouponInTx(tx, {
           couponId: validatedPosCoupon.id,
-          maxUses: validatedPosCoupon.maxUses,
           restaurantId,
           orderId: paidOrderId,
           saleId: newSale.id,
@@ -398,6 +401,7 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
       fiscal: fiscalResult,
     });
   } catch (error: any) {
+    if (error instanceof CouponUsedUpError) return res.status(409).json({ success: false, message: error.message });
     next(error);
   }
 }

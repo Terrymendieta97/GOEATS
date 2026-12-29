@@ -67,14 +67,15 @@ export const DRIVER_FREE_LIMIT = 2;
 export const DRIVER_MAX_ORDERS = 4;
 
 // Get active config or default fallback values
-export async function getActiveDeliveryRate() {
-  let rate = await prisma.deliveryRate.findFirst({
+// Inside a transaction, pass it: a second connection from there can leave the server stuck
+export async function getActiveDeliveryRate(db: Db = prisma) {
+  let rate = await db.deliveryRate.findFirst({
     where: { isActive: true },
   });
 
   if (!rate) {
     // Seed one dynamically if none exists
-    rate = await prisma.deliveryRate.create({
+    rate = await db.deliveryRate.create({
       data: {
         name: "Tarifa Estándar GoEats",
         basePrice: 1.0,

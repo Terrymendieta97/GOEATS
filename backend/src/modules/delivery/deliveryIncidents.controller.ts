@@ -4,6 +4,7 @@ import { prisma } from "../../config/database";
 import { NotificationService } from "../notifications/notification.service";
 import { hideDeliveryPin, isOrderPaid } from "../../utils/orderRules";
 import { refundTakeCommission } from "./deliveryWallet";
+import { releaseCoupon } from "../coupons/coupons.controller";
 import { notifyDeliveryBoard, notifyWallet } from "../../config/realtime";
 import { DRIVER_HIDDEN, getActiveDeliveryRate } from "./delivery.controller";
 import { getSettlement } from "./deliveryMoney";
@@ -172,6 +173,7 @@ export async function cancelByDriver(req: Request, res: Response, next: NextFunc
         },
       });
       if (claimed.count === 0) return null;
+      await releaseCoupon(tx, order.id);
 
       const refunded = await refundTakeCommission(tx, order.id, ids.userId, `Devolución por cancelación de Pedido #${order.id}`);
       await tx.deliveryIncident.create({

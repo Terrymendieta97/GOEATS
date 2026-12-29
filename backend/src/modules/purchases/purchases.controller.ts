@@ -157,7 +157,7 @@ export async function getPurchaseById(req: Request, res: Response, next: NextFun
       include: {
         supplier: true,
         user: { select: { name: true } },
-        items: true,
+        items: { orderBy: { id: "asc" } },
         credits: true,
       },
     });

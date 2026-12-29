@@ -131,7 +131,7 @@ export async function updateItemStatus(req: Request, res: Response, next: NextFu
       // 2. Load all sibling items of the order to check if we need to auto-promote order status
       const order = await tx.order.findUnique({
         where: { id: orderItem.orderId },
-        include: { items: true },
+        include: { items: { orderBy: { id: "asc" } } },
       });
 
       if (order) {

@@ -36,7 +36,13 @@ async function optionalAuth(req: Request, _res: Response, next: NextFunction) {
 
 // Public / optional-auth endpoints (storefront + cart + POS validation)
 router.get("/public/:restaurantId", getPublicRestaurantCoupons);
-router.post("/validate", optionalAuth, validateCouponEndpoint);
+// With an order it is the register asking: the place comes from the account, as in the rest of the staff routes
+router.post(
+  "/validate",
+  optionalAuth,
+  (req, res, next) => (req.user && req.body?.orderId ? tenantMiddleware(req, res, next) : next()),
+  validateCouponEndpoint
+);
 
 // Restaurant owner / manager / cashier endpoints
 router.get(

@@ -4,6 +4,7 @@ import { Server } from "socket.io";
 import { prisma } from "../../config/database";
 import { notifyDeliveryBoard, notifySaasOrder } from "../../config/realtime";
 import { hideDeliveryPin } from "../../utils/orderRules";
+import { releaseCoupon } from "../coupons/coupons.controller";
 import { announceTickets, syncKitchenTicket } from "../kitchen/kitchenTickets";
 import { afterPlanPayment, grantPlanTime, RESTAURANT_PLAN } from "../restaurant-plan/restaurantPlan.service";
 import { Confirmation, getPlatformPayGatewayAsync, getRestaurantPayGateway, PayGateway } from "./payphone";
@@ -149,9 +150,13 @@ async function settle(io: Server | undefined, gateway: PayGateway, intent: Payme
   if (answer.result === "canceled" && mine) {
     await prisma.paymentIntent.updateMany({ where: { id: intent.id, status: "CONFIRMING" }, data: { status: "CANCELED", payphoneId: null, attempts: 0 } });
     if (intent.type === FOOD_ORDER && intent.orderId) {
-      await prisma.order.updateMany({
-        where: { id: intent.orderId, paymentStatus: "PENDING" },
-        data: { status: OrderStatus.CANCELLED, paymentStatus: "CANCELLED" },
+      const orderId = intent.orderId;
+      await prisma.$transaction(async (tx) => {
+        const { count } = await tx.order.updateMany({
+          where: { id: orderId, paymentStatus: "PENDING" },
+          data: { status: OrderStatus.CANCELLED, paymentStatus: "CANCELLED" },
+        });
+        if (count > 0) await releaseCoupon(tx, orderId);
       });
     } else {
       notifySaasOrder(io, intent.userId); // The screen that waits learns it too

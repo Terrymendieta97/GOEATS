@@ -2,7 +2,7 @@ import { claimGift, cleanBirthdayGift, findGift, giftUntil, GIFT_CHOICE, hadGift
 import { checkDailyLimits, getLeftToday } from "../../utils/dailyLimit";
 import { getEffectivePrice, isPromoActive, isPromoComplete, toSaleVariant } from "../../utils/promotions";
 import { computeVisibilityBoost, CouponCartItem, formatCouponBadge, isCouponActiveNow } from "../coupons/couponCalc";
-import { consumeCouponInTx, resolveAndValidateCoupon } from "../coupons/coupons.controller";
+import { consumeCouponInTx, releaseCoupon, resolveAndValidateCoupon } from "../coupons/coupons.controller";
 import { claimOrderKey, DUPLICATE_ORDER_MESSAGE, itemsSignature, releaseOrderKey } from "../../utils/orderDedup";
 import { Request, Response, NextFunction } from "express";
 import { prisma } from "../../config/database";
@@ -530,9 +530,11 @@ export async function getPublicRestaurantCatalog(req: Request, res: Response, ne
         faqsJson: true,
         menuNotice: true,
         categories: {
+          orderBy: { id: "asc" },
           select: { id: true, name: true }
         },
         subcategories: {
+          orderBy: { id: "asc" },
           select: { id: true, name: true }
         }
       },
@@ -548,9 +550,11 @@ export async function getPublicRestaurantCatalog(req: Request, res: Response, ne
     const [diningAreas, savedMenu, deliveryRate, ratings, brand] = await Promise.all([
     // Load active dining areas & tables
     prisma.diningArea.findMany({
+      orderBy: { id: "asc" },
       where: { restaurantId: restaurant.id },
       include: {
         tables: {
+          orderBy: { id: "asc" },
           select: { id: true, number: true, status: true },
         },
       },
@@ -558,12 +562,15 @@ export async function getPublicRestaurantCatalog(req: Request, res: Response, ne
 
     // Load menu categories and items (excluding recipes & internal cost detail)
     prisma.menuCategory.findMany({
+      orderBy: { id: "asc" },
       where: { restaurantId: restaurant.id },
       include: {
         items: {
+          orderBy: { id: "asc" },
           where: { isActive: true },
           include: {
             variants: {
+              orderBy: { id: "asc" },
               select: { id: true, name: true, price: true, promoPrice: true, plusPromoPrice: true, promoEndsAt: true, stockLimit: true, options: true, sourceId: true },
             },
           },
@@ -655,9 +662,11 @@ export async function getPublicRestaurantList(req: Request, res: Response, next:
         openingHours: true,
         menuNotice: true,
         categories: {
+          orderBy: { id: "asc" },
           select: { id: true, name: true }
         },
         subcategories: {
+          orderBy: { id: "asc" },
           select: { id: true, name: true }
         }
       },
@@ -1195,7 +1204,6 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
       let appliedCouponId: number | null = null;
       let appliedCouponCode: string | null = null;
       let appliedCouponDiscount = 0;
-      let appliedCouponMaxUses: number | null = null;
       if (typeof couponCode === "string" && couponCode.trim().length > 0 && typeEnum !== OrderType.DINE_IN) {
         const check = await resolveAndValidateCoupon(tx, {
           code: couponCode,
@@ -1210,7 +1218,6 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
         appliedCouponId = check.coupon.id;
         appliedCouponCode = check.coupon.code;
         appliedCouponDiscount = check.discountAmount;
-        appliedCouponMaxUses = check.coupon.maxUses;
       }
 
       const finalFoodTotal = roundMoney(Math.max(0, calculatedTotal - appliedCouponDiscount));
@@ -1344,7 +1351,6 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
       if (appliedCouponId) {
         await consumeCouponInTx(tx, {
           couponId: appliedCouponId,
-          maxUses: appliedCouponMaxUses,
           restaurantId: restaurant.id,
           orderId: newOrder.id,
           userId: customerId ?? null,
@@ -1390,9 +1396,12 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
         });
       } catch (payErr) {
         console.error("[PayPhone] Could not prepare restaurant order payment:", payErr instanceof Error ? payErr.message : payErr);
-        await prisma.order.updateMany({
-          where: { id: order.id, paymentStatus: "PENDING" },
-          data: { status: OrderStatus.CANCELLED, paymentStatus: "CANCELLED" },
+        await prisma.$transaction(async (tx) => {
+          const { count } = await tx.order.updateMany({
+            where: { id: order.id, paymentStatus: "PENDING" },
+            data: { status: OrderStatus.CANCELLED, paymentStatus: "CANCELLED" },
+          });
+          if (count > 0) await releaseCoupon(tx, order.id);
         });
         return res.status(502).json({
           success: false,

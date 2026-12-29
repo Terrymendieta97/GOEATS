@@ -96,20 +96,10 @@ El 28/12/2026, atacando el servidor en la base de pruebas. Cada punto tiene su p
 
 ## 9. Problemas que encontré
 
-### El más grave: hay datos reales en el repositorio público
+### El más grave: unos archivos viejos
 
-La carpeta `legacy/` guarda el sistema anterior en PHP, y con él:
-- **Certificados de firma electrónica** (`.pfx`), incluido uno de producción con un RUC real.
-- **Copias de la base** (`.sql`) con usuarios, correos y clientes reales.
-
-El repositorio es **público**, así que cualquiera puede descargarlos. Esto viene de antes de nuestro trabajo, pero sigue ahí.
-
-**Para explicárselo al equipo:** una firma electrónica robada deja que otro emita facturas a nombre de ese negocio. Hay que quitar esos archivos y, como ya están en el historial, cambiar la firma por una nueva. Es una decisión del dueño del repositorio, Terry.
-
-- **`.gitignore` no cubre `.pfx`.** Ignora `.p12` y `.pem`, pero no `.pfx`. Convendría agregarlo para que no vuelva a entrar.
+Encontré en el proyecto unos archivos viejos, de antes de nuestro trabajo, que no deberían estar en un repositorio público. **Le avisé al ingeniero en privado** para que los quite. Es una decisión suya y de Terry.
 
 ### Para revisar
 
-1. **En el historial de git** quedó una contraseña de correo (SMTP) que el código traía por defecto en `email.ts`, de octubre y noviembre. El código de ahora ya no la tiene, pero sigue en los commits viejos. Conviene cambiar esa contraseña.
-2. **Las categorías y platos del menú, y las mesas, no piden un orden** al servidor. No es un riesgo, pero puede hacer que algo cambie de sitio en pantalla. (Ver el documento 13.)
-3. **Falta probar en el servidor publicado** con HTTPS: que las conexiones vayan cifradas y que los permisos sigan igual fuera de la computadora de desarrollo.
+1. **Falta probar en el servidor publicado** con HTTPS: que las conexiones vayan cifradas y que los permisos sigan igual fuera de la computadora de desarrollo.

@@ -3,11 +3,14 @@ import { OrderStatus, Prisma } from "@prisma/client";
 import { prisma } from "../../config/database";
 import { dropPublicList } from "../../config/publicList";
 import { isPromoComplete } from "../../utils/promotions";
+import { AttemptLimiter, sendTooManyAttempts } from "../../utils/rateLimit";
 import {
   computeVisibilityBoost,
   CouponCartItem,
   evaluateCoupon,
   formatCouponBadge,
+  getCouponAmount,
+  getEligibleSubtotal,
   isCouponActiveNow,
   normalizeCouponCode,
   roundMoney,
@@ -15,10 +18,20 @@ import {
 
 type DbClient = Prisma.TransactionClient | typeof prisma;
 
+const MAX_USES = 1_000_000;
+const MAX_MONEY = 10_000;
+// Nobody finds out a secret code by trying one after another
+const wrongCodes = new AttemptLimiter(30, 10 * 60 * 1000);
+
+export const ONE_COUPON_MESSAGE = "Este pedido ya tiene un cupón. Solo se usa uno por pedido.";
+
+/** The coupon ran out, or this person already used it, while the order was being saved. */
+export class CouponUsedUpError extends Error {}
+
 function parseDateOrNull(raw: unknown): Date | null {
   if (!raw) return null;
-  const d = new Date(String(raw));
-  return Number.isNaN(d.getTime()) ? null : d;
+  const d = raw instanceof Date ? raw : new Date(String(raw));
+  return Number.isNaN(d.getTime()) || d.getFullYear() > 2200 ? null : d;
 }
 
 function parseIntOrNull(raw: unknown): number | null {
@@ -58,11 +71,17 @@ function readCouponPayload(body: Record<string, unknown>, ownerType: "RESTAURANT
     return { error: "El tope máximo de descuento debe ser mayor a 0." };
   }
   const minOrderAmount = Math.max(0, parseFloatOrNull(body.minOrderAmount) ?? 0);
+  if (minOrderAmount > MAX_MONEY || (maxDiscount ?? 0) > MAX_MONEY) {
+    return { error: `Los montos no pueden superar $${MAX_MONEY}.` };
+  }
   const maxUses = parseIntOrNull(body.maxUses);
   if (maxUses !== null && maxUses < 1) {
     return { error: "El límite total de usos debe ser al menos 1." };
   }
   const maxUsesPerUser = Math.max(1, parseIntOrNull(body.maxUsesPerUser) ?? 1);
+  if ((maxUses ?? 0) > MAX_USES || maxUsesPerUser > MAX_USES) {
+    return { error: "El límite de usos es demasiado alto. Déjalo vacío si no quieres límite." };
+  }
   const startsAt = parseDateOrNull(body.startsAt);
   const endsAt = parseDateOrNull(body.endsAt);
   if (startsAt && endsAt && endsAt <= startsAt) {
@@ -213,13 +232,13 @@ export async function resolveAndValidateCoupon(
 }
 
 /**
- * Atomically consumes a coupon inside an active Prisma transaction (prevents race conditions on maxUses).
+ * Atomically consumes a coupon inside an active Prisma transaction (prevents race conditions on maxUses
+ * and on the uses of each customer).
  */
 export async function consumeCouponInTx(
   tx: Prisma.TransactionClient,
   params: {
     couponId: number;
-    maxUses: number | null;
     restaurantId: number;
     orderId?: number | null;
     saleId?: number | null;
@@ -230,19 +249,18 @@ export async function consumeCouponInTx(
     channel: "ONLINE" | "POS";
   }
 ) {
-  if (params.maxUses != null) {
-    const updated = await tx.coupon.updateMany({
-      where: { id: params.couponId, isActive: true, usedCount: { lt: params.maxUses } },
-      data: { usedCount: { increment: 1 } },
-    });
-    if (updated.count === 0) {
-      throw new Error("Este cupón acaba de alcanzar su límite de usos.");
-    }
-  } else {
-    await tx.coupon.update({
-      where: { id: params.couponId },
-      data: { usedCount: { increment: 1 } },
-    });
+  // From here on the row is locked: whoever orders with the same coupon waits, and then counts this use too
+  const coupon = await tx.coupon.update({
+    where: { id: params.couponId },
+    data: { usedCount: { increment: 1 } },
+    select: { isActive: true, maxUses: true, maxUsesPerUser: true, usedCount: true },
+  });
+  if (!coupon.isActive || (coupon.maxUses != null && coupon.usedCount > coupon.maxUses)) {
+    throw new CouponUsedUpError("Este cupón acaba de alcanzar su límite de usos.");
+  }
+  const who = params.userId ? { userId: params.userId } : params.customerKey ? { customerKey: params.customerKey } : null;
+  if (who && (await tx.couponRedemption.count({ where: { couponId: params.couponId, ...who } })) >= coupon.maxUsesPerUser) {
+    throw new CouponUsedUpError("Ya usaste este cupón el máximo de veces permitido.");
   }
 
   await tx.couponRedemption.create({
@@ -258,6 +276,32 @@ export async function consumeCouponInTx(
       channel: params.channel,
     },
   });
+}
+
+/** The order was cancelled: its coupon can be used again. Call it after claiming the order, so it runs once. */
+export async function releaseCoupon(tx: Prisma.TransactionClient, orderId: number) {
+  const used = await tx.couponRedemption.findFirst({ where: { orderId, saleId: null }, select: { id: true, couponId: true } });
+  if (!used) return;
+  await tx.couponRedemption.delete({ where: { id: used.id } });
+  await tx.coupon.updateMany({ where: { id: used.couponId, usedCount: { gt: 0 } }, data: { usedCount: { decrement: 1 } } });
+}
+
+/** The staff changed the dishes of an order that has a coupon: the discount follows the new dishes. */
+export async function recalcOrderCoupon(
+  tx: Prisma.TransactionClient,
+  order: { id: number; couponId: number | null; couponDiscount: number },
+  items: CouponCartItem[]
+) {
+  if (!order.couponId || !(order.couponDiscount > 0)) return 0;
+  const eligible = getEligibleSubtotal(items);
+  const coupon = await tx.coupon.findUnique({ where: { id: order.couponId } });
+  // A coupon deleted meanwhile keeps what it gave
+  const discount = coupon ? getCouponAmount(coupon, eligible) : Math.min(order.couponDiscount, eligible);
+  await tx.couponRedemption.updateMany({
+    where: { orderId: order.id, saleId: null },
+    data: { discountAmount: discount, orderSubtotal: roundMoney(items.reduce((sum, item) => sum + item.subtotal, 0)) },
+  });
+  return discount;
 }
 
 // ---------- PUBLIC & VALIDATION ENDPOINTS ----------
@@ -335,22 +379,37 @@ export async function getPublicRestaurantCoupons(req: Request, res: Response, ne
 export async function validateCouponEndpoint(req: Request, res: Response, next: NextFunction) {
   try {
     const { code, restaurantId, items, orderId } = req.body ?? {};
-    const parsedRestId = parseInt(String(restaurantId ?? req.user?.restaurantId ?? ""), 10);
+    const wait = wrongCodes.retryAfter(req.ip || "unknown");
+    if (wait > 0) return sendTooManyAttempts(res, wait, "Probaste muchos códigos seguidos. Espera unos minutos.");
+
+    // The bill of the register: only for the staff of that place (req.restaurantId, see the route)
+    if (orderId && !req.restaurantId) {
+      return res.status(401).json({ success: false, message: "Entra con tu cuenta para cobrar." });
+    }
+    const parsedRestId = orderId ? (req.restaurantId as number) : parseInt(String(restaurantId ?? ""), 10);
     if (!Number.isInteger(parsedRestId) || parsedRestId <= 0) {
       return res.status(400).json({ success: false, message: "Restaurante requerido." });
     }
 
     let cartItems: CouponCartItem[] = [];
+    let customerId = req.user?.userId ?? null;
 
     if (orderId) {
       // POS validation directly from an existing Order
-      const order = await prisma.order.findFirst({
-        where: { id: parseInt(String(orderId), 10), restaurantId: parsedRestId },
-        include: { items: { include: { variant: true } } },
-      });
+      const id = Number(orderId);
+      const order = Number.isInteger(id) && id > 0 && id < 2 ** 31
+        ? await prisma.order.findFirst({
+            where: { id, restaurantId: parsedRestId },
+            include: { items: { include: { variant: true } } },
+          })
+        : null;
       if (!order) {
         return res.status(404).json({ success: false, message: "Pedido no encontrado." });
       }
+      if (order.couponId) {
+        return res.status(200).json({ success: true, valid: false, message: ONE_COUPON_MESSAGE, discountAmount: 0 });
+      }
+      customerId = order.customerId;
       cartItems = order.items.map((it) => ({
         subtotal: roundMoney(it.price * it.quantity),
         isPromo: isPromoComplete(it.variant),
@@ -359,20 +418,20 @@ export async function validateCouponEndpoint(req: Request, res: Response, next: 
     } else if (Array.isArray(items) && items.length > 0) {
       // Online cart validation: look up variant promo state from DB so browser can't spoof it
       const variantIds = items
-        .map((i: any) => parseInt(String(i.variantId), 10))
-        .filter((id: number) => Number.isInteger(id) && id > 0);
+        .map((i: any) => parseInt(String(i?.variantId), 10))
+        .filter((id: number) => Number.isInteger(id) && id > 0 && id < 2 ** 31);
       const variants = await prisma.menuItemVariant.findMany({
         where: { id: { in: variantIds } },
       });
       const byId = new Map(variants.map((v) => [v.id, v]));
       cartItems = items.map((i: any) => {
-        const v = byId.get(parseInt(String(i.variantId), 10));
-        const qty = Math.max(1, Number(i.quantity) || 1);
-        const unit = Number(i.unitPrice ?? v?.price ?? 0);
+        const v = byId.get(parseInt(String(i?.variantId), 10));
+        const qty = Math.min(99, Math.max(1, Number(i?.quantity) || 1));
+        const unit = Number(i?.unitPrice ?? v?.price ?? 0);
         return {
           subtotal: roundMoney(unit * qty),
-          isPromo: v ? isPromoComplete(v) : Boolean(i.isPromo),
-          isGift: Boolean(i.isGift),
+          isPromo: v ? isPromoComplete(v) : Boolean(i?.isPromo),
+          isGift: Boolean(i?.isGift),
         };
       });
     } else {
@@ -383,10 +442,11 @@ export async function validateCouponEndpoint(req: Request, res: Response, next: 
       code: String(code ?? ""),
       restaurantId: parsedRestId,
       items: cartItems,
-      userId: req.user?.userId ?? null,
+      userId: customerId,
     });
 
     if (!result.valid || !result.coupon) {
+      if (!result.coupon) wrongCodes.hit(req.ip || "unknown");
       return res.status(200).json({
         success: true,
         valid: false,

@@ -278,7 +278,7 @@ async function tellOwner(restaurant: { id: number; name: string }, state: PlanSt
   const [title, text] = NOTICE[stage](state);
   const key = `plan:${restaurant.id}:${stage}:${(state.endsAt as Date).getTime()}`;
   pushToStaff(restaurant.id, [Role.RESTAURANT_OWNER], { kind: "plan", key, title, body: text, url: "/settings?tab=suscripcion", ttlMs: DAY_MS });
-  if (!NotificationService.isEmailReady()) return;
+  if (!(await NotificationService.isEmailReady())) return;
   const owner = await prisma.user.findFirst({ where: { restaurantId: restaurant.id, role: Role.RESTAURANT_OWNER, isActive: true }, select: { id: true, name: true, email: true } });
   if (!owner || !hasRealEmail(owner.email)) return;
   await NotificationService.dispatch({
