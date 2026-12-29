@@ -2,7 +2,7 @@ import { NextFunction, Request, Response } from "express";
 import { Server } from "socket.io";
 import { prisma } from "../../config/database";
 import { getWebBase } from "../auth/passwordReset";
-import { getPayGateway } from "./payphone";
+import { getPlatformPayGatewayAsync } from "./payphone";
 import { confirmPayment, PLUS, Purchase, startCardPayment } from "./payments.service";
 
 const publicIntent = (intent: { clientTransactionId: string; type: string; status: string; planName: string; amountCents: number; orderId?: number | null; cardFeeCents?: number | null }) => ({
@@ -15,14 +15,14 @@ const publicIntent = (intent: { clientTransactionId: string; type: string; statu
   cardFeeAmount: (intent.cardFeeCents ?? 0) / 100,
 });
 
-export function getPaymentOptions(_req: Request, res: Response) {
-  const gateway = getPayGateway();
+export async function getPaymentOptions(_req: Request, res: Response) {
+  const gateway = await getPlatformPayGatewayAsync();
   return res.status(200).json({ success: true, card: !!gateway, demo: !!gateway?.demo });
 }
 
 // Opens the page of PayPhone for something already checked, with the price of the server
 export async function openCardPayment(req: Request, res: Response, purchase: Purchase) {
-  const gateway = getPayGateway();
+  const gateway = await getPlatformPayGatewayAsync();
   if (!gateway) return res.status(409).json({ success: false, message: "El pago con tarjeta aún no está disponible. Puedes pagar por transferencia." });
   const webBase = getWebBase(process.env, req.headers.origin);
   if (!webBase) return res.status(500).json({ success: false, message: "Falta la dirección de la web en el servidor. Avísanos en Soporte." });

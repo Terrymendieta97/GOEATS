@@ -385,6 +385,7 @@ export async function getMyPlan(restaurantId: number, now = new Date()) {
     usage: {
       unlimited: usage.unlimited,
       unlimitedReason: usage.unlimitedReason,
+      invoicingEnabled: usage.invoicingEnabled,
       orders: usage.orders,
       invoices: usage.invoices,
       shouldWarn: usage.shouldWarn,

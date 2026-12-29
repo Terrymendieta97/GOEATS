@@ -7,6 +7,7 @@ import { Role } from "@prisma/client";
 import { startTracking, track } from "./tracking.controller";
 import {
   getAvailableOrders,
+  updateRoutePreference,
   takeOrder,
   completeDelivery,
   addObservation,
@@ -45,6 +46,7 @@ router.use(authMiddleware);
 
 // Driver endpoints (Role: MOTORIZADO)
 router.get("/available", authorize([Role.MOTORIZADO]), getAvailableOrders);
+router.put("/route-preference", authorize([Role.MOTORIZADO]), updateRoutePreference);
 router.post("/take/:id", authorize([Role.MOTORIZADO]), takeOrder);
 router.post("/complete/:id", authorize([Role.MOTORIZADO]), completeDelivery);
 router.post("/observation/:id", authorize([Role.MOTORIZADO]), addObservation);

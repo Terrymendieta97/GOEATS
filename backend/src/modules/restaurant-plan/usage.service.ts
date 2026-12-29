@@ -66,16 +66,18 @@ export interface MonthlyUsageReport extends UsageSnapshot {
   ownerId: number;
   isBranch: boolean;
   independentPlan: boolean;
+  invoicingEnabled: boolean;
   tier: RestaurantPlanTier;
   launchPromoApplied: boolean;
   planFreeUntil: Date | null;
 }
 
 export async function getMonthlyUsage(restaurantId: number, now = new Date(), db: Db = prisma): Promise<MonthlyUsageReport> {
-  const [scope, tiers, settings] = await Promise.all([
+  const [scope, tiers, settings, currentRestaurant] = await Promise.all([
     resolveBillingScope(restaurantId, db),
     getPlanTiers(db),
     db.platformSetting.findUnique({ where: { id: 1 } }),
+    db.restaurant.findUnique({ where: { id: restaurantId }, select: { invoicingEnabled: true } }),
   ]);
   const owner = await db.restaurant.findUniqueOrThrow({
     where: { id: scope.ownerId },
@@ -112,6 +114,7 @@ export async function getMonthlyUsage(restaurantId: number, now = new Date(), db
     ownerId: scope.ownerId,
     isBranch: scope.isBranch,
     independentPlan: scope.independentPlan,
+    invoicingEnabled: currentRestaurant?.invoicingEnabled !== false,
     tier: activeTier,
     launchPromoApplied: owner.launchPromoApplied,
     planFreeUntil: owner.planFreeUntil,
@@ -126,6 +129,7 @@ export async function emitUsageUpdate(io: Server | null | undefined, restaurantI
     const usage = await getMonthlyUsage(restaurantId);
     const payload = {
       ownerId: usage.ownerId,
+      invoicingEnabled: usage.invoicingEnabled,
       tier: { id: usage.tier.id, code: usage.tier.code, name: usage.tier.name },
       unlimited: usage.unlimited,
       unlimitedReason: usage.unlimitedReason,

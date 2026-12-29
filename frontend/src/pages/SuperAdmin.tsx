@@ -2,6 +2,7 @@ import { RestaurantPlansPanel } from "../components/admin/RestaurantPlansPanel";
 import { PaymentsQueuePanel } from "../components/admin/PaymentsQueuePanel";
 import type { PaymentTypeFilter } from "../utils/paymentsQueue";
 import { PromotionsPanel } from "../components/admin/PromotionsPanel";
+import { AdminCouponsTab } from "../components/admin/AdminCouponsTab";
 import { PushPanel } from "../components/admin/PushPanel";
 import { appAlert, appConfirm, appPrompt } from "../components/AppDialogs";
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -31,6 +32,7 @@ interface Restaurant {
   phone: string | null;
   isActive: boolean;
   qrOrderingEnabled?: boolean;
+  invoicingEnabled?: boolean;
   taxRate?: number;
   effectiveTaxRate?: number;
   isTempTaxActive?: boolean;
@@ -53,7 +55,7 @@ interface Restaurant {
 
 type AdminTab =
   | "home" | "deliveries" | "restaurants" | "approvals" | "wallet" | "saas_orders" | "saas_customers"
-  | "delivery" | "saas_plans" | "saas_categories" | "promotions" | "restaurant_plans" | "emails" | "push";
+  | "delivery" | "saas_plans" | "saas_categories" | "promotions" | "coupons" | "restaurant_plans" | "emails" | "push";
 
 // Title and one line of help for each section
 const SECTIONS: Record<AdminTab, [string, string]> = {
@@ -68,6 +70,7 @@ const SECTIONS: Record<AdminTab, [string, string]> = {
   saas_plans: ["Planes y recargas", "Lo que pueden comprar los clientes y los motorizados."],
   restaurant_plans: ["Suscripciones", "Cuánto pagan los restaurantes, la etapa gratis y quién está al día."],
   promotions: ["Promociones", "Cada local ofrece platos en promoción para todos, con mejor precio para clientes Plus."],
+  coupons: ["Cupones y campañas", "Crea campañas globales o por ciudad. Los locales que acepten participar suben en Recomendados."],
   saas_categories: ["Categorías", "Los tipos de comida con los que se buscan los restaurantes."],
   emails: ["Correos", "Los correos que envía GoEats y cómo está la conexión."],
   push: ["Avisos", "Si los avisos al teléfono están saliendo y cuántos aparatos los reciben."],
@@ -1007,6 +1010,7 @@ export const SuperAdmin: React.FC = () => {
         </div>
       )}
 
+      <div data-tour={`admin-${activeTab}`}>
       {activeTab === "home" && (
         <AdminHome
           todo={todo}
@@ -1091,6 +1095,7 @@ export const SuperAdmin: React.FC = () => {
                       <div className="adm-row-name">
                         {restaurant.name}
                         <span className={`adm-tag ${tone}`}>{tag}</span>
+                        {restaurant.invoicingEnabled === false && <span className="adm-tag">Solo pedidos</span>}
                         {typeof (restaurant.effectiveTaxRate ?? restaurant.taxRate) === "number" && (
                           <span className={`adm-tag${restaurant.isTempTaxActive ? " is-wait" : ""}`}>
                             IVA {restaurant.effectiveTaxRate ?? restaurant.taxRate}%{restaurant.isTempTaxActive ? " (feriado)" : ""}
@@ -1131,6 +1136,14 @@ export const SuperAdmin: React.FC = () => {
                               onChange={(e) => saveRestaurantOption(restaurant, { qrOrderingEnabled: e.target.checked })}
                             />
                             El cliente pide desde la mesa sin mesero
+                          </label>
+                          <label className="adm-check" title="Si está apagado, el local trabaja solo con pedidos y tickets internos sin facturar al SRI">
+                            <input
+                              type="checkbox"
+                              checked={restaurant.invoicingEnabled ?? true}
+                              onChange={(e) => saveRestaurantOption(restaurant, { invoicingEnabled: e.target.checked })}
+                            />
+                            Facturación electrónica SRI
                           </label>
                           <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13 }}>
                             IVA:
@@ -1361,6 +1374,7 @@ export const SuperAdmin: React.FC = () => {
       )}
 
       {activeTab === "promotions" && <PromotionsPanel />}
+      {activeTab === "coupons" && <AdminCouponsTab />}
       {activeTab === "restaurant_plans" && (
         <RestaurantPlansPanel onOpenRestaurantPayment={(id) => openPayments("RESTAURANT_PLAN", id)} />
       )}
@@ -1410,6 +1424,7 @@ export const SuperAdmin: React.FC = () => {
 
       {activeTab === "emails" && <EmailNotificationsTab />}
       {activeTab === "push" && <PushPanel />}
+      </div>
 
       {/* ---------- Ventanas ---------- */}
       {showModal && (

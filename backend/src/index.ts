@@ -147,6 +147,7 @@ import pushRouter from "./modules/push/push.routes";
 import appRouter from "./modules/app/app.routes";
 import restaurantPlanRouter from "./modules/restaurant-plan/restaurantPlan.routes";
 import siteRouter from "./modules/site/site.routes";
+import couponsRouter from "./modules/coupons/coupons.routes";
 
 // API routes
 app.use("/api/auth", authRouter);
@@ -179,6 +180,7 @@ app.use("/api/push", pushRouter);
 app.use("/api/app", appRouter);
 app.use("/api/site", siteRouter);
 app.use("/api/restaurant-plan", restaurantPlanRouter);
+app.use("/api/coupons", couponsRouter);
 
 
 // Global Error Handler

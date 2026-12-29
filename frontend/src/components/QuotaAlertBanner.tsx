@@ -26,6 +26,7 @@ interface NextTier {
 interface UsagePayload {
   tier: { id: number; code: string; name: string };
   unlimited: boolean;
+  invoicingEnabled?: boolean;
   orders: Metric;
   invoices: Metric;
   shouldWarn: boolean;
@@ -79,7 +80,7 @@ export const QuotaAlertBanner: React.FC = () => {
           : `Te quedan ${usage.orders.remaining} pedidos completados este mes (${usage.orders.used}/${usage.orders.limit})`
     );
   }
-  if (usage.invoices.warn && usage.invoices.limit !== null && usage.invoices.remaining !== null) {
+  if (usage.invoicingEnabled !== false && usage.invoices.warn && usage.invoices.limit !== null && usage.invoices.remaining !== null) {
     parts.push(
       usage.invoices.reached
         ? `Llegaste al límite de ${usage.invoices.limit} facturas electrónicas este mes`
@@ -90,7 +91,7 @@ export const QuotaAlertBanner: React.FC = () => {
   }
   if (parts.length === 0) return null;
 
-  const urgent = usage.orders.reached || usage.invoices.reached;
+  const urgent = usage.orders.reached || (usage.invoicingEnabled !== false && usage.invoices.reached);
   const upgradeTo = usage.nextTier
     ? `/settings?tab=suscripcion&upgrade=${encodeURIComponent(usage.nextTier.code)}`
     : "/settings?tab=suscripcion";

@@ -6,7 +6,7 @@ import { notifyDeliveryBoard, notifySaasOrder } from "../../config/realtime";
 import { hideDeliveryPin } from "../../utils/orderRules";
 import { announceTickets, syncKitchenTicket } from "../kitchen/kitchenTickets";
 import { afterPlanPayment, grantPlanTime, RESTAURANT_PLAN } from "../restaurant-plan/restaurantPlan.service";
-import { Confirmation, getPayGateway, getRestaurantPayGateway, PayGateway } from "./payphone";
+import { Confirmation, getPlatformPayGatewayAsync, getRestaurantPayGateway, PayGateway } from "./payphone";
 
 const MINUTE_MS = 60 * 1000;
 const WATCH_EVERY_MS = 30 * 1000;
@@ -67,7 +67,7 @@ async function resolveGatewayForIntent(intent: Pick<PaymentIntent, "type" | "res
     });
     return restaurant ? getRestaurantPayGateway(restaurant) : null;
   }
-  return getPayGateway();
+  return getPlatformPayGatewayAsync();
 }
 
 export interface Purchase {

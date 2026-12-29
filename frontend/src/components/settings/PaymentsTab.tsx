@@ -86,6 +86,7 @@ export const PaymentsTab: React.FC<Props> = ({ restaurantId, isBranch = false, e
 
   return (
     <>
+      <div data-tour="payments-banks">
       <Block title="Cuentas para transferencias" text="El cliente las ve al pagar y sube su comprobante.">
         {accounts.length === 0 ? (
           <p className="adm-empty">Todavía no hay cuentas. Sin una, el cliente no puede pagar por transferencia.</p>
@@ -112,7 +113,9 @@ export const PaymentsTab: React.FC<Props> = ({ restaurantId, isBranch = false, e
           <button type="button" className="adm-btn is-dark" onClick={() => setEditing(NEW_ACCOUNT)}><Plus size={17} aria-hidden="true" /> Agregar cuenta</button>
         </div>
       </Block>
+      </div>
 
+      <div data-tour="payments-payphone">
       <Block
         title="Pagos con tarjeta (PayPhone)"
         text="Recibe pagos con tarjeta de crédito o débito directo en tu cuenta de PayPhone Business."
@@ -197,7 +200,9 @@ export const PaymentsTab: React.FC<Props> = ({ restaurantId, isBranch = false, e
           </button>
         </div>
       </Block>
+      </div>
 
+      <div data-tour="payments-iva">
       <Block title="IVA y feriados turísticos" text="Los precios de tu carta ya incluyen el IVA. Cambiar el IVA solo aplica a ventas nuevas; las facturas anteriores no se alteran.">
         {isTempTaxActive && typeof effectiveTaxRate === "number" && (
           <p className="adm-note is-good" role="status" style={{ marginBottom: 14 }}>
@@ -281,6 +286,7 @@ export const PaymentsTab: React.FC<Props> = ({ restaurantId, isBranch = false, e
           </label>
         )}
       </Block>
+      </div>
 
       {editing && (
         <AdminModal title={editing.id ? "Editar cuenta" : "Nueva cuenta"} onClose={() => setEditing(null)}>

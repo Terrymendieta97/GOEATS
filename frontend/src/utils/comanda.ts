@@ -1,6 +1,7 @@
 // One comanda for Pedidos, Caja and Mesas (bosses, 17 nov): only date and time, type of service,
 // order number and the dishes in big letters. No logo, RUC, prices or "no válido como factura".
 import { IS_APP } from "../platform/app";
+import { printPage } from "../platform/phone";
 import { escapeHtml } from "./html";
 import { showQuantity } from "./quantity";
 import { choiceLines, type DishChoice } from "./dishOptions";
@@ -155,7 +156,7 @@ export async function printComanda(data: ComandaData): Promise<boolean> {
   document.body.append(box);
   if (IS_APP) {
     try {
-      return await (await import("../platform/phone")).printPage(data.orderId ? `Comanda ${data.orderId}` : "Comanda");
+      return await printPage(data.orderId ? `Comanda ${data.orderId}` : "Comanda");
     } catch (error) {
       alert(error instanceof Error ? error.message : "No se pudo imprimir.");
       return false;

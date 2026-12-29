@@ -116,8 +116,12 @@ export async function closeOrder(tx: Tx, input: CloseOrderInput) {
   const { restaurantId } = order;
   const taxRate = resolveEffectiveTaxRate(order.restaurant).effectiveTaxRate;
   const { invoicer } = readInvoicer(order.restaurant);
-  const discount = input.discount ?? 0;
-  const totals = getSaleTotals({ orderTotal: order.total, shippingCost: order.shippingCost, discount, taxRate });
+  const orderCouponDiscount = Number(order.couponDiscount || 0);
+  const discount = Math.round(((input.discount ?? 0) + orderCouponDiscount) * 100) / 100;
+  // An online order with a coupon already has order.couponDiscount subtracted from order.total.
+  // Restore the pre-coupon order total before computing Sale totals so SRI invoice lines match to the cent.
+  const baseOrderTotal = Math.round((order.total + orderCouponDiscount) * 100) / 100;
+  const totals = getSaleTotals({ orderTotal: baseOrderTotal, shippingCost: order.shippingCost, discount, taxRate });
   if (!totals) throw new Error(`Discount bigger than order ${order.id}`);
 
   const method = order.paymentMethodString || "CASH";

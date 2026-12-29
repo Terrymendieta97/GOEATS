@@ -3,6 +3,7 @@ import { prisma } from "../../config/database";
 import { env } from "../../config/env";
 import { NotificationEvent, EmailPayload } from "./notification.types";
 import { renderEmailTemplate } from "./email-templates";
+import { getResolvedMailConfig, sendUnifiedMail } from "./mailConfig.service";
 
 export class NotificationService {
   // Whether there is any mail account set up to send from
@@ -178,11 +179,17 @@ export class NotificationService {
         env.GMAIL_REFRESH_TOKEN
       );
 
-      let provider = "GMAIL_API_V1";
+      let provider = "SMTP";
       let messageId = "";
 
-      if (isGmailOAuthReady) {
+      const dbMail = await getResolvedMailConfig();
+      if (dbMail.source === "DB" && dbMail.isReady) {
+        const sent = await sendUnifiedMail({ to: recipient.email, subject, html });
+        provider = sent.provider;
+        messageId = sent.messageId;
+      } else if (isGmailOAuthReady) {
         //  Envío directo mediante Gmail API REST v1 con OAuth2
+        provider = "GMAIL_API_V1";
         const result = await this.sendViaGmailApi({
           from: env.GMAIL_USER,
           to: recipient.email,
@@ -190,17 +197,12 @@ export class NotificationService {
           html,
         });
         messageId = result.messageId;
+      } else if (dbMail.isReady) {
+        const sent = await sendUnifiedMail({ to: recipient.email, subject, html });
+        provider = sent.provider;
+        messageId = sent.messageId;
       } else {
-        // Fallback a SMTP
-        provider = "SMTP_FALLBACK";
-        const { transporter, senderEmail } = this.getTransporter();
-        const info = await transporter.sendMail({
-          from: `"Go Eats" <${senderEmail}>`,
-          to: recipient.email,
-          subject,
-          html,
-        });
-        messageId = info.messageId || "SMTP_OK";
+        throw new Error("El servicio de correos no está configurado. Configura tus credenciales en SuperAdmin → Correos.");
       }
 
       // 5. MARCAR COMO SENT

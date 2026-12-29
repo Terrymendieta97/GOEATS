@@ -64,6 +64,13 @@ export const Sales: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [invoicingEnabled, setInvoicingEnabled] = useState(true);
+
+  useEffect(() => {
+    apiRequest("/billing/issuer")
+      .then((res) => setInvoicingEnabled(res.invoicingEnabled !== false))
+      .catch(() => undefined);
+  }, []);
   const request = useRef(0);
 
   const load = useCallback(
@@ -201,7 +208,7 @@ export const Sales: React.FC = () => {
                     </div>
                   </div>
                   <span style={{ alignSelf: "flex-start", padding: "4px 10px", borderRadius: "var(--r-tag)", border: "1px solid var(--border-light)", fontSize: "13px", fontWeight: 600, background: "var(--bg-secondary)", color: alert ? "var(--brand-red)" : "var(--text-primary)" }}>
-                    {!invoice ? "Sin factura" : hasStopped(invoice) ? "Sin respuesta del SRI" : STATUS[invoice.estado] ?? "Sin enviar"}
+                    {!invoice ? (invoicingEnabled ? "Sin factura" : "Ticket interno") : hasStopped(invoice) ? "Sin respuesta del SRI" : STATUS[invoice.estado] ?? "Sin enviar"}
                   </span>
                 </div>
                 {invoice && (
@@ -212,16 +219,16 @@ export const Sales: React.FC = () => {
                   </div>
                 )}
                 <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-                  {!invoice && sale.total > 0 && <button className="glow-btn" disabled={busy} onClick={() => send(sale, true)}>Facturar</button>}
+                  {invoicingEnabled && !invoice && sale.total > 0 && <button className="glow-btn" disabled={busy} onClick={() => send(sale, true)}>Facturar</button>}
                   {invoice?.estado === "AUTORIZADA" && (
                     <button className="secondary-btn" onClick={() => download(invoice)} style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
                       <FileDown size={16} aria-hidden="true" /> Descargar PDF
                     </button>
                   )}
-                  {invoice && invoice.estado !== "AUTORIZADA" && invoice.estado !== "SIN_FIRMA" && (
+                  {invoicingEnabled && invoice && invoice.estado !== "AUTORIZADA" && invoice.estado !== "SIN_FIRMA" && (
                     <button className="glow-btn" disabled={busy} onClick={() => send(sale, false)}>{invoice.estado === "EN_PROCESO" ? "Consultar ahora" : "Reintentar ahora"}</button>
                   )}
-                  {invoice && NEEDS_FIX.includes(invoice.estado) && <button className="secondary-btn" disabled={busy} onClick={() => send(sale, true)}>Cambiar cliente</button>}
+                  {invoicingEnabled && invoice && NEEDS_FIX.includes(invoice.estado) && <button className="secondary-btn" disabled={busy} onClick={() => send(sale, true)}>Cambiar cliente</button>}
                 </div>
               </article>
             );

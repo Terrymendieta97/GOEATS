@@ -32,7 +32,7 @@ function toPublicIssuer(issuer: Issuer) {
   };
 }
 
-const placeFields = { id: true, name: true, parentId: true, address: true, issuer: true, invoiceEstab: true, invoicePoint: true, invoiceStart: true, invoiceAddress: true, parent: { select: { name: true, issuer: true } } } satisfies Prisma.RestaurantSelect;
+const placeFields = { id: true, name: true, parentId: true, invoicingEnabled: true, address: true, issuer: true, invoiceEstab: true, invoicePoint: true, invoiceStart: true, invoiceAddress: true, parent: { select: { name: true, issuer: true } } } satisfies Prisma.RestaurantSelect;
 type Place = Prisma.RestaurantGetPayload<{ select: typeof placeFields }>;
 const findPlace = (id: number) => prisma.restaurant.findUniqueOrThrow({ where: { id }, select: placeFields });
 
@@ -40,6 +40,8 @@ const findPlace = (id: number) => prisma.restaurant.findUniqueOrThrow({ where: {
 const showPlace = (place: Place) => {
   const issuer = place.parentId ? place.parent?.issuer : place.issuer;
   return {
+    restaurantId: place.id,
+    invoicingEnabled: place.invoicingEnabled,
     issuer: issuer ? toPublicIssuer(issuer) : null,
     branch: place.parentId
       ? { central: place.parent?.name ?? "", establecimiento: place.invoiceEstab ?? "", puntoEmision: place.invoicePoint ?? "001", startSecuencial: place.invoiceStart ?? "1", direccion: place.invoiceAddress ?? place.address ?? "" }
