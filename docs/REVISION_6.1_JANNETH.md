@@ -88,7 +88,7 @@
 
 ## Lo que falta
 
-- [ ] Probar los cupones en la versión unida: público, secreto, vencido, ya usado, por debajo del mínimo y con platos en promoción.
+- [x] Probar los cupones en la versión unida: público, secreto, vencido, ya usado, por debajo del mínimo y con platos en promoción. Hecho en pantalla a 390 px, en una copia de la base.
 - [ ] Recuperar la contraseña con un correo real.
 - [ ] "Estoy aquí" y botón atrás en un teléfono real.
 - [ ] Repetir los errores 1 y 2 en pantalla y guardar una captura.

@@ -168,7 +168,7 @@ Si ya no se puede, la página ofrece hacer un pedido aparte.
 - **Sin probar:** el pago con PayPhone. Se leyó en el código; hace falta una cuenta de pruebas.
 - **Corregido:** si una promoción terminaba mientras el cliente estaba en Revisar, se guardaba un total distinto al que vio. Ahora el pedido no se guarda: la página muestra el total nuevo y pide confirmarlo. Ver `docs/REVISION_6.1_JANNETH.md`, error 1.
 - **Corregido:** la página del pedido no cambiaba sola a "en camino" cuando el motorizado retiraba la comida. Ahora sí. Ver `docs/REVISION_6.1_JANNETH.md`, error 2.
-- **Por corregir al unir:** con un cupón, la página manda el total sin el descuento y el servidor no guarda el pedido. Lo encontró la revisión del equipo el 28 de diciembre de 2026. El arreglo está listo y se pone junto con los cambios del equipo.
+- **Corregido:** con un cupón, la página mandaba el total sin el descuento y el servidor no guardaba el pedido. Lo encontró la revisión del equipo el 28 de diciembre de 2026. Ahora manda el total con el descuento.
 - **Corregido:** un pedido entregado seguía diciendo "Total a pagar". Ahora dice "Total pagado".
 - **Límite conocido:** quien tenga una foto del QR de una mesa puede pedir desde fuera, hasta que el dueño cambie el código.
 - **Dos celulares en la misma mesa:** Janneth hizo la prueba el 26 de diciembre de 2026, en la mesa 1 y por el wifi local. En la base hay dos envíos con menos de 2 segundos de diferencia y una sola cuenta: 5 líneas, 6 platos, total $56.20. La suma de los platos coincide con el total.

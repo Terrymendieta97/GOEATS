@@ -12,8 +12,9 @@
 | "Recibes aquí" marcaba una ubicación que la página no estaba usando, y tocarla no hacía nada | `components/site/MyPlaces.tsx` | En pantalla, cambiando la principal como si fuera otro aparato. Al tocarla, la página pasa a usarla |
 | Un pedido entregado seguía diciendo "Total a pagar" | `pages/PublicCatalog.tsx` | En pantalla: el entregado dice "Total pagado", y el cancelado, que no hay que pagarlo |
 | En el mapa, un texto del buscador salía cortado a 390 px | `components/MapPicker.tsx` | En pantalla a 390 px: ahora dice "Primero elige tu ciudad" y cabe |
+| Con un cupón no se podía pedir: la página mandaba el total sin el descuento. Lo encontró la revisión del equipo, que pasó el arreglo | `pages/PublicCatalog.tsx` | En pantalla a 390 px: dos pedidos a domicilio, con código secreto y con cupón público, y agregar platos a uno de ellos |
 
-Los archivos están en `frontend/src/`. Con todos los cambios sobre la rama `equipo`, la web compila y pasan sus 63 pruebas.
+Los archivos están en `frontend/src/`. Con todos los cambios sobre la rama `equipo`, la web compila y pasan sus 65 pruebas.
 
 **Pruebas del servidor en la rama `equipo`, con PostgreSQL:** 254 de 255 pasan. La que falla ya fallaba sin estos cambios y es de una parte del servidor que aquí no se tocó. Todo se probó en una copia, con datos inventados.
 
@@ -28,13 +29,11 @@ Los archivos están en `frontend/src/`. Con todos los cambios sobre la rama `equ
 
 ## 3. Qué se encontró y no se corrigió
 
-| Nivel | Qué pasa | De quién es |
-|---|---|---|
-| Bloquea | Con un cupón no se puede pedir: la página manda el total sin el descuento. Lo encontró la revisión del equipo, y el arreglo se pone al unir los cambios del equipo | Janneth |
+No queda ningún error de la revisión sin corregir. Falta probar en un teléfono real y recuperar la contraseña con un correo real.
 
 Lo de Deyvi que estaba en esta lista ya está corregido: buscar "Bolivar Loja" sin coma, el correo cortado en Ayuda y los créditos del mapa.
 
-Los pasos de cada uno están en `REVISION_6.1_JANNETH.md` y `REVISION_6.2_JANNETH.md`.
+Los pasos de cada error están en `REVISION_6.1_JANNETH.md` y `REVISION_6.2_JANNETH.md`.
 
 ## 4. Para el documento del sistema
 
