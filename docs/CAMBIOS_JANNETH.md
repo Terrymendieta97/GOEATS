@@ -8,6 +8,10 @@
 | El cliente confirmaba un total y se le cobraba otro, si una promoción terminaba en ese momento | `pages/PublicCatalog.tsx` | En pantalla, con PostgreSQL: se cambió un precio mientras el cliente revisaba. No se guardó nada hasta que confirmó el total nuevo |
 | La página del pedido no pasaba sola a "va en camino" | `pages/PublicCatalog.tsx` | En pantalla y sin recargar, con PostgreSQL |
 | En Plus, la columna "Con Plus" salía cortada en el celular | `styles/site.css` | En 10 anchos y en un Android real, en la versión anterior. A 390 px, también en la nueva |
+| Si el GPS daba una zona aproximada, el mapa tapaba el aviso que lo explicaba | `components/site/LocationGate.tsx`, `styles/location-gate.css` | En pantalla a 390 px, simulando una ubicación con 5 km de error. El aviso se lee entero sobre el mapa |
+| "Recibes aquí" marcaba una ubicación que la página no estaba usando, y tocarla no hacía nada | `components/site/MyPlaces.tsx` | En pantalla, cambiando la principal como si fuera otro aparato. Al tocarla, la página pasa a usarla |
+| Un pedido entregado seguía diciendo "Total a pagar" | `pages/PublicCatalog.tsx` | En pantalla: el entregado dice "Total pagado", y el cancelado, que no hay que pagarlo |
+| En el mapa, un texto del buscador salía cortado a 390 px | `components/MapPicker.tsx` | En pantalla a 390 px: ahora dice "Primero elige tu ciudad" y cabe |
 
 Los archivos están en `frontend/src/`. Con todos los cambios sobre la rama `equipo`, la web compila y pasan sus 63 pruebas.
 
@@ -26,13 +30,9 @@ Los archivos están en `frontend/src/`. Con todos los cambios sobre la rama `equ
 
 | Nivel | Qué pasa | De quién es |
 |---|---|---|
-| Importante | El aviso del GPS impreciso queda tapado por el mapa | Janneth |
-| Importante | "Recibes aquí" marca una ubicación que no se está usando | Janneth |
-| Importante | Buscar "Bolivar Loja", sin coma, muestra otras ciudades | Deyvi |
-| Importante | En Ayuda, el correo sale cortado en el celular | Deyvi |
-| Menor | Un pedido entregado sigue diciendo "Total a pagar" | Janneth |
-| Menor | En el mapa, un texto del buscador sale cortado a 390 px | Janneth |
-| Menor | Los créditos del mapa sacan a la persona de GoEats | Deyvi |
+| Bloquea | Con un cupón no se puede pedir: la página manda el total sin el descuento. Lo encontró la revisión del equipo, y el arreglo se pone al unir los cambios del equipo | Janneth |
+
+Lo de Deyvi que estaba en esta lista ya está corregido: buscar "Bolivar Loja" sin coma, el correo cortado en Ayuda y los créditos del mapa.
 
 Los pasos de cada uno están en `REVISION_6.1_JANNETH.md` y `REVISION_6.2_JANNETH.md`.
 

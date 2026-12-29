@@ -1,3 +1,5 @@
+# Pedido del cliente
+
 ## 1. Para qué sirve
 
 Lleva al cliente desde el carrito hasta tener su comida: en su casa, retirando en el local o en la mesa.
@@ -46,6 +48,18 @@ El local puede elegir que los pedidos en efectivo se acepten solos. Entonces pas
 
 Si el local cobra antes de cocinar, el pedido de la mesa espera a que se pague en caja. Si el dueño eligió "Solo ver el menú", la mesa ve la carta y el pedido lo toma el mesero.
 
+**Usar un cupón**
+
+Solo a domicilio o para llevar. En la mesa no se puede desde el celular.
+
+1. En el resumen del pedido está el cuadro **Cupón de descuento**.
+2. Si el local tiene cupones públicos, sale un botón por cada uno, como **Aplicar ARTESANAL3 (-$3.00)**. Se aplica con un toque.
+3. Si es un código secreto, lo escribe y toca **Aplicar**.
+4. El resumen muestra cuánto se descuenta y el total nuevo.
+5. Con **Quitar**, el total vuelve a ser el de antes.
+
+Si cambia el carrito, la página vuelve a revisar el cupón. Si ya no llega al mínimo, lo quita y dice cuánto falta.
+
 **Agregar platos a un pedido ya hecho**
 
 - A domicilio: solo en efectivo y antes de que el local lo acepte.
@@ -67,6 +81,10 @@ Si ya no se puede, la página ofrece hacer un pedido aparte.
 | El mismo pedido enviado dos veces en 8 segundos se guarda una vez | Evita duplicados por doble toque |
 | Un domicilio se cierra con un código de 4 números que ve el cliente | Prueba que llegó a la persona correcta |
 | Una transferencia espera a que la caja revise el comprobante | Una foto no prueba que el dinero llegó |
+| Un cupón por pedido. No baja el envío ni descuenta los platos en promoción | El envío es del motorizado, y la promoción ya es un descuento |
+| El pedido mínimo del cupón cuenta solo los platos sin promoción | Son los únicos que se descuentan |
+| El servidor vuelve a revisar el cupón al confirmar | Pudo vencer o agotarse mientras el cliente revisaba |
+| Si el pedido se cancela, el cliente recupera su cupón. Si no salió a recibirlo, no | No pierde el cupón por algo que no se entregó |
 | Con alcohol, el cliente confirma que tiene 18 años o más | El pedido avisa que se pida la cédula |
 | La clave del QR se guarda 8 horas en el celular | Para que no se pida días después desde la casa |
 
@@ -89,6 +107,7 @@ Si ya no se puede, la página ofrece hacer un pedido aparte.
 | Acción | Pantalla | Ruta | Función del servidor |
 |---|---|---|---|
 | Enviar el pedido o agregar platos | `pages/PublicCatalog.tsx` | `POST /api/restaurants/public/catalog/:slug/order` | `createPublicOrder` |
+| Revisar un cupón | `pages/PublicCatalog.tsx` | `POST /api/coupons/validate` | `validateCouponEndpoint` |
 | Llamar al mesero o pedir la cuenta | `pages/PublicCatalog.tsx`, con los botones de `components/TableService.tsx` | `POST /api/restaurants/public/catalog/:slug/call-waiter` | `callWaiterFromTable` |
 | Seguir el pedido de la mesa | `pages/PublicCatalog.tsx` | `GET /api/restaurants/public/catalog/:slug/order-status/:orderId` | `getTableOrderStatus` |
 | Ver mis pedidos | `pages/CustomerDashboard.tsx` | `GET /api/orders/customer/my-orders` | `getMyOrders` |
@@ -109,6 +128,7 @@ Si ya no se puede, la página ofrece hacer un pedido aparte.
 - `modules/restaurants/restaurants.controller.ts`: crea el pedido del cliente.
 - `utils/orderRules.ts`: qué cambio de estado se permite y a quién.
 - `utils/orderDedup.ts`: evita pedidos repetidos.
+- `modules/coupons/couponCalc.ts`: las reglas del cupón y cuánto descuenta. La función principal es `evaluateCoupon`.
 - `utils/tableQrKey.ts`: revisa la clave de la mesa.
 - `modules/orders/acceptanceWatcher.ts`, `modules/orders/staleOrders.ts` y `modules/delivery/dispatch.ts`: los tiempos.
 
@@ -117,10 +137,11 @@ Si ya no se puede, la página ofrece hacer un pedido aparte.
 - `Order`: el pedido, con tipo, estado, total, envío, pago y código de entrega.
 - `OrderItem`: cada plato, con cantidad, precio y lo que se eligió.
 - `Table` y `TableQrKey`: la mesa y la clave de su QR.
+- `Coupon` y `CouponRedemption`: el cupón y cada vez que se usó. El pedido guarda `couponCode` y `couponDiscount`.
 
 **Avisos en vivo:** el servidor avisa por Socket.io a caja y cocina cuando entra un pedido, y al cliente cuando cambia de estado. Nadie tiene que recargar.
 
-**Pruebas:** en `backend/tests/api/`, `pedidos.test.mjs`, `mesa.test.mjs`, `domicilio.test.mjs`, `grupo.test.mjs` y `rastreo.test.mjs`.
+**Pruebas:** en `backend/tests/api/`, `pedidos.test.mjs`, `mesa.test.mjs`, `domicilio.test.mjs`, `grupo.test.mjs`, `rastreo.test.mjs` y `cupones.test.mjs`. En `backend/tests/unit/`, `couponCalc.test.ts`.
 
 ## 6. Si algo sale mal
 
@@ -128,6 +149,12 @@ Si ya no se puede, la página ofrece hacer un pedido aparte.
 |---|---|
 | Falta un dato | Lleva al paso donde falta y lo dice |
 | Un plato se agota antes de confirmar | Lo quita del carrito y avisa |
+| El código del cupón no existe | "No encontramos ese código de cupón." |
+| El cupón venció | "Este cupón ya venció." |
+| Ya lo usó | "Ya usaste este cupón el máximo de veces permitido." |
+| No llega al mínimo | Dice cuánto se necesita en platos sin promoción y cuánto falta |
+| Todos los platos están en promoción | "Este cupón solo aplica a productos que no están en promoción." |
+| Prueba muchos códigos equivocados seguidos | Le pide esperar unos minutos |
 | Toca confirmar dos veces | Guarda uno solo |
 | Se corta la señal en el seguimiento | Deja lo último que se sabía y se pone al día al volver |
 | El QR es viejo o le cambiaron la clave | Pide escanear otra vez y deja solo el menú |
@@ -141,6 +168,8 @@ Si ya no se puede, la página ofrece hacer un pedido aparte.
 - **Sin probar:** el pago con PayPhone. Se leyó en el código; hace falta una cuenta de pruebas.
 - **Corregido:** si una promoción terminaba mientras el cliente estaba en Revisar, se guardaba un total distinto al que vio. Ahora el pedido no se guarda: la página muestra el total nuevo y pide confirmarlo. Ver `docs/REVISION_6.1_JANNETH.md`, error 1.
 - **Corregido:** la página del pedido no cambiaba sola a "en camino" cuando el motorizado retiraba la comida. Ahora sí. Ver `docs/REVISION_6.1_JANNETH.md`, error 2.
+- **Por corregir al unir:** con un cupón, la página manda el total sin el descuento y el servidor no guarda el pedido. Lo encontró la revisión del equipo el 28 de diciembre de 2026. El arreglo está listo y se pone junto con los cambios del equipo.
+- **Corregido:** un pedido entregado seguía diciendo "Total a pagar". Ahora dice "Total pagado".
 - **Límite conocido:** quien tenga una foto del QR de una mesa puede pedir desde fuera, hasta que el dueño cambie el código.
 - **Dos celulares en la misma mesa:** Janneth hizo la prueba el 26 de diciembre de 2026, en la mesa 1 y por el wifi local. En la base hay dos envíos con menos de 2 segundos de diferencia y una sola cuenta: 5 líneas, 6 platos, total $56.20. La suma de los platos coincide con el total.
 - **Para confirmar con Deyvi:** la cuenta de la mesa no dice quién pidió cada plato. Solo guarda el nombre de la primera persona. Preguntar si es lo que se quiere.

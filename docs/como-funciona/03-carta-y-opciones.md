@@ -1,3 +1,5 @@
+# Carta y opciones
+
 ## 1. Para qué sirve
 
 La carta es el menú del local en el celular, con sus precios y lo que el cliente puede elegir en cada plato.
@@ -49,6 +51,12 @@ Una sucursal usa la carta y las listas de su central. No edita las listas: solo 
 
 Ejemplo: una caja de 20 bocados que acepta 3 rollos. Elige 3, que suman 15, y repite uno para llegar a 20.
 
+**Los cupones en la carta**
+
+1. En la lista de restaurantes, el local con un cupón público muestra una etiqueta, como "Cupón -10%".
+2. El cupón no cambia los precios de la carta: se aplica al revisar el pedido. Los pasos están en `04-pedido-del-cliente.md`.
+3. Un enlace del local puede traer el código: `/r/nombre-del-local?cupon=CODIGO`. La carta lo aplica sola cuando hay platos en el carrito.
+
 ## 4. Reglas
 
 | Regla | Por qué |
@@ -63,6 +71,7 @@ Ejemplo: una caja de 20 bocados que acepta 3 rollos. Elige 3, que suman 15, y re
 | Fuera de su horario, el plato se ve pero no se pide | El cliente sabe cuándo volver |
 | El límite diario empieza de nuevo cada día, con la hora de Ecuador. Un pedido cancelado devuelve lo suyo | Para no vender más de lo que hay |
 | Lo que lleva alcohol pide confirmar 18 años o más | Al entregar hay que pedir la cédula |
+| Un cupón descuenta solo los platos que no están en promoción | El plato en promoción ya tiene su descuento |
 | "Cajas y combos" es un adicional que se enciende en Ajustes, Mi local | Un restaurante normal no ve herramientas que no usa |
 
 **Máximos por plato:** 8 grupos, 20 opciones escritas en cada grupo, 12 ingredientes para quitar y 10 productos en un combo.
@@ -80,6 +89,7 @@ Apagar "Cajas y combos" solo esconde las herramientas en Menú. Lo que ya se ven
 | Cambiar un plato | `pages/Menu.tsx` | `PUT /api/menu/items/:id` | `updateMenuItem` |
 | Cambiar una presentación | `pages/Menu.tsx` | `PUT /api/menu/variants/:id` | `updateVariant` |
 | Crear una lista | `components/menu/ChoiceLists.tsx` | `POST /api/menu/lists` | `createList` |
+| Ver los cupones públicos del local | `pages/PublicCatalog.tsx` | `GET /api/coupons/public/:restaurantId` | `getPublicRestaurantCoupons` |
 | Marcar agotado | `components/menu/ChoiceLists.tsx` | `PUT /api/menu/choices/:id/sold-out` | `setSoldOut` |
 
 **Piezas de la web** (`frontend/src/`)

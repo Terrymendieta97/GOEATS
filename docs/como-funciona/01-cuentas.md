@@ -1,3 +1,5 @@
+# Cuentas
+
 ## 1. Para qué sirve
 
 Cada persona tiene una sola cuenta en GoEats, y con ella pide comida y también puede trabajar.

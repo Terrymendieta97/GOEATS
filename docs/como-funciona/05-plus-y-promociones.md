@@ -1,3 +1,5 @@
+# Plus y promociones
+
 ## 1. Para qué sirve
 
 Cada local pone platos en promoción para atraer clientes, con un precio para todos y otro menor para clientes Plus.
@@ -45,6 +47,18 @@ Ejemplo inventado: un plato de $8.00 en promoción a $6.00, y a $5.00 con Plus.
 2. A domicilio, el envío dice "Gratis con Plus".
 3. GoEats le paga al motorizado el envío completo y un bono, en su saldo.
 
+**Cupones y campañas**
+
+| | Promoción | Cupón |
+|---|---|---|
+| Dónde está | En el precio del plato | En el total del pedido |
+| Quién lo recibe | Todos, y más barato con Plus | Quien lo aplica |
+| Se juntan | No: el cupón se salta los platos en promoción | Se puede usar en el mismo pedido, sobre los otros platos |
+
+1. El dueño o el encargado crea el cupón en Ajustes, Cupones. **Público:** sale en la carta. **Secreto:** solo sirve con el código o el enlace.
+2. El administrador crea **campañas** de GoEats. Cada local decide si participa, y el descuento lo pone el local.
+3. Participar en campañas y tener cupones públicos hace que el local salga más arriba en la lista y en Recomendados.
+
 **En la caja del local**
 
 1. Si la cuenta tiene platos en promoción, aparece el botón "Cliente Plus".
@@ -65,6 +79,9 @@ Ejemplo inventado: un plato de $8.00 en promoción a $6.00, y a $5.00 con Plus.
 | Renovar antes suma el tiempo nuevo al que queda | No se pierden días |
 | Solo puede haber una solicitud de Plus en revisión | Para no enviar dos veces el mismo comprobante |
 | El pedido guarda si el cliente era Plus al pedir | Si Plus vence antes de entregar, el motorizado cobra igual |
+| Un cupón no descuenta platos en promoción, el regalo de cumpleaños ni el envío | No se suman dos descuentos, y el envío es del motorizado |
+| Un cupón puede tener fechas, días, horas, pedido mínimo, tope y límite de usos | El local decide cuánto regala y cuándo |
+| Cada campaña suma 25 puntos para salir más arriba. Cada cupón público propio suma 8, hasta 16 | Premia a los locales que ofrecen descuentos |
 | Tomar un pedido Plus no le cuesta al motorizado | Ese envío lo paga GoEats |
 
 Los precios de los planes y el bono los pone el administrador. Por eso no se escriben aquí.
@@ -83,6 +100,9 @@ Los precios de los planes y el bono los pone el administrador. Por eso no se esc
 | Poner una promoción | `pages/Menu.tsx` | `PUT /api/menu/variants/:id` | `updateVariant` |
 | Ver si al local le falta promoción | `components/PromoNotice.tsx` | `GET /api/promotions/mine` | `getPromoStatus` |
 | Cambiar el mínimo | `components/admin/PromotionsPanel.tsx` | `PUT /api/promotions/settings` | `setMinPromoDishes` |
+| Crear un cupón | `components/settings/CouponsTab.tsx` | `POST /api/coupons` | `createRestaurantCoupon` |
+| Participar en una campaña | `components/settings/CouponsTab.tsx` | `POST /api/coupons/campaigns/:id/participate` | `participateInCampaign` |
+| Crear una campaña | `components/admin/AdminCouponsTab.tsx` | `POST /api/coupons/admin` | `createAdminCoupon` |
 | Precio Plus en caja | `pages/POS.tsx` | `POST /api/orders/:id/plus` | `applyPlusPrices` |
 
 **Reglas en el servidor** (`backend/src/`)
@@ -91,6 +111,7 @@ Los precios de los planes y el bono los pone el administrador. Por eso no se esc
 - `utils/plus.ts`: `getPlusEnd` calcula hasta cuándo vale. `hasPlus` lo apaga si ya venció. También se revisa cada hora.
 - `modules/promotions/promotions.service.ts`: el mínimo, la entrada de los locales nuevos y los correos de aviso.
 - `modules/payments/payments.service.ts`: confirma con PayPhone y activa una sola vez.
+- `modules/coupons/couponCalc.ts`: las reglas del cupón (`evaluateCoupon`) y los puntos para salir más arriba (`computeVisibilityBoost`).
 - `modules/delivery/deliveryMoney.ts`: lo que gana el motorizado en un pedido Plus.
 
 En la web, `components/PlusSync.tsx` avisa a las pantallas del cliente cuando Plus se activa o termina.
@@ -102,11 +123,12 @@ En la web, `components/PlusSync.tsx` avisa a las pantallas del cliente cuando Pl
 - `SaaSPlan`: los planes. `SaaSOrder`: cada compra. `PaymentIntent`: cada intento con tarjeta.
 - `PlatformSetting.minPromoDishes`: el mínimo. `Restaurant.needsFirstPromo`: el local nuevo que aún no entra en la lista.
 - `Order.isPlusOrder`: si el pedido fue Plus.
+- `Coupon`, `CouponParticipation` y `CouponRedemption`: el cupón o la campaña, los locales que participan y cada uso.
 
 **Pruebas**
 
-- API: `backend/tests/api/promo.test.mjs` y `pago.test.mjs`.
-- Unitarias del servidor: `backend/tests/unit/promotions.test.ts` y `deliveryMoney.test.ts`.
+- API: `backend/tests/api/promo.test.mjs`, `pago.test.mjs` y `cupones.test.mjs`.
+- Unitarias del servidor: `backend/tests/unit/promotions.test.ts`, `deliveryMoney.test.ts` y `couponCalc.test.ts`.
 - Unitaria de la web: `frontend/tests/site.test.mjs`, para la calculadora de ahorro.
 
 ## 6. Si algo sale mal
@@ -121,6 +143,7 @@ En la web, `components/PlusSync.tsx` avisa a las pantallas del cliente cuando Pl
 | El precio del plan cambió con la página abierta | Con tarjeta, no abre el pago y pide revisar el precio nuevo |
 | Envía otro comprobante mientras espera | Dice que ya tiene una solicitud en revisión |
 | La promoción o Plus termina mientras el cliente revisa su pedido | No guarda el pedido. Muestra el total nuevo y pide confirmarlo |
+| El cupón no se puede usar | Dice el motivo: no existe, venció, ya se usó o falta para el mínimo |
 | Plus vence | La cuenta vuelve a los precios normales. Con el correo configurado, avisa 3 días antes |
 | La cédula en caja no tiene Plus | Lo dice y no cambia ningún precio |
 

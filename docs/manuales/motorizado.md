@@ -36,7 +36,16 @@
 |---|---|---|---|
 | <img src="capturas/motorizado-1-tomar.jpg" width="160" alt="Pedido disponible, con lo que ganas, pagas y cobras"> | <img src="capturas/motorizado-2-retirar.jpg" width="160" alt="Pedido por retirar, con Paga en el local y Ya retiré la comida"> | <img src="capturas/motorizado-3-entregar.jpg" width="160" alt="Pedido por entregar, con Cobra al cliente y Entregar con código"> | <img src="capturas/motorizado-4-codigo.jpg" width="160" alt="Ventana para escribir el código de 4 números"> |
 
-## 4. Tu dinero
+## 4. Lleva otro pedido en tu ruta (si quieres)
+
+1. Toca **Pedidos en mi ruta** para que diga **ON**. Si lo tocas otra vez, se apaga.
+2. Cuando ya llevas un pedido y sale otro cerca, aparece una tarjeta en **En curso** con lo que ganas.
+3. Toca **Sumar pedido** para llevarlo. Te descuenta saldo como cualquier otro.
+4. Si no lo quieres, toca **Ahora no**.
+
+Puedes llevar hasta 4 pedidos a la vez. Mira la tarjeta solo cuando estés detenido.
+
+## 5. Tu dinero
 
 - El envío es todo tuyo. Te lo paga el cliente al recibir.
 - En los pedidos Plus, el envío te lo paga GoEats: se suma a tu saldo al entregar.
@@ -50,6 +59,7 @@ En las opciones con (*), escribe el motivo. GoEats lo revisa.
 |---|---|
 | Dice "Saldo insuficiente" | Toca **Recargar saldo** |
 | No aparece ningún pedido | Prende la ubicación y espera. Los pedidos listos aparecen solos |
+| La tarjeta dice **Sin saldo** | Toca **Recargar** antes de sumar el pedido |
 | "El pedido ya no está disponible" | Otro motorizado lo tomó. Elige otro |
 | No puedes ir al local, por ejemplo se pinchó una llanta | Antes de retirar, toca **Pasar a otro motorizado** (*). Te devuelven lo descontado |
 | El local está cerrado | Toca **Cancelar pedido** (*). Solo antes de retirar |

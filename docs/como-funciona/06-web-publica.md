@@ -1,3 +1,5 @@
+# Web pública
+
 ## 1. Para qué sirve
 
 Son las páginas que cualquiera ve sin tener cuenta: buscar comida, conocer el sistema para restaurantes y unirse como motorizado.

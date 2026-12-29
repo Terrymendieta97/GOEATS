@@ -1,3 +1,5 @@
+# Ubicación
+
 ## 1. Para qué sirve
 
 El cliente marca en un mapa dónde quiere recibir, y GoEats le muestra solo los restaurantes que llegan hasta ahí.

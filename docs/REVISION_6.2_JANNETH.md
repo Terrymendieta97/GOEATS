@@ -57,7 +57,7 @@ También se midieron la lista de locales, privacidad, eliminar cuenta y crear cu
 - **Qué pasó:** a 390 px el correo termina en puntos suspensivos. A 320 px casi no se lee.
 - **Qué debía pasar:** ver el correo completo, para poder copiarlo.
 - **Causa:** el texto va en una sola línea y se recorta (`frontend/src/components/SupportModal.tsx`, estilos `nowrap` y `ellipsis` del correo).
-- **Ojo:** `SupportModal.tsx` no está en la lista de archivos de Janneth. Avisar antes en el grupo.
+- **Corregido por Deyvi**, según la revisión del equipo del 28 de diciembre de 2026.
 
 ## Repaso con la versión nueva del ingeniero (26 de diciembre)
 

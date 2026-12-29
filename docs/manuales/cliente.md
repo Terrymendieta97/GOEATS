@@ -22,7 +22,8 @@
 6. Elige cómo pagar y toca **Continuar**:
    - **Efectivo:** pagas al motorizado, o en el local si retiras.
    - **Transferencia:** pasa el dinero a la cuenta que sale en la pantalla y sube la foto del comprobante. El envío lo pagas en efectivo al motorizado. Sale solo si el local la acepta.
-7. Mira el total y toca **Confirmar pedido**.
+7. ¿Tienes un cupón? En **Cupón de descuento**, toca **Aplicar** junto al que quieras, o escribe tu código y toca **Aplicar**.
+8. Mira el total y toca **Confirmar pedido**.
 
 | Marca tu casa | Elige un restaurante | Toca el + | Revisa y confirma |
 |---|---|---|---|
@@ -59,6 +60,7 @@ Si elegiste retirar, ve al local cuando diga **¡Listo para retirar!** y da tu n
 | No aparece un restaurante | Puede estar muy lejos. Junto a tu dirección, toca **Cambiar** y revisa que el punto esté bien |
 | Dice **Restaurante cerrado** | Arma tu pedido y envíalo cuando abra |
 | Dice "El precio cambió" | Tu pedido todavía no se envió. Mira el total nuevo y toca **Confirmar pedido** si estás de acuerdo |
+| El cupón no funciona | Lee el mensaje: puede estar vencido, ya usado o faltar para el mínimo. No descuenta platos en promoción ni el envío |
 | Te equivocaste de pedido | Toca **Pedidos**, **Ver seguimiento** y **Cancelar pedido**. Se puede mientras el local no lo acepte |
 | Olvidaste un plato | Toca **Agregar platos a este pedido**. Si el botón no aparece, haz otro pedido |
 | El código de la mesa solo muestra el menú | Escanéalo otra vez. Si sigue igual, avisa al mesero |

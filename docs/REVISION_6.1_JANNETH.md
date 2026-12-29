@@ -1,6 +1,6 @@
 # Revisión 6.1: cliente
 
-> Hecha el 25 y 26 de diciembre de 2026, todo en local. Falta revisar en otras pantallas, como un iPhone. Se hizo con la versión anterior, en MySQL. Los errores 1 y 2 están corregidos; el 3, a medias; el 4 y el 6, no.
+> Hecha el 25 y 26 de diciembre de 2026, todo en local. Falta revisar en otras pantallas, como un iPhone. Se hizo con la versión anterior, en MySQL. Los seis errores están corregidos; en el 5 queda un detalle menor.
 
 **Cómo se probó:** web y servidor de la rama `janneth`, con una base desechable y datos inventados. Navegador de escritorio, también a 390 px de ancho. No se usó un teléfono real.
 
@@ -55,7 +55,7 @@
 - **Qué debía pasar:** mostrar primero la ciudad o la calle que se escribió.
 - **Causa:** los resultados se ordenan por cercanía al centro del mapa, que al empezar está en el centro del país (`frontend/src/utils/streetSearch.ts:87`). Puede pasar con otras ciudades.
 - **Con la versión nueva del ingeniero:** "Loja" ya sale primero. "Bolivar Loja", sin coma, todavía muestra Ambato, San Miguel y Nueva Loja.
-- **Ojo:** `streetSearch.ts` es de Deyvi. Avisarle con estos pasos.
+- **Corregido por Deyvi**, según la revisión del equipo del 28 de diciembre de 2026. Janneth todavía no lo repitió en pantalla.
 
 ### 4. "Recibes aquí" marca una ubicación que no se está usando
 
@@ -65,13 +65,14 @@
 - **Qué pasó:** la ventana marcaba Quito, la página seguía en Loja y tocar Quito no cambió nada. Se arregla tocando otra y volviendo.
 - **Qué debía pasar:** que las dos digan lo mismo, o que tocarla la aplique.
 - **Causa:** si la ubicación ya es la principal, `choose` no actualiza la que recuerda el aparato (`frontend/src/components/site/MyPlaces.tsx:70`).
-- **Ojo:** `MyPlaces.tsx` ahora sí es de Janneth, porque está en la carpeta `site`. Falta corregirlo.
+- **Corrección (28 de diciembre de 2026):** `choose` ahora compara la principal con la que usa la página. Si son distintas, la aplica.
+- **Comprobado en pantalla, en una copia de la base:** la página usaba Casa y la ventana marcaba Trabajo. Al tocar Trabajo, la página pasó a usarla.
 
 ### 5. Detalles menores
 
-- Un pedido ya entregado sigue diciendo "Total a pagar: $7.11 en efectivo al recibir" (`PublicCatalog.tsx:2053`).
+- Un pedido ya entregado sigue diciendo "Total a pagar: $7.11 en efectivo al recibir" (`PublicCatalog.tsx:2053`). **Corregido el 28 de diciembre:** dice "Total pagado". Si se canceló, dice que no hay que pagarlo.
 - En el registro, en una ventana de unos 1024 px, el texto "Busca tu calle y ciudad" sale cortado.
-- Los créditos del mapa ("OpenFreeMap", "OpenStreetMap") se abren en la misma página. Si alguien los toca al crear su cuenta, sale de GoEats y pierde lo que escribió. Pasó en pantalla el 26 de diciembre. Está en `frontend/src/map/brandLayer.ts:237`, fuera de la lista de Janneth.
+- Los créditos del mapa ("OpenFreeMap", "OpenStreetMap") se abren en la misma página. Si alguien los toca al crear su cuenta, sale de GoEats y pierde lo que escribió. Pasó en pantalla el 26 de diciembre. Está en `frontend/src/map/brandLayer.ts:237`, fuera de la lista de Janneth. **Corregido por Deyvi**, según la revisión del equipo.
 
 ### 6. El aviso del GPS impreciso queda tapado por el mapa
 
@@ -81,11 +82,13 @@
 - **Qué pasó:** se abre el mapa de todo el país, sin explicar nada. El aviso está escrito, pero detrás del mapa.
 - **Qué debía pasar:** leer el aviso dentro del mapa.
 - **Causa:** el aviso se dibuja en la página y el mapa se abre encima (`handleLocate`, en `frontend/src/components/site/LocationGate.tsx`). Por cómo está escrito, pasaría igual si el GPS falla.
-- **Ojo:** la carpeta `site` es de Janneth. Falta corregirlo.
-- **Detalle menor:** en ese mapa, a 390 px, sale cortado el texto "Primero elige tu ciudad o toca 'Estoy aquí'".
+- **Corrección (28 de diciembre de 2026):** el aviso se dibuja dentro del mapa y se quita al marcar un punto.
+- **Comprobado en pantalla a 390 px**, simulando 5 km de error. Falta un teléfono real.
+- **Detalle menor:** en ese mapa, a 390 px, sale cortado el texto "Primero elige tu ciudad o toca 'Estoy aquí'". **Corregido:** ahora dice "Primero elige tu ciudad".
 
 ## Lo que falta
 
+- [ ] Probar los cupones en la versión unida: público, secreto, vencido, ya usado, por debajo del mínimo y con platos en promoción.
 - [ ] Recuperar la contraseña con un correo real.
 - [ ] "Estoy aquí" y botón atrás en un teléfono real.
 - [ ] Repetir los errores 1 y 2 en pantalla y guardar una captura.
