@@ -413,7 +413,7 @@ export const EmailNotificationsTab: React.FC = () => {
             <h2 style={{ display: "flex", alignItems: "center", gap: 8, margin: 0 }}>
               <CreditCard size={18} aria-hidden="true" /> PayPhone de la plataforma GoEats
             </h2>
-            <p className="adm-meta" style={{ margin: "4px 0 0" }}>
+            <p className="adm-meta" style={{ display: "block", margin: "4px 0 0" }}>
               Cuenta PayPhone Business de GoEats para cobrar suscripciones <strong>GoEats Plus</strong> y <strong>Planes de restaurantes</strong> con tarjeta. (Cada restaurante configura su propio PayPhone en sus Ajustes).
             </p>
           </div>

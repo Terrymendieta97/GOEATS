@@ -95,7 +95,7 @@ const ownerOf = (r: Restaurant): { username: string; name: string; email?: strin
 const restaurantTag = (r: Restaurant): [string, string] =>
   r.status === "PENDING" ? ["Por aprobar", "is-wait"]
     : r.status === "UNDER_REVIEW" ? ["En revisión", "is-wait"]
-    : isRejected(r) ? ["Rechazado", "is-bad"]
+    : isRejected(r) ? [r.status === "SUSPENDED" ? "Suspendido" : "Rechazado", "is-bad"]
     : r.isActive ? ["Activo", "is-good"] : ["Desactivado", ""];
 
 // The server does not say if an inactive driver is new or paused: without money or ratings it is treated as new
