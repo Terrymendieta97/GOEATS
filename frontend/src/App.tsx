@@ -38,7 +38,6 @@ const DeliveryDashboard = lazyPage(() => import("./pages/DeliveryDashboard"), "D
 const SettingsPage = lazyPage(() => import("./pages/Settings"), "Settings");
 const CustomerDashboard = lazyPage(() => import("./pages/CustomerDashboard"), "CustomerDashboard");
 const PlusPromo = lazyPage(() => import("./pages/PlusPromo"), "PlusPromo");
-const PaymentDemo = lazyPage(() => import("./pages/PaymentReturn"), "PaymentDemo");
 const PaymentReturn = lazyPage(() => import("./pages/PaymentReturn"), "PaymentReturn");
 const Devices = lazyPage(() => import("./pages/Devices"), "Devices");
 const Orders = lazyPage(() => import("./pages/Orders"), "Orders");
@@ -93,6 +92,7 @@ const RouteFallback: React.FC = () => (
 );
 
 const SociosBridge = IS_APP && APP === "socios" ? React.lazy(() => import("./platform/SociosBridge").then((m) => ({ default: m.SociosBridge }))) : null;
+const PaymentDemo = import.meta.env.VITE_APP ? null : lazyPage(() => import("./pages/PaymentDemo"), "PaymentDemo"); // Never travels inside an app
 const AppBridge = IS_APP ? React.lazy(() => import("./platform/AppBridge").then((m) => ({ default: m.AppBridge }))) : null;
 
 // Protected Route Guard
@@ -683,7 +683,7 @@ function App() {
             <Route path="/nueva-contrasena" element={<ResetPassword />} />
             <Route path="/plus" element={<PlusPromo />} />
             <Route path="/pago/payphone" element={<PaymentReturn />} />
-            {!IS_APP && <Route path="/pago/demostracion" element={<PaymentDemo />} />}
+            {PaymentDemo && <Route path="/pago/demostracion" element={<PaymentDemo />} />}
             <Route path="/support" element={<SupportPage />} />
             <Route path="/privacidad" element={<Privacy />} />
             <Route path="/eliminar-cuenta" element={<DeleteAccount />} />
