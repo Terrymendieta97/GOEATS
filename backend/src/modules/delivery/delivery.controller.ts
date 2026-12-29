@@ -4,7 +4,7 @@ import { OrderStatus, Prisma, Role } from "@prisma/client";
 import { NotificationService } from "../notifications/notification.service";
 import { parseAmount } from "../../utils/validation";
 import { AttemptLimiter, sendTooManyAttempts } from "../../utils/rateLimit";
-import { getTakeCommissionDescription, hideDeliveryPin } from "../../utils/orderRules";
+import { getTakeCommissionDescription, hideDeliveryPin, getDeliveryPaymentError } from "../../utils/orderRules";
 import { canCoverOrder, getCashHoldback, getInsufficientBalanceMessage, refundTakeCommission } from "./deliveryWallet";
 import { getDeliveryPayout, getFinancialBreakdown, getSettlement, getTakeCost, isPlusDelivery } from "./deliveryMoney";
 import { readReason } from "./deliveryIncidents.controller";
@@ -467,6 +467,11 @@ export async function completeDelivery(req: Request, res: Response, next: NextFu
     // You can't deliver what you never picked up
     if (!order.pickedUpAt) {
       return res.status(409).json({ success: false, message: "Primero presiona \"Ya retiré la comida\" cuando la retires del local." });
+    }
+    // A card/transfer order must be paid before delivery; otherwise it would close as paid without anyone charging it
+    const paymentError = getDeliveryPaymentError(order);
+    if (paymentError) {
+      return res.status(409).json({ success: false, message: paymentError });
     }
 
     // Validación de PIN de entrega estilo PedidosYa / Uber Eats

@@ -15,6 +15,16 @@ export function isOrderPaid(order: Pick<OrderState, "paymentStatus" | "payphoneT
   return order.paymentStatus === "APPROVED" || !!order.payphoneTransactionId;
 }
 
+// Only cash is collected at the door. A card or transfer order is paid online before delivery, so if it
+// reaches delivery unpaid it must not go through: otherwise it would be marked as paid without anyone charging it.
+// Returns why it can't be delivered yet, or null when it can.
+export function getDeliveryPaymentError(order: Pick<OrderState, "paymentMethodString" | "paymentStatus" | "payphoneTransactionId">) {
+  if (order.paymentMethodString !== "CASH" && !isOrderPaid(order)) {
+    return "Este pedido no está pagado. No se puede entregar hasta que el cliente complete el pago.";
+  }
+  return null;
+}
+
 // Cash and transfer orders wait until the register accepts them; a paid card order goes straight to the kitchen
 // (engineers, 25 nov). Table orders don't wait here: the staff is already attending them
 export function waitsForAcceptance(order: Pick<OrderState, "type" | "status" | "paymentStatus" | "payphoneTransactionId">) {
