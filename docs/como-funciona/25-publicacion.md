@@ -23,7 +23,7 @@ Es la **versión anterior**. Render no publica solo: alguien toca "Manual Deploy
 
 > **La versión nueva usa PostgreSQL y no puede conectarse a esa base.** Necesita una base **nueva y vacía**. Si alguien une la versión nueva a `desarrollo` y publica, el servidor no arranca.
 
-Una **migración** es un archivo que le agrega a la base las tablas y columnas nuevas. La versión nueva tiene 3.
+Una **migración** es un archivo que le agrega a la base las tablas y columnas nuevas. La versión nueva tiene 7.
 
 ## Cómo funciona, paso a paso
 ### Antes del día
