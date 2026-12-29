@@ -47,6 +47,8 @@ Para la otra app se cambia `socios` por `goeats`. El instalador queda en `app\bu
 - Con cable: activar "Depuración por USB" en el teléfono y usar `.\gradlew.bat installDebug`.
 - Sin cable: pasar el archivo `app-debug.apk` al teléfono, abrirlo y aceptar instalar de origen desconocido.
 
+**Para probar contra tu computadora**, sin https: en las direcciones va la IP de la PC (`http://192.168.x.x:5000/api` y `http://192.168.x.x:5173`) y se arma con `npm run app -- socios --prueba`. El teléfono tiene que estar en el mismo Wi-Fi. Esa app no sirve para la tienda.
+
 **Para Google Play** se usa `.\gradlew.bat bundleRelease`, con la llave de firma. La llave la crea y la guarda el dueño, fuera del proyecto; `GOEATS_SIGNING` dice dónde está el archivo con sus datos.
 
 ## Reglas
