@@ -6,6 +6,7 @@ import { cleanSaleRules, saleState } from "../../utils/saleRules";
 import { DISH_OPTIONS_MESSAGE, cleanGroups, cleanIncludes, cleanRemovable, mergeDishOptions, readDishOptions } from "../../utils/dishOptions";
 import { prisma } from "../../config/database";
 import { getPictureError, parseAmount, roundMoney } from "../../utils/validation";
+import { storePublicImage } from "../../services/imageStorage";
 import { isPromoActive, readPromo, toSaleVariant } from "../../utils/promotions";
 import { afterMenuChange, keepOwnDishes, syncBranches, withPictures } from "../branches/menuMirror";
 
@@ -218,7 +219,7 @@ export async function createMenuItem(req: Request, res: Response, next: NextFunc
       data: {
         name,
         description,
-        image: image || null,
+        image: (await storePublicImage(image, "goeats/platos")) || null,
         imageAt: image ? new Date() : null,
         categoryId: category.id,
         productionAreaId: productionAreaId ? parseInt(productionAreaId, 10) : null,
@@ -322,7 +323,7 @@ export async function updateMenuItem(req: Request, res: Response, next: NextFunc
       data: {
         name,
         description,
-        image: image === undefined ? undefined : image || null,
+        image: image === undefined ? undefined : (await storePublicImage(image, "goeats/platos")) || null,
         imageAt: image === undefined ? undefined : new Date(),
         categoryId: categoryId ? parseInt(categoryId, 10) : undefined,
         productionAreaId: productionAreaId !== undefined ? (productionAreaId ? parseInt(productionAreaId, 10) : null) : undefined,

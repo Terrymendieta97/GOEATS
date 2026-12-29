@@ -1,6 +1,7 @@
 import { prisma } from "../../config/database";
 import { sendInvoiceEmail } from "../../services/email";
 import { generateRidePdf } from "../../services/sri/ride-generator";
+import { materializeImage } from "../../services/imageStorage";
 import { getEcuadorDate } from "../../services/sri/sri-utils";
 import { hasRealEmail } from "../../utils/validation";
 
@@ -41,7 +42,7 @@ export async function getInvoicePdf(id: number): Promise<Buffer> {
       direccionEstablecimiento: invoice.direccionEstab || issuer.direccion,
       obligadoContabilidad: issuer.obligadoContabilidad,
       regimen: issuer.regimen,
-      logo: issuer.logo,
+      logo: await materializeImage(issuer.logo),
     },
     comprador: {
       nombres: client.name,

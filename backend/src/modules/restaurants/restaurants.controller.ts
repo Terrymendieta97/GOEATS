@@ -24,6 +24,7 @@ import { isPrepaidOrder } from "../delivery/deliveryMoney";
 import { calculateShippingCost, getShippingDistanceKm } from "../../utils/shipping";
 import { getRestaurantAverages } from "../ratings/ratings.controller";
 import { ADDRESS_TOO_LONG_MESSAGE, buildDeliveryText, getPictureError, roundMoney, getReceiptError, isValidPhone, readCustomerName, simulatedPaymentsAllowed } from "../../utils/validation";
+import { storePublicImage, storeReceipt } from "../../services/imageStorage";
 import { hasPlus } from "../../utils/plus";
 import { hideRestaurantSecrets } from "../../utils/safeRestaurant";
 import { canEditOrder, hideDeliveryPin, isOrderPaid } from "../../utils/orderRules";
@@ -305,6 +306,10 @@ export async function updateRestaurant(req: Request, res: Response, next: NextFu
       return res.status(400).json({ success: false, message: pictureError });
     }
 
+    // Las fotos nuevas suben a Cloudinary; en la base queda solo el enlace (o la foto, si no hay Cloudinary).
+    const logoStored = await storePublicImage(logo, "goeats/locales");
+    const coverStored = await storePublicImage(coverImage, "goeats/locales");
+
     if (taxRate !== undefined && !isValidTaxRate(taxRate)) {
       return res.status(400).json({ success: false, message: "La tasa de IVA debe ser 0, 5, 8, 12 o 15 %." });
     }
@@ -384,7 +389,7 @@ export async function updateRestaurant(req: Request, res: Response, next: NextFu
       where: { id },
       data: {
         name,
-        logo,
+        logo: logoStored,
         address,
         phone,
         wifiSsid,
@@ -397,7 +402,7 @@ export async function updateRestaurant(req: Request, res: Response, next: NextFu
         payphoneCommissionPercent: payphoneCommissionPercent !== undefined ? clampCommissionPercent(payphoneCommissionPercent) : undefined,
         payphoneInvoiceFee,
         bankAccountsJson,
-        coverImage,
+        coverImage: coverStored,
         description,
         // A partial update (for example, only one option) keeps the saved location
         mapLatitude: mapLatitude === undefined ? undefined : parsedLat,
@@ -958,6 +963,10 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
       if (receiptError) return res.status(400).json({ success: false, message: receiptError });
     }
 
+    // El comprobante de la transferencia sube privado a Cloudinary; en la base queda solo la marca
+    // (o la foto misma, si Cloudinary no está configurado o falla, para no perder el pedido).
+    const receiptStored = typeEnum !== OrderType.DINE_IN && method === "TRANSFER" ? await storeReceipt(paymentReceipt) : null;
+
     if (typeEnum === OrderType.DINE_IN) {
       if (!restaurant.qrOrderingEnabled) {
         return res.status(409).json({ success: false, code: "QR_ORDERING_OFF", message: "Este local toma los pedidos con el mesero. Llámalo desde aquí y te atiende en tu mesa." });
@@ -1322,7 +1331,7 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
           restaurantId: restaurant.id,
           paymentMethodString: method,
           // Solo una transferencia en linea guarda su comprobante (ya validado arriba)
-          paymentReceipt: typeEnum !== OrderType.DINE_IN && method === "TRANSFER" ? paymentReceipt : null,
+          paymentReceipt: receiptStored,
           paymentStatus: finalPaymentStatus,
           payphoneTransactionId: null,
           items: {

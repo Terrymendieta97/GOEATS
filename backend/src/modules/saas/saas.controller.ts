@@ -6,6 +6,7 @@ import { prisma } from "../../config/database";
 import { canShop, SHOPPERS } from "../../utils/shoppers";
 import { safeDeleteUser } from "../auth/user-cleanup.service";
 import { getReceiptError, parseAmount, simulatedPaymentsAllowed } from "../../utils/validation";
+import { storeReceipt, resolveReceipt } from "../../services/imageStorage";
 import { getPlusEnd } from "../../utils/plus";
 import { disconnectUser, notifySaasOrder, notifyWallet } from "../../config/realtime";
 import { pushToUser } from "../push/notices.service";
@@ -145,7 +146,7 @@ export async function submitSaaSOrder(req: Request, res: Response, next: NextFun
           planName,
           amount,
           paymentMethod,
-          paymentReceipt,
+          paymentReceipt: await storeReceipt(paymentReceipt),
           status: "PENDING"
         }
       });
@@ -243,7 +244,9 @@ export async function getSaaSOrders(req: Request, res: Response, next: NextFunct
           })
         : Promise.resolve([]),
     ]);
-    const receipts = new Map(pending.map((order) => [order.id, order.paymentReceipt]));
+    const receipts = new Map(
+      await Promise.all(pending.map(async (order) => [order.id, await resolveReceipt(order.paymentReceipt)] as const))
+    );
     const restaurantMap = new Map(targetRestaurants.map((r) => [r.id, r]));
 
     // Pending first, each group from newest to oldest

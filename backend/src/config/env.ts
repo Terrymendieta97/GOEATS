@@ -43,6 +43,12 @@ export const env = {
   FACEBOOK_APP_ID: process.env.FACEBOOK_APP_ID || "",
   FACEBOOK_APP_SECRET: process.env.FACEBOOK_APP_SECRET || "",
 
+  // Cloudinary: las fotos se guardan ahí y en la base queda solo el enlace.
+  // Si falta alguna de las tres, la foto se guarda como antes (dentro de la base).
+  CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME || "",
+  CLOUDINARY_API_KEY: process.env.CLOUDINARY_API_KEY || "",
+  CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET || "",
+
   // Gmail API OAuth2
   GMAIL_USER: process.env.GMAIL_USER || "",
   GMAIL_CLIENT_ID: process.env.GMAIL_CLIENT_ID || "",

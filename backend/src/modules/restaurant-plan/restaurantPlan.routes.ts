@@ -8,6 +8,7 @@ import { authorize, ownerOnly } from "../../middlewares/rbac";
 import { tenantMiddleware } from "../../middlewares/tenant";
 import { limitRequests } from "../../utils/rateLimit";
 import { getReceiptError } from "../../utils/validation";
+import { storeReceipt } from "../../services/imageStorage";
 import { openCardPayment } from "../payments/payments.controller";
 import { cancelMySaaSOrder } from "../saas/saas.controller";
 import { FreeMode, isPlanKey, settingsError } from "./planRules";
@@ -123,11 +124,13 @@ router.post("/transfer", OWNER, tenantMiddleware, limitPayments, run(async (req,
   if (receiptError) return res.status(400).json({ success: false, message: receiptError });
   const purchase = await readPurchase(req, res);
   if (!purchase) return;
+  // Subo el comprobante antes de abrir la transacción, para no tener la base esperando a Cloudinary.
+  const receiptStored = await storeReceipt(req.body.paymentReceipt);
   const sent = await prisma.$transaction(async (tx) => {
     // One request at a time, also with two taps
     await tx.$queryRaw`SELECT "id" FROM "Restaurant" WHERE "id" = ${purchase.restaurantId} FOR UPDATE`;
     if (await tx.saaSOrder.count({ where: { restaurantId: purchase.restaurantId, type: RESTAURANT_PLAN, status: "PENDING" } })) return false;
-    await tx.saaSOrder.create({ data: { ...purchase, userId: req.user!.userId, paymentMethod: "TRANSFER", paymentReceipt: req.body.paymentReceipt, status: "PENDING" } });
+    await tx.saaSOrder.create({ data: { ...purchase, userId: req.user!.userId, paymentMethod: "TRANSFER", paymentReceipt: receiptStored, status: "PENDING" } });
     return true;
   });
   if (!sent) return res.status(409).json({ success: false, message: "Ya tienes un pago en revisión. Espera la respuesta o cancélalo para enviar otro." });

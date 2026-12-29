@@ -6,6 +6,7 @@ import { choiceFields, findDishWithList, picturePath, usableLists, withPicture }
 import { sendPicture } from "../../utils/dishPictures";
 import { findComboWith } from "../../utils/combos";
 import { getPictureError, roundMoney } from "../../utils/validation";
+import { storePublicImage } from "../../services/imageStorage";
 
 const MAX_LISTS = 20;
 const MAX_LIST_CHOICES = 60;
@@ -125,6 +126,7 @@ export const addChoice = handle(async (req, res, restaurantId) => {
   if (!list) return fail(res, 404, NOT_YOURS);
   const read = readChoice(req.body, true);
   if ("error" in read) return fail(res, 400, read.error);
+  if (typeof read.data.image === "string") read.data.image = await storePublicImage(read.data.image, "goeats/opciones");
   const name = read.data.name as string;
   const others = await namesOf(list.id);
   if (others.some((other) => sameName(other.name, name))) return fail(res, 400, REPEATED(name));
@@ -141,6 +143,7 @@ export const updateChoice = handle(async (req, res, restaurantId) => {
   if (!choice) return fail(res, 404, NOT_YOURS);
   const read = readChoice(req.body, false);
   if ("error" in read) return fail(res, 400, read.error);
+  if (typeof read.data.image === "string") read.data.image = await storePublicImage(read.data.image, "goeats/opciones");
   const { name } = read.data;
   if (typeof name === "string" && (await namesOf(choice.listId, choice.id)).some((other) => sameName(other.name, name))) return fail(res, 400, REPEATED(name));
   await prisma.listChoice.update({ where: { id: choice.id }, data: read.data });
