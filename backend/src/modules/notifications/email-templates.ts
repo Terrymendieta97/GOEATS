@@ -314,7 +314,7 @@ export function renderEmailTemplate(
         `,
         actionButton: {
           text: "Ver Estado del Pedido",
-          url: data.trackingUrl || `${appBaseUrl()}/profile`,
+          url: data.trackingUrl || `${appBaseUrl()}/customer/profile`,
         },
       });
       return { subject, templatePath: "customer/order-created", html };
@@ -338,7 +338,7 @@ export function renderEmailTemplate(
         `,
         actionButton: {
           text: "Rastrear Pedido en Vivo",
-          url: data.trackingUrl || `${appBaseUrl()}/profile`,
+          url: data.trackingUrl || `${appBaseUrl()}/customer/profile`,
           bgColor: "#10b981",
         },
       });
@@ -358,7 +358,7 @@ export function renderEmailTemplate(
         `,
         actionButton: {
           text: "Seguir en el Mapa",
-          url: data.trackingUrl || `${appBaseUrl()}/profile`,
+          url: data.trackingUrl || `${appBaseUrl()}/customer/profile`,
         },
       });
       return { subject, templatePath: "customer/order-preparing", html };
@@ -384,7 +384,7 @@ export function renderEmailTemplate(
         `,
         actionButton: {
           text: "Rastrear Repartidor",
-          url: data.trackingUrl || `${appBaseUrl()}/profile`,
+          url: data.trackingUrl || `${appBaseUrl()}/customer/profile`,
           bgColor: "#6366f1",
         },
       });
@@ -407,7 +407,7 @@ export function renderEmailTemplate(
         `,
         actionButton: {
           text: "Ver Ubicación en Vivo",
-          url: data.trackingUrl || `${appBaseUrl()}/profile`,
+          url: data.trackingUrl || `${appBaseUrl()}/customer/profile`,
         },
       });
       return { subject, templatePath: "customer/order-on-the-way", html };
@@ -426,7 +426,7 @@ export function renderEmailTemplate(
         `,
         actionButton: {
           text: "Calificar el Servicio",
-          url: data.appUrl || `${appBaseUrl()}/profile`,
+          url: data.appUrl || `${appBaseUrl()}/customer/profile`,
           bgColor: "#10b981",
         },
       });
@@ -488,7 +488,7 @@ export function renderEmailTemplate(
         `,
         actionButton: {
           text: "Ver Detalles",
-          url: data.appUrl || `${appBaseUrl()}/profile`,
+          url: data.appUrl || `${appBaseUrl()}/customer/profile`,
           bgColor: "#64748b",
         },
       });
@@ -513,7 +513,7 @@ export function renderEmailTemplate(
         `,
         actionButton: {
           text: "Ir al Panel de Repartidor",
-          url: `${appBaseUrl()}/driver`,
+          url: `${appBaseUrl()}/delivery`,
           bgColor: "#f59e0b",
         },
       });
@@ -533,7 +533,7 @@ export function renderEmailTemplate(
         `,
         actionButton: {
           text: "Conectarse y Recibir Pedidos",
-          url: `${appBaseUrl()}/driver`,
+          url: `${appBaseUrl()}/delivery`,
           bgColor: "#10b981",
         },
       });
@@ -578,7 +578,7 @@ export function renderEmailTemplate(
         `,
         actionButton: {
           text: "Ver y Tomar Pedido",
-          url: `${appBaseUrl()}/driver`,
+          url: `${appBaseUrl()}/delivery`,
           bgColor: "#6366f1",
         },
       });
@@ -604,7 +604,7 @@ export function renderEmailTemplate(
         `,
         actionButton: {
           text: "Ver Panel del Restaurante",
-          url: `${appBaseUrl()}/admin`,
+          url: `${appBaseUrl()}/admin/restaurants`,
         },
       });
       return { subject, templatePath: "restaurant/application-received", html };
@@ -623,7 +623,7 @@ export function renderEmailTemplate(
         `,
         actionButton: {
           text: "Ir a mi Panel",
-          url: `${appBaseUrl()}/admin`,
+          url: `${appBaseUrl()}/admin/restaurants`,
           bgColor: "#f59e0b",
         },
       });
@@ -652,7 +652,7 @@ export function renderEmailTemplate(
         `,
         actionButton: {
           text: "Acceder a mi Panel de Control",
-          url: `${appBaseUrl()}/admin`,
+          url: `${appBaseUrl()}/admin/restaurants`,
           bgColor: "#10b981",
         },
       });
@@ -720,7 +720,7 @@ export function renderEmailTemplate(
         `,
         actionButton: {
           text: "Abrir Comanda en POS",
-          url: `${appBaseUrl()}/admin`,
+          url: `${appBaseUrl()}/admin/restaurants`,
         },
       });
       return { subject, templatePath: "restaurant/new-order", html };
