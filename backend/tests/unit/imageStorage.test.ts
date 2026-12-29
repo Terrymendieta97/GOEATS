@@ -46,3 +46,7 @@ test("materializeImage deja igual una foto que ya es texto (data URI)", async ()
   assert.equal(await materializeImage(dataUri), dataUri);
   assert.equal(await materializeImage(null), null);
 });
+
+test("materializeImage no baja nada de un enlace ajeno", async () => {
+  assert.equal(await materializeImage("https://otro-sitio.example/logo.png"), null);
+});

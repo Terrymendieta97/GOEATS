@@ -199,7 +199,7 @@ export async function resolveIdentityIssue(req: Request, res: Response, next: Ne
         const other = await tx.user.findUniqueOrThrow({ where: { id: holder.id } });
         await tx.user.update({ where: { id: other.id }, data: { cedula: null, passport: null, isActive: false, isPlus: false } });
         await tx.saaSOrder.updateMany({ where: { userId: other.id, type: "PLUS_SUBSCRIPTION" }, data: { userId: user.id } });
-        if (other.isPlus) await tx.user.update({ where: { id: user.id }, data: { isPlus: true } });
+        if (other.isPlus) await tx.user.update({ where: { id: user.id }, data: { isPlus: true, plusGiftedAt: other.plusGiftedAt } });
         await logIdentity(tx, { userId: other.id, byUserId, before: other, after: null, reason: `Misma persona que @${user.username}: cuenta cerrada` });
       }
       await tx.user.update({ where: { id: user.id }, data: identityData(user, identity) });

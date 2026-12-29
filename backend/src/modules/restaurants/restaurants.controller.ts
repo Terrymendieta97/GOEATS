@@ -963,10 +963,6 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
       if (receiptError) return res.status(400).json({ success: false, message: receiptError });
     }
 
-    // El comprobante de la transferencia sube privado a Cloudinary; en la base queda solo la marca
-    // (o la foto misma, si Cloudinary no está configurado o falla, para no perder el pedido).
-    const receiptStored = typeEnum !== OrderType.DINE_IN && method === "TRANSFER" ? await storeReceipt(paymentReceipt) : null;
-
     if (typeEnum === OrderType.DINE_IN) {
       if (!restaurant.qrOrderingEnabled) {
         return res.status(409).json({ success: false, code: "QR_ORDERING_OFF", message: "Este local toma los pedidos con el mesero. Llámalo desde aquí y te atiende en tu mesa." });
@@ -1011,6 +1007,10 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
       if (session) return res.status(403).json({ success: false, message: "Esta cuenta es de trabajo. Para pedir comida entra con tu cuenta personal." });
       return res.status(401).json({ success: false, message: "Inicia sesión para pedir." });
     }
+
+    // El comprobante de la transferencia sube privado a Cloudinary; en la base queda solo la marca
+    // (o la foto misma, si Cloudinary no está configurado o falla, para no perder el pedido).
+    const receiptStored = typeEnum !== OrderType.DINE_IN && method === "TRANSFER" ? await storeReceipt(paymentReceipt) : null;
 
     // Para llevar: "Agregar platos" suma al mismo pedido mientras siga abierto, sin pagar y en efectivo (8 dic).
     // Si ya no se puede, responde 409 con code ORDER_LOCKED y la app pregunta si crear uno nuevo

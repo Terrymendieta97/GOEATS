@@ -35,6 +35,9 @@ function sign(params: Record<string, string>) {
   return crypto.createHash("sha1").update(toSign + API_SECRET).digest("hex");
 }
 
+// Si Cloudinary no responde en este tiempo, se sigue sin él: nadie espera de más por una foto
+const WAIT_MS = 8000;
+
 type UploadType = "upload" | "private";
 
 async function upload(dataUri: string, folder: string, type: UploadType) {
@@ -48,7 +51,7 @@ async function upload(dataUri: string, folder: string, type: UploadType) {
   form.append("folder", folder);
   if (type === "private") form.append("type", "private");
   form.append("signature", sign(toSign));
-  const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD}/image/upload`, { method: "POST", body: form });
+  const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD}/image/upload`, { method: "POST", body: form, signal: AbortSignal.timeout(WAIT_MS) });
   if (!res.ok) throw new Error(`Cloudinary subida ${res.status}: ${await res.text().catch(() => "")}`);
   return (await res.json()) as { secure_url: string; public_id: string; format: string };
 }
@@ -98,7 +101,7 @@ export async function resolveReceipt(value: string | null | undefined): Promise<
     const params = { format, public_id: publicId, timestamp, type: "private" };
     const query = new URLSearchParams({ ...params, api_key: API_KEY, signature: sign(params) });
     const url = `https://api.cloudinary.com/v1_1/${CLOUD}/image/download?${query.toString()}`;
-    const res = await fetch(url);
+    const res = await fetch(url, { signal: AbortSignal.timeout(WAIT_MS) });
     if (!res.ok) throw new Error(`Cloudinary descarga ${res.status}`);
     const buffer = Buffer.from(await res.arrayBuffer());
     const mime = format === "jpg" ? "jpeg" : format;
@@ -115,8 +118,9 @@ export async function materializeImage(value: string | null | undefined): Promis
   if (!value) return null;
   if (value.startsWith("data:")) return value;
   if (!/^https:\/\//i.test(value)) return value; // una ruta propia u otra cosa: se deja igual
+  if (!CLOUD || !value.startsWith(`https://res.cloudinary.com/${CLOUD}/`)) return null; // solo de nuestra nube, nunca de un enlace ajeno
   try {
-    const res = await fetch(value);
+    const res = await fetch(value, { signal: AbortSignal.timeout(WAIT_MS) });
     if (!res.ok) return null;
     const type = res.headers.get("content-type") || "image/png";
     const buffer = Buffer.from(await res.arrayBuffer());

@@ -22,6 +22,7 @@ import { readItemComments, readOrderNote, splitTakeAway } from "../../utils/take
 import { checkOrderQuota } from "../restaurant-plan/usage.service";
 import type { CouponCartItem } from "../coupons/couponCalc";
 import { recalcOrderCoupon } from "../coupons/coupons.controller";
+import { resolveReceipt } from "../../services/imageStorage";
 
 
 export async function createOrder(req: Request, res: Response, next: NextFunction) {
@@ -376,7 +377,9 @@ export async function getOrderById(req: Request, res: Response, next: NextFuncti
       return res.status(404).json({ success: false, message: "Order not found" });
     }
 
-    return res.status(200).json({ success: true, order: hideDeliveryPin(order) });
+    // El comprobante puede estar en Cloudinary: se baja aquí para que el local lo vea
+    const paymentReceipt = await resolveReceipt(order.paymentReceipt);
+    return res.status(200).json({ success: true, order: { ...hideDeliveryPin(order), paymentReceipt } });
   } catch (error) {
     next(error);
   }
