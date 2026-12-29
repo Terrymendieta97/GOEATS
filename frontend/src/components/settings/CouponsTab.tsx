@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Check, Copy, Plus, Share2, Tag, Trash2, TrendingUp } from "lucide-react";
 import { apiRequest } from "../../utils/api";
 import { copyText } from "../../utils/copyText";
+import { appConfirm } from "../AppDialogs";
 
 interface CouponItem {
   id: number;
@@ -58,7 +59,7 @@ const TEMPLATES = [
     label: "Primera compra",
     hint: "Atrae clientes nuevos con 15% en su primer pedido",
     defaults: {
-      code: "BIENVENIDO15",
+      code: "NUEVO15",
       title: "15% en tu primer pedido",
       discountType: "PERCENT" as const,
       discountValue: "15",
@@ -135,6 +136,28 @@ const TEMPLATES = [
   },
 ];
 
+// Each code exists once in all of GoEats, so the ones of the templates carry the name of the place: ARTESANALTARDE20
+const codePrefix = (slug?: string) => {
+  const words = (slug || "").toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean);
+  return (words.find((word) => word.length > 3) || words.join("")).slice(0, 10);
+};
+
+// The server counts the days from Sunday (0)
+const WEEK_DAYS: [string, string][] = [["1", "Lun"], ["2", "Mar"], ["3", "Mié"], ["4", "Jue"], ["5", "Vie"], ["6", "Sáb"], ["0", "Dom"]];
+const dayList = (days: string | null) => (days ? days.split(",").filter(Boolean) : []);
+
+// When it works, in one line: a coupon that only works some days must say so in the list
+const couponLimits = (c: { validDays: string | null; validFromHour: number | null; validToHour: number | null; endsAt: string | null; firstOrderOnly: boolean }) => {
+  const days = dayList(c.validDays);
+  const names = WEEK_DAYS.filter(([value]) => days.includes(value)).map(([, name]) => name);
+  return [
+    names.length > 0 && names.length < 7 && names.join(", "),
+    c.validFromHour != null && c.validToHour != null && `de ${c.validFromHour}:00 a ${c.validToHour}:00`,
+    c.firstOrderOnly && "solo primera compra",
+    c.endsAt && `hasta el ${new Date(c.endsAt).toLocaleDateString("es-EC", { day: "numeric", month: "short", year: "numeric", timeZone: "America/Guayaquil" })}`,
+  ].filter(Boolean).join(" · ");
+};
+
 export const CouponsTab: React.FC<{ slug?: string; restaurantName?: string; onDone: (text: string) => void }> = ({
   slug,
   restaurantName,
@@ -196,7 +219,7 @@ export const CouponsTab: React.FC<{ slug?: string; restaurantName?: string; onDo
 
   const applyTemplate = (tpl: (typeof TEMPLATES)[number]) => {
     setTemplateKey(tpl.key);
-    setCode(tpl.defaults.code);
+    setCode(codePrefix(slug) + tpl.defaults.code);
     setTitle(tpl.defaults.title);
     setDiscountType(tpl.defaults.discountType);
     setDiscountValue(tpl.defaults.discountValue);
@@ -285,7 +308,7 @@ export const CouponsTab: React.FC<{ slug?: string; restaurantName?: string; onDo
   };
 
   const deleteCoupon = async (c: CouponItem) => {
-    if (!window.confirm(`¿Eliminar el cupón ${c.code}?`)) return;
+    if (!(await appConfirm(`¿Eliminar el cupón ${c.code}?`))) return;
     setBusyId(c.id);
     try {
       await apiRequest(`/coupons/${c.id}`, { method: "DELETE" });
@@ -413,11 +436,15 @@ export const CouponsTab: React.FC<{ slug?: string; restaurantName?: string; onDo
             type="button"
             className="adm-btn is-main"
             onClick={() => {
+              // The days and hours of a template do not stay in a coupon made by hand
               setTemplateKey(null);
+              setValidDays("");
+              setValidFromHour("");
+              setValidToHour("");
               setShowForm((prev) => !prev);
             }}
           >
-            <Plus size={16} /> {showForm ? "Cerrar formulario" : "Nuevo cupón"}
+            {!showForm && <Plus size={16} />} {showForm ? "Cerrar formulario" : "Nuevo cupón"}
           </button>
         </div>
 
@@ -557,6 +584,23 @@ export const CouponsTab: React.FC<{ slug?: string; restaurantName?: string; onDo
               </label>
             </div>
 
+            <fieldset style={{ border: "none", margin: 0, padding: 0, minWidth: 0, display: "flex", flexWrap: "wrap", gap: "6px 14px", fontSize: "14px" }}>
+              <legend style={{ padding: 0, marginBottom: "6px", fontSize: "13px", fontWeight: 600 }}>Días que vale (sin marcar, todos)</legend>
+              {WEEK_DAYS.map(([value, name]) => (
+                <label key={value} style={{ display: "flex", alignItems: "center", gap: "6px", minHeight: "32px", cursor: "pointer" }}>
+                  <input
+                    type="checkbox"
+                    checked={dayList(validDays).includes(value)}
+                    onChange={(e) => {
+                      const rest = dayList(validDays).filter((day) => day !== value);
+                      setValidDays((e.target.checked ? [...rest, value] : rest).join(","));
+                    }}
+                  />
+                  <span>{name}</span>
+                </label>
+              ))}
+            </fieldset>
+
             <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", fontSize: "14px" }}>
               <label style={{ display: "flex", alignItems: "center", gap: "6px", cursor: "pointer" }}>
                 <input type="checkbox" checked={isPublic} onChange={(e) => setIsPublic(e.target.checked)} />
@@ -618,6 +662,7 @@ export const CouponsTab: React.FC<{ slug?: string; restaurantName?: string; onDo
                     )}
                   </div>
                   <div style={{ fontSize: "14px", color: "#111827", marginBottom: "4px" }}>{c.title}</div>
+                  {couponLimits(c) && <div style={{ fontSize: "12px", color: "#4b5563", marginBottom: "4px" }}>Vale: {couponLimits(c)}</div>}
                   <div style={{ fontSize: "12px", color: "#6b7280" }}>
                     Usos: <strong>{c.usedCount}{c.maxUses ? ` / ${c.maxUses}` : ""}</strong>
                     {" · "}Ventas generadas: <strong>${(c.stats?.totalSales ?? 0).toFixed(2)}</strong>

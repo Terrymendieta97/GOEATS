@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Plus, Store, Tag, Trash2 } from "lucide-react";
 import { apiRequest } from "../../utils/api";
+import { appConfirm } from "../AppDialogs";
 
 interface AdminCoupon {
   id: number;
@@ -111,7 +112,7 @@ export const AdminCouponsTab: React.FC = () => {
   };
 
   const removeCoupon = async (c: AdminCoupon) => {
-    if (!window.confirm(`¿Eliminar la campaña ${c.code}?`)) return;
+    if (!(await appConfirm(`¿Eliminar la campaña ${c.code}?`))) return;
     try {
       await apiRequest(`/coupons/admin/${c.id}`, { method: "DELETE" });
       await loadCoupons();
@@ -135,7 +136,7 @@ export const AdminCouponsTab: React.FC = () => {
             </p>
           </div>
           <button type="button" className="adm-btn is-main" onClick={() => setShowForm((v) => !v)}>
-            <Plus size={16} /> {showForm ? "Cerrar" : "Nueva campaña"}
+            {!showForm && <Plus size={16} />} {showForm ? "Cerrar" : "Nueva campaña"}
           </button>
         </div>
 
