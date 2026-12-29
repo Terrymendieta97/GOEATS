@@ -1,6 +1,6 @@
 # Paso a producción
 
-> El 25 de diciembre se ensayó en una computadora con una base vacía: migraciones, datos iniciales, administrador, compilación y arranque con `NODE_ENV=production`. Falta hacerlo en un servidor real.
+> El 26 de diciembre se ensayó en una computadora con **PostgreSQL 18** y una base vacía: migraciones, datos iniciales, administrador, compilación y arranque con `NODE_ENV=production`. Falta hacerlo en un servidor real.
 
 Escrito el 25 de diciembre de 2026. Se usa cuando [REVISION_DEL_EQUIPO.md](REVISION_DEL_EQUIPO.md) esté aprobada. Aquí no se escribe ninguna clave: el repositorio es público.
 
@@ -18,7 +18,8 @@ Sin esto el equipo no puede terminar.
 | Contador | IVA, facturas de los locales y de la suscripción, establecimientos de las sucursales | Sí, para facturar |
 | Firma electrónica vigente de cada local | Facturas reales | Sí, para facturar |
 | Abogado: privacidad y términos | Se guardan cédula, ubicación y fecha de nacimiento | Sí |
-| PayPhone Business | Tarjeta para Plus y suscripción | No: se puede empezar con transferencia |
+| PayPhone Business de GoEats | Tarjeta para Plus y planes de restaurantes | No: se puede empezar con transferencia |
+| PayPhone Business de cada local | Tarjeta en sus pedidos. El dinero llega directo al local | No: es opcional |
 | Firebase | Avisos al teléfono | No, pero un local puede perder pedidos |
 | Google Play y Apple | Apps | No: la web funciona sola |
 
@@ -42,7 +43,7 @@ Pongan las variables en el panel del servidor **o** en `backend/.env`, no en los
 | Variable | Valor en producción |
 |---|---|
 | `NODE_ENV` | `production` |
-| `DATABASE_URL` | La base de producción, con conexión cifrada y verificada |
+| `DATABASE_URL` | La base PostgreSQL de producción, terminada en `?sslmode=require&sslaccept=strict`: así va cifrada y se comprueba el certificado |
 | `JWT_SECRET` | Nuevo, al azar, de 32 letras o más. Si es más corto, no arranca |
 | `DATA_ENCRYPTION_KEY` | `openssl rand -base64 32`. **Guardar una copia en otro lugar:** si se pierde, lo cifrado no se recupera |
 | `CORS_ORIGINS`, `APP_URL` | La dirección de la web, con `https://` |
@@ -52,7 +53,7 @@ Pongan las variables en el panel del servidor **o** en `backend/.env`, no en los
 | `ALLOW_DATABASE_RESET`, `ALLOW_SIMULATED_PAYMENTS` | `false` |
 | `SRI_TEST_URL`, `FCM_API_URL`, `PAYPHONE_API_URL` | Vacías: son para las pruebas automáticas |
 | `SRI_PRODUCTION_ENABLED` | Vacía, hasta que el contador apruebe |
-| `PAYPHONE_*`, `FIREBASE_*` | Cuando existan las cuentas |
+| `PAYPHONE_*`, `FIREBASE_*` | Cuando existan las cuentas. `PAYPHONE_*` es la cuenta de GoEats; la de cada local se pone en Ajustes, Cobros |
 
 ```bash
 npm ci --include=dev && npx prisma generate && npm run build
@@ -86,16 +87,16 @@ En este orden. Una persona ejecuta y otra comprueba.
 2. [ ] Copia de seguridad de la base, y anotar la hora.
 3. [ ] `npx prisma migrate status`, para ver qué falta.
 4. [ ] `npx prisma migrate deploy`. **Nunca** `migrate dev`, `migrate reset` ni `db push`.
-5. [ ] Publicar el servidor. `https://SERVIDOR/health` responde `success: true`.
+5. [ ] Publicar el servidor. `https://SERVIDOR/health` responde `success: true`. Eso solo dice que el servidor arrancó: abrir también la **carta** de un restaurante, que falla si la base no está actualizada. La lista no alcanza.
 6. [ ] Publicar la web.
 7. [ ] Solo la primera vez, desde `backend`:
-   - `npm run prisma:seed:base` crea comprobantes, unidades de medida y categorías de comida. Sin eso no se puede facturar ni crear insumos. No crea cuentas ni restaurantes.
+   - `npm run prisma:seed:base` crea comprobantes, unidades de medida, categorías de comida y los 4 planes de restaurantes. Sin eso no se puede facturar ni crear insumos. No crea cuentas ni restaurantes.
    - `npx ts-node scripts/create-admin.ts` crea el administrador. Exige `ADMIN_USERNAME`, `ADMIN_EMAIL` y `ADMIN_PASSWORD` (12 letras o más).
    - **No correr `prisma:seed`:** carga los restaurantes y cuentas de muestra.
-8. [ ] El administrador revisa las tarifas y **crea los planes de Plus**, que empiezan vacíos. También pone el precio y la etapa gratis de los restaurantes, que empiezan con valores de ejemplo, y el mínimo de promociones.
+8. [ ] El administrador **revisa los precios antes de abrir**: la tarifa de envío, los planes de Plus, las recargas, y los 4 planes de restaurantes (precio y topes de pedidos y facturas) empiezan con valores de ejemplo. También decide si activa el año gratis de lanzamiento y pone el mínimo de promociones.
 9. [ ] Hacer la prueba de la sección 5.
 
-**Si algo sale mal:** volver a la versión anterior del servidor y de la web. Las migraciones solo agregan, así que la base puede quedarse como está. Restaurar la copia es el último recurso, porque se pierde lo vendido desde entonces.
+**Si algo sale mal:** volver a la versión anterior del servidor y de la web. Las migraciones solo agregan, así que la base puede quedarse como está **si todavía no se vendió con la versión nueva**. Después es mejor corregir y volver a publicar. Restaurar la copia es el último recurso, porque se pierde lo vendido desde entonces. Los comandos para copiar y restaurar están en [como-funciona/25-publicacion.md](como-funciona/25-publicacion.md).
 
 ## 5. Prueba el mismo día
 
@@ -117,7 +118,8 @@ Con un local, un motorizado y un cliente del equipo:
 4. **Al menos un plato en promoción** (o el mínimo que fije el administrador). Hasta entonces el local **no aparece en la portada**, aunque su enlace sí abre.
 5. Mesas y QR, personal, áreas de cocina e impresión.
 6. Facturación: datos, establecimiento y firma, primero en ambiente de pruebas.
-7. Un pedido de prueba de cada tipo que venda, y cancelarlo.
+7. Cobros: sus cuentas para transferencia y, si tiene, su PayPhone Business.
+8. Un pedido de prueba de cada tipo que venda, y cancelarlo.
 
 **Si no aparece en la portada**, revisen: aprobado, suscripción al día, punto en el mapa, primera promoción, y que la ubicación elegida esté a menos de 10 km.
 

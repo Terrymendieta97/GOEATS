@@ -252,9 +252,12 @@ export const SuperAdmin: React.FC = () => {
     }
   };
 
+  // A second tap answered "ya está registrado" even though the first one had saved it
+  const addingSubcategoryRef = useRef(false);
   const handleCreateSubcategory = async (catId: number) => {
     const subName = newSubcategoryNames[catId];
-    if (!subName || !subName.trim()) return;
+    if (!subName || !subName.trim() || addingSubcategoryRef.current) return;
+    addingSubcategoryRef.current = true;
     try {
       const res = await apiRequest(`/saas-categories/${catId}/subcategories`, {
         method: "POST",
@@ -266,6 +269,8 @@ export const SuperAdmin: React.FC = () => {
       }
     } catch (err: any) {
       alert(err.message || "Error al crear subcategoría");
+    } finally {
+      addingSubcategoryRef.current = false;
     }
   };
 
@@ -407,9 +412,14 @@ export const SuperAdmin: React.FC = () => {
     setAttentionAt(Date.now());
   }, []);
 
-  const handleToggleCustomerPlus = async (customerId: number) => {
+  const handleToggleCustomerPlus = async (customer: { id: number; name: string; isPlus: boolean }) => {
+    // Given by hand it has no end, and taken away it is lost even if it was paid
+    const question = customer.isPlus
+      ? `¿Quitar Plus a ${customer.name}? Lo pierde ahora mismo, aunque lo haya pagado.`
+      : `¿Dar Plus a ${customer.name}? Es gratis y sin fecha de fin: dura hasta que se lo quites.`;
+    if (!(await appConfirm(question, customer.isPlus ? "Quitar Plus" : "Dar Plus"))) return;
     try {
-      const res = await apiRequest(`/saas/customers/${customerId}/toggle-plus`, {
+      const res = await apiRequest(`/saas/customers/${customer.id}/toggle-plus`, {
         method: "POST"
       });
       if (res.success) {
@@ -568,8 +578,9 @@ export const SuperAdmin: React.FC = () => {
   const setDriverStatus = async (driver: any, isApproving: boolean, reason?: string) => {
     const confirmAction = !!reason || await appConfirm(
       isApproving
-        ? `¿Confirmas que deseas APROBAR y activar al motorizado ${driver.name}?\n\nAl aprobarlo, podrá iniciar sesión y aceptar pedidos de entrega. Se le enviará un correo de confirmación.`
-        : `¿Deseas suspender o desactivar al motorizado ${driver.name}?`
+        ? `¿${isNewDriver(driver) ? "Aprobar" : "Activar"} a ${driver.name}? Podrá tomar pedidos.${driver.email ? " Le avisamos por correo." : ""}`
+        : `¿Pausar a ${driver.name}? No podrá tomar pedidos hasta que lo actives otra vez.`,
+      isApproving ? (isNewDriver(driver) ? "Aprobar" : "Activar") : "Pausar"
     );
     if (!confirmAction) return;
 
@@ -686,7 +697,7 @@ export const SuperAdmin: React.FC = () => {
     }
   };
   const handleToggleActive = async (restaurant: Restaurant) => {
-    if (restaurant.isActive && !(await appConfirm(`¿Desactivar ${restaurant.name}? Dejará de aparecer para los clientes hasta que lo actives.`, "Desactivar"))) return;
+    if (restaurant.isActive && !(await appConfirm(`¿Desactivar ${restaurant.name}? Deja de aparecer para los clientes y su equipo no puede entrar hasta que lo actives.`, "Desactivar"))) return;
     try {
       const updatedStatus = !restaurant.isActive;
       await apiRequest(`/restaurants/${restaurant.id}`, {
@@ -1314,7 +1325,7 @@ export const SuperAdmin: React.FC = () => {
                   </div>
                   <div className="adm-row-end">
                     <button type="button" className="adm-btn" onClick={() => setIdentityOf(customer)}>Identificación</button>
-                    <button type="button" className="adm-btn" onClick={() => handleToggleCustomerPlus(customer.id)}>
+                    <button type="button" className="adm-btn" onClick={() => handleToggleCustomerPlus(customer)}>
                       {customer.isPlus ? "Quitar Plus" : "Dar Plus"}
                     </button>
                     {customer.role === "CUSTOMER" && <button
@@ -1550,7 +1561,7 @@ export const SuperAdmin: React.FC = () => {
               <dt>Correo</dt><dd>{owner?.email || "Sin correo"}</dd>
             </dl>
             <p className="adm-note">
-              {restaurant.applicant ? "Ya es cliente de GoEats: al aprobarlo, su misma cuenta pasa a ser la del dueño." : restaurant.parent ? "Tiene el menú de su central. Al aprobarla aparece para los clientes." : "Al aprobarlo, el local aparece para los clientes y el dueño ya puede entrar."}{owner?.email ? " Le avisamos por correo." : ""}
+              {restaurant.applicant ? "Ya es cliente de GoEats: al aprobarlo, su misma cuenta pasa a ser la del dueño." : restaurant.parent ? "Tiene el menú de su central. Al aprobarla ya puede vender, y sale en la lista cuando tenga un plato en promoción." : "Al aprobarlo, el local aparece para los clientes y el dueño ya puede entrar."}{owner?.email ? " Le avisamos por correo." : ""}
             </p>
             <div className="adm-modal-foot">
               {!isRejected(restaurant) && (

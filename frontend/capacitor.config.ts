@@ -18,7 +18,7 @@ const config: CapacitorConfig = {
   android: { path: `apps/${app}/android` },
   plugins: {
     SplashScreen: { launchAutoHide: false, backgroundColor: "#ffffff", showSpinner: false },
-    SystemBars: { style: "LIGHT", initialViewportFitValueHint: "cover" },
+    SystemBars: { style: "LIGHT" },
     Keyboard: { resizeOnFullScreen: true },
   },
 };

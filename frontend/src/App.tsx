@@ -272,7 +272,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     },
     {
       to: "/menu",
-      label: "Menú (Carta)",
+      label: "Menú",
       icon: BookOpen,
       visible: runsLocal(user.role),
     },
