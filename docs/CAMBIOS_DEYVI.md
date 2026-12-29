@@ -77,6 +77,22 @@ Guardados en `arreglos-deyvi-2.patch`. Va después del de Joseph (`arreglos-jose
 | El correo de Ayuda salía cortado en el celular | `components/SupportModal.tsx` | A 320, 390 y 768 px |
 | Los créditos del mapa sacaban a la persona de GoEats | `map/brandLayer.ts` | En pantalla: ahora se abren aparte |
 
+### De las apps (29 de diciembre)
+| Error | Archivos | Cómo lo probé |
+|---|---|---|
+| Las apps no se podían armar: llevaban adentro la pantalla de pago de demostración y `npm run app` se detenía | `App.tsx`, `pages/PaymentReturn.tsx`, `pages/PaymentDemo.tsx` (nuevo) | Se arman las dos, y en la web la demostración sigue funcionando |
+| Con `--prueba`, la app abría pero no podía hablar con el servidor de la computadora | `capacitor.config.ts`, `scripts/build-app.mjs` | En el emulador: entrar con el motorizado de muestra |
+
+### De la señal, el contraste y el teclado (29 de diciembre)
+| Error | Archivos | Cómo lo probé |
+|---|---|---|
+| **Grave:** si la señal se cortaba a media respuesta, la pantalla se caía con "Algo salió mal". Pasaba en las 11 del restaurante, la cocina y el motorizado. El administrador mostraba listas vacías como si fueran ciertas | `utils/readAnswer.ts` (nuevo), `utils/api.ts` | Cortando de verdad las respuestas, antes y después. Con `tests/readAnswer.test.mjs`: sin el arreglo fallan 2 de 4 |
+| Seis pantallas no avisaban que falló la carga y decían cosas falsas: "Todo tranquilo", "No hay mesas", "Crea una categoría para empezar" | `Kitchen`, `DeliveryDashboard`, `TablesPage`, `Cash`, `Menu`, `AdminCouponsTab` | Ahora sale el aviso con **Reintentar**, y al volver la señal se recuperan |
+| Un gris y un verde se leían poco sobre blanco | `index.css`, `panel.css`, `polish.css`, `modern.css`, `Reports`, `OpenBadge`, `SupportModal` | Midiendo el contraste de cada texto: pasan de 3,4 a más de 4,5 |
+| Con el teclado no se veía en qué botón estabas, y no se podía elegir una mesa ni una categoría | `panel.css`, `TablesPage`, `Menu` | Con la tecla Tab y Enter, y también con el mouse |
+
+También probé que, si se corta justo al enviar un pedido de mesa, no se repite.
+
 Desde este día todos mis arreglos para después de unir van en un solo archivo: `arreglos-deyvi-final.patch`.
 
 ## Revisión del 27 de diciembre

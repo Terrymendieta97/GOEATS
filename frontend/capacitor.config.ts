@@ -16,6 +16,9 @@ const config: CapacitorConfig = {
   loggingBehavior: "debug",
   zoomEnabled: false,
   android: { path: `apps/${app}/android` },
+  // Only with --prueba: a server of this computer has no https. The permission is in app/src/debug;
+  // never set "cleartext" here, it would write it in the files of the store
+  ...(process.env.GOEATS_LOCAL ? { server: { androidScheme: "http" } } : {}),
   plugins: {
     SplashScreen: { launchAutoHide: false, backgroundColor: "#ffffff", showSpinner: false },
     SystemBars: { style: "LIGHT" },

@@ -28,6 +28,8 @@ import { TableGroupActions } from "../components/TableGroupActions";
 import { JoinTablesDialog } from "../components/JoinTablesDialog";
 import { mainTableOf, tableName } from "../utils/tableName";
 import { appConfirm } from "../components/AppDialogs";
+import { LoadError } from "../components/settings/parts";
+import "../styles/admin.css";
 import { getReservedSoon, getShownReservation, reservationPeople, reservationWhen } from "../utils/tableReservation";
 import { useNow } from "../utils/useNow";
 
@@ -50,6 +52,7 @@ export const TablesPage: React.FC = () => {
   const [showJoin, setShowJoin] = useState(false);
   const [pickedOrderId, setPickedOrderId] = useState<number | null>(null);
 
+  const [failed, setFailed] = useState(false); // Without the orders a taken table looks free
   const fetchData = async () => {
     try {
       // Dining areas with tables, and the open dine-in orders, at the same time
@@ -81,7 +84,9 @@ export const TablesPage: React.FC = () => {
         );
         setActiveOrders(dineInActive);
       }
+      setFailed(!ordersRes.success);
     } catch (err) {
+      setFailed(true);
       console.error("Error fetching tables data:", err);
     } finally {
       setLoading(false);
@@ -225,6 +230,8 @@ export const TablesPage: React.FC = () => {
           </div>
         </div>
 
+        {failed && <LoadError text="No se pudo cargar todo. Una mesa ocupada puede salir como libre." onRetry={fetchData} />}
+
         {/* Salones Tab bar */}
         {diningAreas.length > 0 ? (
           <div style={{ display: "flex", gap: "10px", marginBottom: "24px", overflowX: "auto", paddingBottom: "8px", flexShrink: 0 }}>
@@ -334,7 +341,8 @@ export const TablesPage: React.FC = () => {
                   <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-start", gap: "8px" }}>
                     <div style={{ minWidth: 0 }}>
                       <h3 style={{ fontSize: "18px", fontWeight: 700, color: "var(--text-primary)" }}>
-                        {tableName(table)}
+                        {/* A real button, so the keyboard reaches it. The click goes up to the card */}
+                        <button type="button" aria-pressed={isSelected} style={{ font: "inherit", textAlign: "left", cursor: "pointer" }}>{tableName(table)}</button>
                       </h3>
                       <span style={{
                         fontSize: "13px",

@@ -285,7 +285,7 @@ export const Reports: React.FC = () => {
                 />
                 <Legend iconType="circle" iconSize={8} />
                 <Bar name="Ventas ($)" dataKey="total" fill="var(--brand-red)" radius={[6, 6, 0, 0]} maxBarSize={38} />
-                <Line name="Meta diaria ($)" type="monotone" dataKey="targetAmount" stroke="#1e8f4e" strokeWidth={2} strokeDasharray="5 5" dot={false} />
+                <Line name="Meta diaria ($)" type="monotone" dataKey="targetAmount" stroke="var(--success)" strokeWidth={2} strokeDasharray="5 5" dot={false} />
               </ComposedChart>
             </ResponsiveContainer>
           </div>

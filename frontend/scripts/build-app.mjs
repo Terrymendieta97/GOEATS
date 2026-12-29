@@ -21,7 +21,8 @@ for (const name of ["VITE_API_URL", "VITE_WEB_URL"]) {
   const value = process.env[name] ?? "";
   if (!(testing ? /^https?:\/\//.test(value) : /^https:\/\/(?!localhost|127\.|10\.|192\.168\.)/.test(value))) stop(`${name} debe ser la dirección publicada, con https.`);
 }
-const env = { ...process.env, GOEATS_APP: app, VITE_APP: app, VITE_APP_VERSION: version, VITE_DELIVERY_SIMULATOR: "", VITE_CARD_PAYMENTS: "", VITE_GOOGLE_CLIENT_ID: "", VITE_FACEBOOK_APP_ID: "" };
+const local = testing && process.env.VITE_API_URL.startsWith("http:") ? "1" : "";
+const env = { ...process.env, GOEATS_LOCAL: local, GOEATS_APP: app, VITE_APP: app, VITE_APP_VERSION: version, VITE_DELIVERY_SIMULATOR: "", VITE_CARD_PAYMENTS: "", VITE_GOOGLE_CLIENT_ID: "", VITE_FACEBOOK_APP_ID: "" };
 const run = (file, ...args) => {
   const { status } = spawnSync(process.execPath, [join(root, file), ...args], { cwd: root, env, stdio: "inherit" });
   if (status !== 0) stop("Se detuvo por el error de arriba.");

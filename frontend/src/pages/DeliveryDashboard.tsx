@@ -1,6 +1,7 @@
 import { IS_APP } from "../platform/app";
 import { appConfirm, appPrompt } from "../components/AppDialogs";
 import { EmptyState } from "../components/EmptyState";
+import { LoadError } from "../components/settings/parts";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useDriverLocation } from "../platform/useDriverLocation";
@@ -190,6 +191,7 @@ export const DeliveryDashboard: React.FC = () => {
     }
   };
 
+  const [loadFailed, setLoadFailed] = useState(false);
   const loadData = async (quiet = false) => {
     if (!quiet) setLoading(true);
     try {
@@ -223,6 +225,7 @@ export const DeliveryDashboard: React.FC = () => {
         setCostPerOrder(Number(walletRes.costPerOrder) || 0);
         setTransactions(walletRes.transactions || []);
       }
+      setLoadFailed(false);
 
       // 4. Solicitudes de recarga e historial de entregas
       try {
@@ -243,6 +246,7 @@ export const DeliveryDashboard: React.FC = () => {
         console.error("Error loading plans:", plansErr);
       }
     } catch (err) {
+      setLoadFailed(true);
       console.error("Error loading driver data:", err);
     } finally {
       if (!quiet) setLoading(false);
@@ -436,6 +440,8 @@ export const DeliveryDashboard: React.FC = () => {
         </div>
       </header>
 
+      {loadFailed && <LoadError text="No se pudieron cargar tus pedidos ni tu saldo. Lo que ves puede estar incompleto." onRetry={() => loadData()} />}
+
       {(gps.permission === "prompt" || gps.permission === "denied") && (
         <section className="drv-ask" aria-labelledby="gps-title">
           <h2 id="gps-title">Comparte tu ubicación</h2>
@@ -520,7 +526,7 @@ export const DeliveryDashboard: React.FC = () => {
                 </div>
               )}
               {availableOrders.length === 0 ? (
-                <EmptyState title="Todo tranquilo por ahora" message="Cuando haya un pedido listo, aparecerá aquí al instante." />
+                !loadFailed && <EmptyState title="Todo tranquilo por ahora" message="Cuando haya un pedido listo, aparecerá aquí al instante." />
               ) : (
                 availableOrders.map((order) => {
                   const money = order.financialBreakdown;

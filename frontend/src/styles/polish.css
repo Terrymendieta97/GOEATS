@@ -72,6 +72,7 @@
 }
 .app-shell .stat-tile-hint {
   color: var(--po-muted);
+  opacity: 1;
 }
 
 /* ---------- Pantallas vacias y de carga: icono neutro, sin dibujos ---------- */
