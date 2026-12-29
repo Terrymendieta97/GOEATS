@@ -980,6 +980,7 @@ const Catalog: React.FC<{ home: string }> = ({ home }) => {
         });
         setCouponInput(res.coupon.code);
         setCouponError(null);
+        setMagicCouponCode(null);
       } else {
         setAppliedCoupon(null);
         if (!silent) setCouponError(res.message || "Este cupón no aplica a tu carrito.");
@@ -1001,14 +1002,14 @@ const Catalog: React.FC<{ home: string }> = ({ home }) => {
     const target = appliedCoupon?.code || magicCouponCode;
     if (!target || !restaurant?.id) return;
     const timer = window.setTimeout(() => {
+      // The code of the link stays until it works: the first dish alone may not reach its minimum
       void validateAndApplyCoupon(target, Boolean(magicCouponCode && !appliedCoupon));
-      if (magicCouponCode) setMagicCouponCode(null);
     }, 220);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dishesTotal, cart.length, orderType, restaurant?.id]);
 
-  const couponDiscount = orderType !== "DINE_IN" && appliedCoupon ? appliedCoupon.discountAmount : 0;
+  const couponDiscount = orderType !== "DINE_IN" && appendToOrderId === null && appliedCoupon ? appliedCoupon.discountAmount : 0;
   const netFoodTotal = Math.max(0, Math.round((getCartTotal() - couponDiscount) * 100) / 100);
 
   const chooseGift = () => {
@@ -1124,7 +1125,7 @@ const Catalog: React.FC<{ home: string }> = ({ home }) => {
         // El cliente vio que el envío se paga al motorizado
         shippingToDriver: true,
         // The total on screen: if a price changed meanwhile, the server asks to confirm the new one
-        expectedTotal: getCartTotal() + currentShippingCost,
+        expectedTotal: netFoodTotal + currentShippingCost,
       };
 
       // Call public endpoint
