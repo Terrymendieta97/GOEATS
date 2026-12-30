@@ -29,7 +29,15 @@ Los archivos están en `frontend/src/`. Con todos los cambios sobre la rama `equ
 
 ## 3. Qué se encontró y no se corrigió
 
-No queda ningún error de la revisión sin corregir. Falta probar en un teléfono real y recuperar la contraseña con un correo real.
+No queda ningún error de la revisión sin corregir.
+
+**Probado el 29 de diciembre de 2026, en local:**
+
+- El ingreso con Google, con el ID hecho desde el Gmail de GoEats y una cuenta real, en `localhost:5173`. Desde el celular, por la dirección del wifi, Google lo bloquea porque esa dirección no está autorizada.
+- Recuperar la contraseña con un correo real. El correo se conectó en Administrador, Correos.
+- Abrir la página y entrar con una cuenta en un Android.
+
+**Falta:** un pedido completo, "Estoy aquí" y el botón atrás en un teléfono real.
 
 Lo de Deyvi que estaba en esta lista ya está corregido: buscar "Bolivar Loja" sin coma, el correo cortado en Ayuda y los créditos del mapa.
 

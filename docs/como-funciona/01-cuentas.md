@@ -123,5 +123,6 @@ La contraseña nunca se guarda como se escribe: se guarda cifrada con `bcrypt`, 
 
 - **Para confirmar en el grupo:** la pantalla ya exige la identificación desde el primer día, pero el servidor todavía da 15 días antes de bloquear (`IDENTITY_GRACE_DAYS`, en `identity.service.ts`). Preguntar si se deja así.
 - **Menor, sin corregir:** en modo desarrollo, el ingreso muestra "Accesos de prueba" con cuentas que no existen (`cajero`, `cocina`, `mesero`, `owner`). Los botones Cliente y Motorizado intentan crear la cuenta con claves de menos de 8 caracteres (`cliente` y `driver`), y el servidor las rechaza. Está en `Auth.tsx`, función `sandboxLogin`. No sale en la versión publicada.
-- **Sin probar:** recuperar la contraseña con un correo real. En la instalación local los datos SMTP van vacíos, así que la pantalla responde que todavía no se pueden enviar correos.
+- **Probado el 29 de diciembre de 2026:** recuperar la contraseña con un correo real. Primero hay que conectar un correo en Administrador, Correos. Si no hay ninguno, la pantalla responde que todavía no se pueden enviar correos.
+- **Si está conectado y el correo no llega:** revisar el registro del servidor. En una computadora salía "DNS lookup for smtp.gmail.com timed out": Node no encontraba la dirección de Gmail. Era la red de esa computadora, no el código.
 - **Límite conocido:** GoEats revisa que el número de cédula sea válido, no que sea de esa persona. Quien tiene cédula y pasaporte podría crear dos cuentas.

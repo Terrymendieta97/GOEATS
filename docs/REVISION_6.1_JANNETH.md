@@ -10,7 +10,7 @@
 |---|---|---|
 | Cuenta con cédula y con pasaporte; cédula repetida | Bien | En pantalla. La repetida avisa y no muestra datos |
 | Entrar con correo, cédula y usuario | Bien | Solo por el servidor |
-| Recuperar la contraseña con un correo real | **Pendiente** | En pantalla funciona con un buzón simulado. Falta un correo real |
+| Recuperar la contraseña con un correo real | Bien | El 29 de diciembre de 2026, con una cuenta y un correo reales: llegó el enlace, se cambió la contraseña y se entró con la nueva |
 | Loja, Quito y donde no llega nadie | Bien | En pantalla. En Loja salen El Artesanal y Maku Sushi; en Quito, 13; en Guayaquil se explica y se puede cambiar |
 | "Estoy aquí" | **A medias** | En pantalla, simulando la ubicación. Falta un teléfono real |
 | Pedido a domicilio en efectivo y por transferencia | Bien | El cliente en pantalla; caja, cocina y motorizado por el servidor |
@@ -89,6 +89,9 @@
 ## Lo que falta
 
 - [x] Probar los cupones en la versión unida: público, secreto, vencido, ya usado, por debajo del mínimo y con platos en promoción. Hecho en pantalla a 390 px, en una copia de la base.
-- [ ] Recuperar la contraseña con un correo real.
+- [x] Recuperar la contraseña con un correo real. Hecho el 29 de diciembre de 2026.
+- [x] Entrar con Google con una cuenta real, desde la computadora. Hecho el 29 de diciembre de 2026.
+- [x] Abrir GoEats y entrar con una cuenta en un Android real. Hecho el 29 de diciembre de 2026.
+- [ ] Hacer un pedido completo en el teléfono.
 - [ ] "Estoy aquí" y botón atrás en un teléfono real.
 - [ ] Repetir los errores 1 y 2 en pantalla y guardar una captura.
