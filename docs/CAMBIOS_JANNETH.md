@@ -35,11 +35,11 @@ Todo lo que pidió la revisión del equipo está corregido.
 
 - El ingreso con Google, con el ID hecho desde el Gmail de GoEats y una cuenta real, en `localhost:5173`. Desde el celular, por la dirección del wifi, Google lo bloquea porque esa dirección no está autorizada.
 - Recuperar la contraseña con un correo real. El correo se conectó en Administrador, Correos.
-- Abrir la página y entrar con una cuenta en un Android.
+- Abrir la página, entrar con una cuenta y hacer un pedido a domicilio en un Android. El pedido quedó guardado, con un total de $8.94: $7.70 de comida y $1.24 de envío.
 
-**Pedido completo a domicilio:** probado en pantalla, a tamaño de celular (390 px), hasta el pedido confirmado. Se hizo el 28 de diciembre de 2026, en una copia de la base.
+**Pedido con cupón:** probado en pantalla, a tamaño de celular (390 px), hasta el pedido confirmado. Se hizo el 28 de diciembre de 2026, en una copia de la base.
 
-**Por repetir en un teléfono real:** confirmar un pedido, "Estoy aquí" y el botón atrás.
+**Por repetir en un teléfono real:** "Estoy aquí" y el botón atrás. En local, el GPS del celular no funciona por la dirección del wifi.
 
 Lo de Deyvi que estaba en esta lista ya está corregido: buscar "Bolivar Loja" sin coma, el correo cortado en Ayuda y los créditos del mapa.
 
