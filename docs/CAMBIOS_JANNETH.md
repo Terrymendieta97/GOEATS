@@ -29,7 +29,7 @@ Los archivos están en `frontend/src/`. Con todos los cambios sobre la rama `equ
 
 ## 3. Qué se encontró y no se corrigió
 
-No queda ningún error de la revisión sin corregir.
+Todo lo que pidió la revisión del equipo está corregido.
 
 **Probado el 29 de diciembre de 2026, en local:**
 
@@ -37,7 +37,9 @@ No queda ningún error de la revisión sin corregir.
 - Recuperar la contraseña con un correo real. El correo se conectó en Administrador, Correos.
 - Abrir la página y entrar con una cuenta en un Android.
 
-**Falta:** un pedido completo, "Estoy aquí" y el botón atrás en un teléfono real.
+**Pedido completo a domicilio:** probado en pantalla, a tamaño de celular (390 px), hasta el pedido confirmado. Se hizo el 28 de diciembre de 2026, en una copia de la base.
+
+**Por repetir en un teléfono real:** confirmar un pedido, "Estoy aquí" y el botón atrás.
 
 Lo de Deyvi que estaba en esta lista ya está corregido: buscar "Bolivar Loja" sin coma, el correo cortado en Ayuda y los créditos del mapa.
 

@@ -92,6 +92,7 @@
 - [x] Recuperar la contraseña con un correo real. Hecho el 29 de diciembre de 2026.
 - [x] Entrar con Google con una cuenta real, desde la computadora. Hecho el 29 de diciembre de 2026.
 - [x] Abrir GoEats y entrar con una cuenta en un Android real. Hecho el 29 de diciembre de 2026.
-- [ ] Hacer un pedido completo en el teléfono.
+- [x] Hacer un pedido completo a tamaño de celular (390 px), en la computadora. Hecho el 28 de diciembre de 2026.
+- [ ] Repetir ese pedido en un teléfono real.
 - [ ] "Estoy aquí" y botón atrás en un teléfono real.
 - [ ] Repetir los errores 1 y 2 en pantalla y guardar una captura.
